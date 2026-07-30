@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { CartItem, Order } from '../types';
-import { X, ShieldCheck, CheckCircle2, Lock, Truck, CreditCard } from 'lucide-react';
+import { X, CheckCircle2, Lock, Truck } from 'lucide-react';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -15,13 +16,13 @@ export default function CheckoutModal({
   cartItems,
   onOrderSuccess,
 }: CheckoutModalProps) {
+  const settings = useSiteSettings();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('Lahore');
   const [postalCode, setPostalCode] = useState('54000');
-  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'card' | 'bank'>('cod');
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +30,7 @@ export default function CheckoutModal({
   if (!isOpen) return null;
 
   const subtotal = cartItems.reduce((acc, it) => acc + it.product.price * it.quantity, 0);
-  const shippingFee = subtotal >= 3500 ? 0 : 250;
+  const shippingFee = subtotal >= settings.freeShippingThreshold ? 0 : 250;
   const totalAmount = subtotal + shippingFee;
 
   const handleSubmit = async (e: FormEvent) => {
@@ -50,7 +51,7 @@ export default function CheckoutModal({
         shippingAddress: address,
         city,
         postalCode,
-        paymentMethod,
+        paymentMethod: 'cod',
         notes,
         items: cartItems.map((ci) => ({
           productId: ci.product.id,
@@ -92,7 +93,7 @@ export default function CheckoutModal({
           <div className="flex items-center space-x-2">
             <Lock className="w-4 h-4 text-amber-400" />
             <h2 className="text-base sm:text-lg font-serif font-semibold">
-              Secure Checkout - Velvet &amp; Vow
+              Secure Checkout - {settings.brandName}
             </h2>
           </div>
           <button onClick={onClose} className="text-stone-300 hover:text-white p-1">
@@ -188,54 +189,15 @@ export default function CheckoutModal({
           {/* Payment Method */}
           <div className="space-y-2 pt-3 border-t border-stone-200">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#A86454]">
-              2. Payment Options
+              2. Payment Method
             </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <label
-                onClick={() => setPaymentMethod('cod')}
-                className={`p-3 rounded-2xl border cursor-pointer flex items-center space-x-2.5 transition-all ${
-                  paymentMethod === 'cod'
-                    ? 'border-[#A86454] bg-[#FAF2EE] text-[#2D2421] font-semibold shadow-xs'
-                    : 'border-stone-200 bg-white text-stone-600'
-                }`}
-              >
-                <Truck className="w-4 h-4 text-amber-700" />
-                <div className="text-xs">
-                  <div>Cash on Delivery</div>
-                  <div className="text-[10px] text-stone-500 font-normal">Pay upon package arrival</div>
-                </div>
-              </label>
-
-              <label
-                onClick={() => setPaymentMethod('card')}
-                className={`p-3 rounded-2xl border cursor-pointer flex items-center space-x-2.5 transition-all ${
-                  paymentMethod === 'card'
-                    ? 'border-[#A86454] bg-[#FAF2EE] text-[#2D2421] font-semibold shadow-xs'
-                    : 'border-stone-200 bg-white text-stone-600'
-                }`}
-              >
-                <CreditCard className="w-4 h-4 text-emerald-700" />
-                <div className="text-xs">
-                  <div>Credit / Debit Card</div>
-                  <div className="text-[10px] text-stone-500 font-normal">Visa &amp; Mastercard</div>
-                </div>
-              </label>
-
-              <label
-                onClick={() => setPaymentMethod('bank')}
-                className={`p-3 rounded-2xl border cursor-pointer flex items-center space-x-2.5 transition-all ${
-                  paymentMethod === 'bank'
-                    ? 'border-[#A86454] bg-[#FAF2EE] text-[#2D2421] font-semibold shadow-xs'
-                    : 'border-stone-200 bg-white text-stone-600'
-                }`}
-              >
-                <ShieldCheck className="w-4 h-4 text-blue-700" />
-                <div className="text-xs">
-                  <div>Direct Bank Transfer</div>
-                  <div className="text-[10px] text-stone-500 font-normal">Online Banking</div>
-                </div>
-              </label>
+            <div className="p-3 rounded-2xl border border-[#A86454] bg-[#FAF2EE] text-[#2D2421] font-semibold flex items-center space-x-2.5">
+              <Truck className="w-4 h-4 text-amber-700" />
+              <div className="text-xs">
+                <div>Cash on Delivery</div>
+                <div className="text-[10px] text-stone-500 font-normal">Pay in cash when your package arrives</div>
+              </div>
             </div>
           </div>
 
@@ -243,7 +205,7 @@ export default function CheckoutModal({
           <div className="bg-[#FAF4F0] p-4 rounded-2xl border border-[#E8DCD5] space-y-2 text-xs">
             <div className="font-semibold text-stone-900 flex justify-between">
               <span>Order Summary ({cartItems.length} Products)</span>
-              <span className="font-mono text-amber-800">Software Order Sync Active</span>
+              <span className="font-mono text-amber-800">Secure Checkout</span>
             </div>
             <div className="space-y-1 text-stone-600">
               <div className="flex justify-between">

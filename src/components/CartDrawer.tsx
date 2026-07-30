@@ -173,7 +173,7 @@ export default function CartDrawer({
 
               <p className="text-[10px] text-center text-stone-400 flex items-center justify-center space-x-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Instant Order Sync with Inventory ERP Software</span>
+                <span>Secure Checkout &amp; Order Tracking</span>
               </p>
             </div>
           )}

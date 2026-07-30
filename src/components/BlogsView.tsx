@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { BlogPost, GenderTarget } from '../types';
-import { BLOG_POSTS } from '../data/blogData';
 import { Clock, Calendar, ArrowRight, UserCheck, Sparkles, BookOpen } from 'lucide-react';
 import BlogDetailModal from './BlogDetailModal';
 
@@ -11,8 +10,16 @@ interface BlogsViewProps {
 export default function BlogsView({ onNavigateToProducts }: BlogsViewProps) {
   const [selectedGender, setSelectedGender] = useState<GenderTarget>('all');
   const [activePost, setActivePost] = useState<BlogPost | null>(null);
+  const [posts, setPosts] = useState<BlogPost[]>([]);
 
-  const filteredPosts = BLOG_POSTS.filter((post) => {
+  useEffect(() => {
+    fetch('/api/blog')
+      .then((r) => (r.ok ? r.json() : []))
+      .then(setPosts)
+      .catch((err) => console.error('Failed to load blog posts:', err));
+  }, []);
+
+  const filteredPosts = posts.filter((post) => {
     if (selectedGender === 'all') return true;
     return post.targetGender === selectedGender || post.targetGender === 'unisex';
   });
@@ -21,7 +28,7 @@ export default function BlogsView({ onNavigateToProducts }: BlogsViewProps) {
     <div className="space-y-12 pb-16">
       {/* Journal Header Hero */}
       <section className="bg-[#1F1917] text-white py-14 md:py-20 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3 relative z-10">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 text-center space-y-3 relative z-10">
           <div className="inline-flex items-center space-x-2 bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-widest">
             <BookOpen className="w-3.5 h-3.5" />
             <span>The Velvet Beauty &amp; Grooming Journal</span>
@@ -38,7 +45,7 @@ export default function BlogsView({ onNavigateToProducts }: BlogsViewProps) {
       </section>
 
       {/* Main Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 space-y-8">
         {/* Gender / Topic Category Filter Pills */}
         <div className="flex flex-wrap items-center justify-center gap-2">
           {[

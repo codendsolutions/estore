@@ -1,6 +1,6 @@
 {
   "name": "Velvet & Vow Cosmetics Store",
-  "description": "Luxury cosmetics e-commerce website with SEO optimization, dynamic category catalog, real-time inventory software sync, customer order tracking, and email notifications.",
+  "description": "Luxury cosmetics e-commerce website with SEO optimization, dynamic category catalog, customer order tracking, and email notifications.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

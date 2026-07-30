@@ -84,7 +84,7 @@ export default function ProductCatalog({
 
   return (
     <section ref={catalogRef} className="py-10 bg-[#FFFDF9] min-h-[600px]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 space-y-6">
 
         {/* Gender Filter Tabs (For Women / For Men / Unisex / All) */}
         <div className="flex flex-wrap items-center justify-between gap-4 bg-[#FAF4F0] p-3 rounded-2xl border border-[#E8DCD5]">

@@ -1,4 +1,4 @@
-import { Category, Product, Order, InventorySyncLog, InventoryConfig } from '../types';
+import { Category, Product, Order, InventorySyncLog } from '../types';
 
 export const INITIAL_CATEGORIES: Category[] = [
   {
@@ -529,8 +529,8 @@ export const INITIAL_SYNC_LOGS: InventorySyncLog[] = [
     id: 'log-1',
     timestamp: '2026-07-29T10:30:00.000Z',
     type: 'status_update',
-    description: 'Order INV-2026-8943 updated to Processing & Packing in Inventory Software',
-    source: 'External ERP Software',
+    description: 'Order INV-2026-8943 updated to Processing & Packing',
+    source: 'Admin Dashboard',
   },
   {
     id: 'log-2',
@@ -541,10 +541,3 @@ export const INITIAL_SYNC_LOGS: InventorySyncLog[] = [
   },
 ];
 
-export const INITIAL_INVENTORY_CONFIG: InventoryConfig = {
-  apiKey: 'vv_live_inv_88491209348104',
-  webhookUrl: 'https://ais-dev-sqs3mqsimue3ufhywyzear-10319994161.asia-east1.run.app/api/inventory/sync',
-  softwareName: 'Custom ERP / QuickBooks / Odoo Inventory System',
-  autoSyncEnabled: true,
-  lastSyncTime: '2026-07-29T11:00:00.000Z',
-};

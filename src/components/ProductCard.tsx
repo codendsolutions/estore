@@ -138,7 +138,7 @@ export default function ProductCard({
         </div>
 
         {/* Price & Action */}
-        <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between">
+        <div className="mt-4 pt-3 border-t border-stone-100 space-y-2.5">
           <div>
             <div className="flex items-baseline space-x-2">
               <span className="text-base font-bold text-[#2D2421]">
@@ -156,20 +156,27 @@ export default function ProductCard({
           <button
             disabled={isOutOfStock}
             onClick={() => onAddToCart(product)}
-            className={`p-2.5 rounded-full text-xs font-semibold transition-all flex items-center justify-center ${
+            className={`w-full py-2.5 rounded-full text-xs font-semibold transition-all flex items-center justify-center space-x-1.5 ${
               isOutOfStock
                 ? 'bg-stone-200 text-stone-400 cursor-not-allowed'
                 : isAdded
                 ? 'bg-emerald-600 text-white'
                 : 'bg-[#2D2421] hover:bg-[#A86454] text-white shadow-xs'
             }`}
-            aria-label="Add to cart"
             title={isOutOfStock ? 'Product out of stock' : 'Add to Shopping Cart'}
           >
-            {isAdded ? (
-              <Check className="w-4 h-4 animate-scale-in" />
+            {isOutOfStock ? (
+              <span>Out of Stock</span>
+            ) : isAdded ? (
+              <>
+                <Check className="w-4 h-4 animate-scale-in" />
+                <span>Added</span>
+              </>
             ) : (
-              <ShoppingBag className="w-4 h-4" />
+              <>
+                <ShoppingBag className="w-4 h-4" />
+                <span>Add to Cart</span>
+              </>
             )}
           </button>
         </div>

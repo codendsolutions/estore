@@ -41,7 +41,7 @@ export default function OrderConfirmationModal({
             Thank You, {order.customerName}!
           </h2>
           <p className="text-xs text-stone-500 max-w-md mx-auto mt-1">
-            Your order has been recorded in our inventory software system and stock has been reserved.
+            Your order has been recorded and stock has been reserved.
           </p>
         </div>
 
@@ -150,7 +150,7 @@ export default function OrderConfirmationModal({
               <p className="font-semibold">Dear {order.customerName},</p>
 
               <p className="text-stone-600">
-                Thank you for your order! Your purchase has been confirmed and successfully registered in our inventory software database.
+                Thank you for your order! Your purchase has been confirmed and stock has been reserved.
               </p>
 
               <div className="bg-[#FAF4F0] p-3 rounded-xl border border-[#E4D1C5]">
