@@ -32,7 +32,7 @@ export default function CategoryNav({
 
   return (
     <div className="py-6 border-b border-[#F0E4DC] bg-[#FFFDF9]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6">
 
         {/* Header & Category Title */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5">

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Product } from '../types';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 
 interface SEOHeadProps {
   title?: string;
@@ -8,19 +9,21 @@ interface SEOHeadProps {
 }
 
 export default function SEOHead({ title, description, activeProduct }: SEOHeadProps) {
+  const settings = useSiteSettings();
+
   useEffect(() => {
     // 1. Update Document Title for Search Engines & Tab
-    const defaultTitle = 'Velvet & Vow | Luxury Cosmetics & Skincare Online Store';
+    const defaultTitle = `${settings.brandName} | Luxury Cosmetics & Skincare Online Store`;
     const pageTitle = activeProduct
-      ? `${activeProduct.title} - Buy Online | Velvet & Vow Cosmetics`
+      ? `${activeProduct.title} - Buy Online | ${settings.brandName} Cosmetics`
       : title
-      ? `${title} | Velvet & Vow Cosmetics`
+      ? `${title} | ${settings.brandName} Cosmetics`
       : defaultTitle;
     document.title = pageTitle;
 
     // 2. Update Meta Description
     const defaultDesc =
-      'Shop luxury cosmetics, satin lipsticks, brightening serums, hydrating foundations, and luxury fragrances. Fast tracked delivery & real-time inventory software synchronization.';
+      'Shop luxury cosmetics, satin lipsticks, brightening serums, hydrating foundations, and luxury fragrances. Fast tracked delivery & real-time order tracking.';
     const metaDesc = activeProduct
       ? activeProduct.seoDescription || activeProduct.description
       : description || defaultDesc;
@@ -52,7 +55,7 @@ export default function SEOHead({ title, description, activeProduct }: SEOHeadPr
         sku: activeProduct.sku,
         brand: {
           '@type': 'Brand',
-          name: 'Velvet & Vow',
+          name: settings.brandName,
         },
         offers: {
           '@type': 'Offer',
@@ -71,14 +74,14 @@ export default function SEOHead({ title, description, activeProduct }: SEOHeadPr
       const storeSchema = {
         '@context': 'https://schema.org',
         '@type': 'BeautySalon',
-        name: 'Velvet & Vow Cosmetics',
+        name: `${settings.brandName} Cosmetics`,
         description: defaultDesc,
         url: window.location.origin,
         priceRange: 'PKR 1,000 - PKR 10,000',
-        telephone: '+92 300 1234567',
+        telephone: settings.phonePrimary,
         address: {
           '@type': 'PostalAddress',
-          streetAddress: 'Main Boulevard, Gulberg III',
+          streetAddress: settings.addressLine2,
           addressLocality: 'Lahore',
           addressRegion: 'Punjab',
           postalCode: '54000',
@@ -87,7 +90,7 @@ export default function SEOHead({ title, description, activeProduct }: SEOHeadPr
       };
       schemaScript.textContent = JSON.stringify(storeSchema);
     }
-  }, [title, description, activeProduct]);
+  }, [title, description, activeProduct, settings]);
 
   return null;
 }

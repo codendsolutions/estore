@@ -1,7 +1,9 @@
 import { useState, FormEvent } from 'react';
 import { Mail, Phone, MapPin, Clock, Send, CheckCircle, PackageCheck, MessageSquare, ChevronDown, ChevronUp } from 'lucide-react';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 
 export default function ContactView() {
+  const settings = useSiteSettings();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -22,7 +24,7 @@ export default function ContactView() {
   const faqs = [
     {
       q: 'How do I track my order with my Software Order Number?',
-      a: 'When you place an order on Velvet & Vow, our backend inventory software instantly assigns a unique order code (e.g. INV-2026-8942). Simply click "Track Order" in the top navigation bar or footer, paste your order number or email, and view real-time warehouse packing and courier status updates.',
+      a: 'When you place an order on Velvet & Vow, we instantly assign a unique order code (e.g. INV-2026-8942). Simply click "Track Order" in the top navigation bar or footer, paste your order number or email, and view real-time packing and courier status updates.',
     },
     {
       q: 'Are your cosmetics suitable for both sensitive male and female skin?',
@@ -30,11 +32,11 @@ export default function ContactView() {
     },
     {
       q: 'What are your delivery times across Pakistan and international shipping?',
-      a: 'Standard courier delivery (via TCS / Leopards) takes 2 to 4 business days nationwide. Free express shipping applies on all orders above Rs. 3,500.',
+      a: `Standard courier delivery (via TCS / Leopards) takes 2 to 4 business days nationwide. Free express shipping applies on all orders above Rs. ${settings.freeShippingThreshold.toLocaleString()}.`,
     },
     {
-      q: 'Can external inventory software or ERP tools sync with this catalog?',
-      a: 'Yes, our store features a live REST API endpoint (/api/inventory/sync). External POS or inventory software can push real-time stock deductions and price updates directly into our database.',
+      q: 'Do you offer wholesale or bulk order pricing?',
+      a: 'Yes — reach out via the form below with the "Wholesale & Bulk Orders" topic and our team will get back to you with pricing for boutique and salon partners.',
     },
   ];
 
@@ -42,7 +44,7 @@ export default function ContactView() {
     <div className="space-y-16 pb-16">
       {/* Contact Header Hero */}
       <section className="bg-[#1F1917] text-white py-14 md:py-20 text-center relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 relative z-10">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 space-y-3 relative z-10">
           <span className="inline-block px-3.5 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-full text-xs font-bold uppercase tracking-widest">
             24/7 Dedicated Assistance
           </span>
@@ -54,7 +56,7 @@ export default function ContactView() {
       </section>
 
       {/* Main Grid: Contact Form & Info */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 grid grid-cols-1 lg:grid-cols-12 gap-12">
         {/* Left: Contact Form */}
         <div className="lg:col-span-7 bg-[#FFFDF9] border border-stone-200 rounded-3xl p-6 sm:p-10 shadow-md">
           {submitted ? (
@@ -143,7 +145,7 @@ export default function ContactView() {
                   <option value="order_inquiry">Order Status &amp; Courier Tracking</option>
                   <option value="skincare_advice">Skincare &amp; Men's Grooming Advice</option>
                   <option value="shade_match">Complexion Shade Matching</option>
-                  <option value="wholesale">Wholesale &amp; Inventory Software ERP API Integration</option>
+                  <option value="wholesale">Wholesale &amp; Bulk Orders</option>
                 </select>
               </div>
 
@@ -182,7 +184,7 @@ export default function ContactView() {
                 </div>
                 <div>
                   <h5 className="font-bold text-stone-900">Email Customer Support</h5>
-                  <p className="font-mono text-stone-600 mt-0.5">support@velvetandvow.com</p>
+                  <p className="font-mono text-stone-600 mt-0.5">{settings.supportEmail}</p>
                   <p className="text-[11px] text-stone-400">Response within 2 hours guaranteed</p>
                 </div>
               </div>
@@ -193,8 +195,8 @@ export default function ContactView() {
                 </div>
                 <div>
                   <h5 className="font-bold text-stone-900">Phone &amp; WhatsApp Live Line</h5>
-                  <p className="font-mono text-stone-600 mt-0.5">+92 300 1234567 / +92 51 9876543</p>
-                  <p className="text-[11px] text-stone-400">Mon - Sat: 9:00 AM - 9:00 PM PST</p>
+                  <p className="font-mono text-stone-600 mt-0.5">{settings.phonePrimary} / {settings.phoneSecondary}</p>
+                  <p className="text-[11px] text-stone-400">{settings.businessHours}</p>
                 </div>
               </div>
 
@@ -204,8 +206,8 @@ export default function ContactView() {
                 </div>
                 <div>
                   <h5 className="font-bold text-stone-900">Flagship Boutique &amp; Office</h5>
-                  <p className="text-stone-600 mt-0.5">Plot 14, Sector F-7 Markaz, Islamabad</p>
-                  <p className="text-stone-600">Gulberg Galleria, Main Boulevard, Lahore</p>
+                  <p className="text-stone-600 mt-0.5">{settings.addressLine1}</p>
+                  <p className="text-stone-600">{settings.addressLine2}</p>
                 </div>
               </div>
             </div>
@@ -224,7 +226,7 @@ export default function ContactView() {
       </div>
 
       {/* Frequently Asked Questions Accordion */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <section className="max-w-4xl mx-auto px-3 sm:px-4 lg:px-6 space-y-6">
         <div className="text-center space-y-2">
           <span className="text-xs font-bold uppercase tracking-widest text-[#A86454]">Instant Answers</span>
           <h2 className="font-serif text-3xl font-extrabold text-[#2D2421]">Frequently Asked Questions</h2>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Product, Category, CartItem, Order, ProductVariant, AppView, GenderTarget } from './types';
 import SEOHead from './components/SEOHead';
 import Header from './components/Header';
@@ -13,10 +13,15 @@ import CartDrawer from './components/CartDrawer';
 import CheckoutModal from './components/CheckoutModal';
 import OrderConfirmationModal from './components/OrderConfirmationModal';
 import OrderTracker from './components/OrderTracker';
-import InventoryPortal from './components/InventoryPortal';
 import { ShieldCheck, PackageCheck, Mail, Phone, MapPin, Sparkles, Truck } from 'lucide-react';
+import { useSiteSettings } from './hooks/useSiteSettings';
+
+// Code-split: pulls in recharts + the whole admin UI, which storefront
+// customers never see — keep it out of their initial bundle.
+const InventoryPortal = lazy(() => import('./components/InventoryPortal'));
 
 export default function App() {
+  const settings = useSiteSettings();
   const [activeView, setActiveView] = useState<AppView>('home');
   const [selectedGender, setSelectedGender] = useState<GenderTarget>('all');
   const [products, setProducts] = useState<Product[]>([]);
@@ -165,25 +170,27 @@ export default function App() {
       {/* SEO Head Manager */}
       <SEOHead activeProduct={selectedProduct} />
 
-      {/* Primary Navigation Header */}
-      <Header
-        cartCount={cartTotalCount}
-        onOpenCart={() => setCartOpen(true)}
-        onOpenTracker={() => {
-          setTrackOrderNumber(undefined);
-          handleNavigateView('tracker');
-        }}
-        onOpenInventoryPortal={() => handleNavigateView('inventory')}
-        searchQuery={searchQuery}
-        setSearchQuery={(q) => {
-          setSearchQuery(q);
-          if (q && activeView !== 'products') {
-            setActiveView('products');
-          }
-        }}
-        activeView={activeView}
-        setActiveView={handleNavigateView}
-      />
+      {/* Primary Navigation Header — hidden on the admin panel, which is its own full-screen view */}
+      {activeView !== 'inventory' && (
+        <Header
+          cartCount={cartTotalCount}
+          onOpenCart={() => setCartOpen(true)}
+          onOpenTracker={() => {
+            setTrackOrderNumber(undefined);
+            handleNavigateView('tracker');
+          }}
+          onOpenInventoryPortal={() => handleNavigateView('inventory')}
+          searchQuery={searchQuery}
+          setSearchQuery={(q) => {
+            setSearchQuery(q);
+            if (q && activeView !== 'products') {
+              setActiveView('products');
+            }
+          }}
+          activeView={activeView}
+          setActiveView={handleNavigateView}
+        />
+      )}
 
       {/* Main Content Router */}
       <main className="flex-1">
@@ -243,18 +250,20 @@ export default function App() {
         )}
 
         {activeView === 'inventory' && (
-          <InventoryPortal onBackToStore={() => handleNavigateView('home')} />
+          <Suspense fallback={<div className="min-h-screen bg-[#181413]" />}>
+            <InventoryPortal onBackToStore={() => handleNavigateView('home')} />
+          </Suspense>
         )}
       </main>
 
       {/* Footer */}
       {activeView !== 'inventory' && (
         <footer className="bg-[#1F1917] text-stone-300 border-t border-stone-800 py-12">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 grid grid-cols-1 md:grid-cols-4 gap-8">
             <div className="space-y-3">
-              <h4 className="font-serif text-xl font-bold text-white tracking-wider">VELVET &amp; VOW</h4>
+              <h4 className="font-serif text-xl font-bold text-white tracking-wider uppercase">{settings.brandName}</h4>
               <p className="text-xs text-stone-400 leading-relaxed">
-                Luxury e-commerce destination for cosmetics, skincare, and male grooming products. Synchronized with our warehouse ERP inventory system for real-time stock management.
+                Luxury e-commerce destination for cosmetics, skincare, and male grooming products, with secure checkout and real-time order tracking.
               </p>
               <div className="pt-2 flex items-center space-x-3 text-xs text-stone-400">
                 <span className="px-2.5 py-1 bg-stone-800 text-rose-300 rounded-md font-medium text-[10px] uppercase">Women Care</span>
@@ -298,7 +307,7 @@ export default function App() {
 
             <div className="space-y-2 text-xs">
               <h5 className="font-bold text-white uppercase tracking-wider text-[11px] text-amber-400">
-                Order Tracking &amp; ERP Link
+                Order Tracking
               </h5>
               <ul className="space-y-1.5 text-stone-400">
                 <li>
@@ -313,16 +322,15 @@ export default function App() {
                     <span>Trace Order Status</span>
                   </button>
                 </li>
+                <li><span>Software Order Code (INV-XXXX-XXXX)</span></li>
                 <li>
                   <button
                     onClick={() => handleNavigateView('inventory')}
                     className="hover:text-amber-300 transition-colors"
                   >
-                    ERP Inventory Management Portal
+                    Admin Panel
                   </button>
                 </li>
-                <li><span>Live Webhook API: /api/inventory/sync</span></li>
-                <li><span>Software Order Code (INV-XXXX-XXXX)</span></li>
               </ul>
             </div>
 
@@ -332,17 +340,17 @@ export default function App() {
               </h5>
               <p className="text-stone-400">
                 Customer Support: <br />
-                <span className="text-white font-mono">support@velvetandvow.com</span>
+                <span className="text-white font-mono">{settings.supportEmail}</span>
               </p>
               <div className="flex items-center space-x-2 text-[11px] text-emerald-400 bg-emerald-950/60 p-2.5 rounded-xl border border-emerald-800">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span>Real-Time Warehouse Stock Active</span>
+                <span>Secure Checkout &amp; Order Emails</span>
               </div>
             </div>
           </div>
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-stone-800 text-center text-xs text-stone-500">
-            &copy; 2026 Velvet &amp; Vow Cosmetics. All rights reserved. Designed for Men &amp; Women with Next.js / Express full-stack architecture &amp; Tailwind CSS.
+          <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 mt-10 pt-6 border-t border-stone-800 text-center text-xs text-stone-500">
+            &copy; 2026 {settings.brandName} Cosmetics. All rights reserved. Designed for Men &amp; Women with a React + Express full-stack architecture &amp; Tailwind CSS.
           </div>
         </footer>
       )}
