@@ -80,7 +80,7 @@ export default function BlogDetailModal({ post, onClose, onNavigateToProducts }:
 
           {/* Article Paragraphs */}
           <div className="prose prose-stone max-w-none text-stone-800 text-sm sm:text-base leading-relaxed space-y-4">
-            {(post.content ?? []).map((paragraph, index) => (
+            {post.content.map((paragraph, index) => (
               <p key={index} className="leading-relaxed">
                 {paragraph}
               </p>
@@ -90,7 +90,7 @@ export default function BlogDetailModal({ post, onClose, onNavigateToProducts }:
           {/* Related Tags */}
           <div className="pt-4 flex flex-wrap items-center gap-2 border-t border-stone-200">
             <Tag className="w-4 h-4 text-stone-400" />
-            {(post.tags ?? []).map((tag, idx) => (
+            {post.tags.map((tag, idx) => (
               <span key={idx} className="bg-stone-100 text-stone-600 text-xs px-2.5 py-1 rounded-md font-medium">
                 #{tag}
               </span>

@@ -31,7 +31,7 @@ export default function HomeView({
         <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-96 h-96 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 py-16 md:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
           {/* Hero Left Content */}
           <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
             <div className="inline-flex items-center space-x-2 bg-stone-800/80 border border-stone-700/80 px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider uppercase text-amber-300">
@@ -45,7 +45,7 @@ export default function HomeView({
             </h1>
 
             <p className="text-stone-300 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto lg:mx-0">
-              Explore pure botanical formulations, high-pigment velvet cosmetics, and high-performance male grooming essentials, with secure checkout and real-time order tracking.
+              Explore pure botanical formulations, high-pigment velvet cosmetics, and high-performance male grooming essentials. Seamlessly synced live with our inventory warehouse system.
             </p>
 
             {/* CTA Buttons */}
@@ -74,11 +74,11 @@ export default function HomeView({
               </button>
             </div>
 
-            {/* Trust Badges */}
+            {/* Live ERP Trust Badge */}
             <div className="pt-4 flex items-center justify-center lg:justify-start space-x-6 text-xs text-stone-400 border-t border-stone-800/80">
               <div className="flex items-center space-x-2">
                 <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Real-Time Order Tracking</span>
+                <span>Real-Time Warehouse Sync</span>
               </div>
               <div className="flex items-center space-x-2">
                 <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
@@ -138,7 +138,7 @@ export default function HomeView({
       </section>
 
       {/* Collection Highlights (His & Hers) */}
-      <section className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
           <span className="text-xs font-bold tracking-[0.2em] text-[#A86454] uppercase">Targeted Collections</span>
           <h2 className="font-serif text-3xl sm:text-4xl font-extrabold text-[#2D2421]">Curated For Every Identity</h2>
@@ -224,7 +224,7 @@ export default function HomeView({
 
       {/* Category Shortcut Grid Section */}
       <section className="bg-[#FAF4F0] py-12 border-y border-[#E8DCD5]">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-8 gap-4">
             <div>
               <span className="text-xs font-bold uppercase text-[#A86454] tracking-widest">Category Short Navigation</span>
@@ -264,7 +264,7 @@ export default function HomeView({
       </section>
 
       {/* Featured Best Sellers Grid */}
-      <section className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-8 gap-4">
           <div>
             <span className="text-xs font-bold tracking-[0.2em] text-[#A86454] uppercase">Customer Favorites</span>
@@ -302,7 +302,7 @@ export default function HomeView({
 
       {/* Brand Values Banner */}
       <section className="bg-[#1F1917] text-white py-14">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="flex items-start space-x-4">
             <div className="p-3 bg-stone-800 text-amber-300 rounded-2xl border border-stone-700">
               <ShieldCheck className="w-6 h-6" />
@@ -332,9 +332,9 @@ export default function HomeView({
               <CheckCircle className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="font-bold text-sm text-white">Real-Time Stock Accuracy</h4>
+              <h4 className="font-bold text-sm text-white">Live Inventory ERP Link</h4>
               <p className="text-xs text-stone-400 leading-relaxed mt-1">
-                Product pages always reflect live stock, so what you see in the catalog is what's available.
+                Zero out-of-stock backorders. Our website syncs directly with warehouse inventory software.
               </p>
             </div>
           </div>
@@ -354,7 +354,7 @@ export default function HomeView({
       </section>
 
       {/* Reviews & Testimonials Section */}
-      <section className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-xl mx-auto mb-10 space-y-2">
           <span className="text-xs font-bold uppercase text-[#A86454] tracking-widest">Verified Customer Words</span>
           <h2 className="font-serif text-3xl font-extrabold text-[#2D2421]">Loved by Women &amp; Men</h2>
@@ -424,7 +424,7 @@ export default function HomeView({
       </section>
 
       {/* Newsletter Section */}
-      <section className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-gradient-to-r from-[#2D2421] to-[#1F1917] text-white rounded-3xl p-8 sm:p-12 text-center space-y-6 relative overflow-hidden shadow-xl">
           <div className="max-w-2xl mx-auto space-y-3 relative z-10">
             <span className="text-xs font-bold tracking-[0.2em] text-amber-300 uppercase">Join The Velvet Club</span>

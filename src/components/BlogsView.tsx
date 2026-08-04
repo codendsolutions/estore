@@ -1,51 +1,47 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { BlogPost, GenderTarget } from '../types';
+import { BLOG_POSTS } from '../data/blogData';
 import { Clock, Calendar, ArrowRight, UserCheck, Sparkles, BookOpen } from 'lucide-react';
 import BlogDetailModal from './BlogDetailModal';
 
 interface BlogsViewProps {
+  searchQuery?: string;
   onNavigateToProducts: (category?: string) => void;
 }
 
-export default function BlogsView({ onNavigateToProducts }: BlogsViewProps) {
+export default function BlogsView({ searchQuery = '', onNavigateToProducts }: BlogsViewProps) {
   const [selectedGender, setSelectedGender] = useState<GenderTarget>('all');
   const [activePost, setActivePost] = useState<BlogPost | null>(null);
-  const [posts, setPosts] = useState<BlogPost[]>([]);
 
-  useEffect(() => {
-    fetch('/api/blog')
-      .then((r) => (r.ok ? r.json() : []))
-      .then(setPosts)
-      .catch((err) => console.error('Failed to load blog posts:', err));
-  }, []);
-
-  const filteredPosts = posts.filter((post) => {
-    if (selectedGender === 'all') return true;
-    return post.targetGender === selectedGender || post.targetGender === 'unisex';
+  const filteredPosts = BLOG_POSTS.filter((post) => {
+    const matchesGender = selectedGender === 'all' || post.targetGender === selectedGender || post.targetGender === 'unisex';
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch = !q || (
+      post.title.toLowerCase().includes(q) ||
+      post.excerpt.toLowerCase().includes(q) ||
+      post.category.toLowerCase().includes(q) ||
+      (Array.isArray(post.content) ? post.content.some((p) => p.toLowerCase().includes(q)) : false)
+    );
+    return matchesGender && matchesSearch;
   });
 
   return (
     <div className="space-y-12 pb-16">
       {/* Journal Header Hero */}
-      <section className="bg-[#1F1917] text-white py-14 md:py-20 relative overflow-hidden">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 text-center space-y-3 relative z-10">
-          <div className="inline-flex items-center space-x-2 bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-widest">
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>The Velvet Beauty &amp; Grooming Journal</span>
-          </div>
-
-          <h1 className="font-serif text-3xl sm:text-5xl font-extrabold text-white">
-            Skincare Science &amp; Male Grooming Insights
+      <section className="bg-gradient-to-b from-[#1F1917] via-[#2A221F] to-[#1F1917] text-white py-10 md:py-14 text-center relative overflow-hidden border-b border-amber-900/20">
+        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#A86454_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 relative z-10">
+          <h1 className="font-serif text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+            Beauty &amp; Grooming Journal
           </h1>
-
-          <p className="text-stone-300 text-xs sm:text-sm max-w-xl mx-auto leading-relaxed">
-            Expert dermatologist guides, beard growth routines, glass skin secrets, and fragrance layering tips for both women and men.
+          <p className="text-stone-300 text-xs sm:text-base max-w-xl mx-auto leading-relaxed">
+            Expert dermatologist guides, beard growth routines, glass skin secrets, and fragrance tips for both women and men.
           </p>
         </div>
       </section>
 
       {/* Main Container */}
-      <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Gender / Topic Category Filter Pills */}
         <div className="flex flex-wrap items-center justify-center gap-2">
           {[
@@ -67,6 +63,19 @@ export default function BlogsView({ onNavigateToProducts }: BlogsViewProps) {
             </button>
           ))}
         </div>
+
+        {/* Empty State when no articles match */}
+        {filteredPosts.length === 0 && (
+          <div className="text-center py-16 bg-white border border-stone-200 rounded-3xl p-8 space-y-3">
+            <BookOpen className="w-12 h-12 text-stone-300 mx-auto" />
+            <h3 className="text-base font-bold text-stone-800">No blog articles found</h3>
+            <p className="text-xs text-stone-500 max-w-sm mx-auto">
+              {searchQuery
+                ? `No articles match "${searchQuery}". Try searching with a different keyword or topic.`
+                : 'No articles available for the selected topic filter.'}
+            </p>
+          </div>
+        )}
 
         {/* Featured Post Highlight (First Article) */}
         {filteredPosts.length > 0 && (

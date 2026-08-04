@@ -1,18 +1,5 @@
 import { BlogPost } from '../types';
 
-// Seed data only — the live Blog page is DB-backed (see /api/blog in
-// server.ts) and managed from the admin panel's Blog tab. This array is read
-// once by prisma/seed.ts to populate a fresh install; edit posts through the
-// admin panel, not this file, once the app is running.
-//
-// Required fields: id, title, slug (unique, used as the article URL/key),
-// category (free text label shown as a pill), targetGender ('women' | 'men' |
-// 'unisex' — drives the gender filter chips on the Blog page, 'unisex' shows
-// under every filter), author { name, role, avatar }, date, readTime, image,
-// excerpt (card/preview text), content (array of strings — one per paragraph),
-// tags (array of strings).
-// Optional: relatedProductSku — must match an existing Product.sku to link
-// the post to a product; omit if there's no matching product.
 export const BLOG_POSTS: BlogPost[] = [
   {
     id: 'post-1',

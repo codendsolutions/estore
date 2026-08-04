@@ -84,36 +84,7 @@ export default function ProductCatalog({
 
   return (
     <section ref={catalogRef} className="py-10 bg-[#FFFDF9] min-h-[600px]">
-      <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 space-y-6">
-
-        {/* Gender Filter Tabs (For Women / For Men / Unisex / All) */}
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-[#FAF4F0] p-3 rounded-2xl border border-[#E8DCD5]">
-          <div className="flex items-center space-x-2 text-xs font-bold text-stone-700">
-            <Filter className="w-4 h-4 text-[#A86454]" />
-            <span>Target Audience:</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: 'all', label: 'All Items' },
-              { id: 'women', label: "Women's Beauty & Makeup" },
-              { id: 'men', label: "Men's Grooming" },
-              { id: 'unisex', label: 'Unisex Essentials' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => handleGenderChange(tab.id as GenderTarget)}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
-                  activeGender === tab.id
-                    ? 'bg-[#1F1917] text-white shadow-xs'
-                    : 'bg-white text-stone-700 hover:bg-stone-200/80 border border-stone-200'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
         {/* Toolbar Bar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#F0E4DC]">

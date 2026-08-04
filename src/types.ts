@@ -141,34 +141,17 @@ export interface Order {
 export interface InventorySyncLog {
   id: string;
   timestamp: string;
-  type: 'manual_add' | 'manual_edit' | 'order_deduction' | 'status_update' | 'category_added';
+  type: 'api_sync' | 'manual_add' | 'order_deduction' | 'status_update' | 'category_added';
   description: string;
-  source: 'Storefront Checkout' | 'Admin Dashboard';
+  source: 'External ERP Software' | 'Storefront Checkout' | 'Admin Dashboard';
   details?: Record<string, unknown>;
 }
 
-export interface Announcement {
-  id: string;
-  text: string;
-  icon?: string;
-  href?: string;
-}
-
-export interface SiteSettings {
-  id: number;
-  brandName: string;
-  tagline: string;
-  logoUrl?: string | null;
-  accentColor?: string | null;
-  supportEmail: string;
-  phonePrimary: string;
-  phoneSecondary: string;
-  whatsapp: string;
-  addressLine1: string;
-  addressLine2: string;
-  businessHours: string;
-  socials: { instagram?: string; facebook?: string; tiktok?: string };
-  freeShippingThreshold: number;
-  announcements: Announcement[];
-  updatedAt: string;
+export interface InventoryConfig {
+  apiKey: string;
+  webhookUrl: string;
+  softwareName: string;
+  autoSyncEnabled: boolean;
+  lastSyncTime?: string;
+  logoUrl?: string;
 }

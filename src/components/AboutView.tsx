@@ -7,25 +7,22 @@ interface AboutViewProps {
 
 export default function AboutView({ onNavigateView }: AboutViewProps) {
   return (
-    <div className="space-y-16 pb-16">
+    <div className="space-y-12 pb-16">
       {/* About Header Hero */}
-      <section className="bg-[#1F1917] text-white py-16 md:py-24 relative overflow-hidden">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 text-center relative z-10 space-y-4">
-          <span className="inline-block px-4 py-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-full text-xs font-bold uppercase tracking-widest">
+      <section className="bg-gradient-to-b from-[#1F1917] via-[#2A221F] to-[#1F1917] text-white py-10 md:py-14 text-center relative overflow-hidden border-b border-amber-900/20">
+        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#A86454_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 relative z-10">
+          <h1 className="font-serif text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
             Our Story &amp; Philosophy
-          </span>
-          <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white">
-            Redefining Beauty &amp; Grooming <br />
-            <span className="italic font-normal text-amber-200">Without Gender Boundaries</span>
           </h1>
-          <p className="text-stone-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            Velvet &amp; Vow was founded on a simple promise: to craft clean, high-performance skincare, cosmetics, and male grooming formulas, delivered with transparent order tracking.
+          <p className="text-stone-300 text-xs sm:text-base max-w-xl mx-auto leading-relaxed">
+            Redefining beauty and grooming without gender boundaries. Clean, high-performance skincare and cosmetics formulated with precision.
           </p>
         </div>
       </section>
 
       {/* Narrative Section */}
-      <section className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
         <div className="space-y-6">
           <span className="text-xs font-bold uppercase tracking-widest text-[#A86454]">Clean Beauty &amp; Grooming Standard</span>
           <h2 className="font-serif text-3xl sm:text-4xl font-extrabold text-[#2D2421]">
@@ -67,7 +64,7 @@ export default function AboutView({ onNavigateView }: AboutViewProps) {
 
       {/* 4 Pillars Grid */}
       <section className="bg-[#FAF4F0] py-16 border-y border-[#E8DCD5]">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 space-y-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="text-center max-w-xl mx-auto space-y-2">
             <span className="text-xs font-bold uppercase tracking-widest text-[#A86454]">The Velvet Commitment</span>
             <h2 className="font-serif text-3xl font-extrabold text-[#2D2421]">Why Customers Trust Us</h2>
@@ -98,9 +95,9 @@ export default function AboutView({ onNavigateView }: AboutViewProps) {
               <div className="p-3 bg-stone-100 text-stone-800 rounded-xl w-fit">
                 <Award className="w-6 h-6" />
               </div>
-              <h3 className="font-serif font-bold text-lg text-stone-900">Real-Time Order Tracking</h3>
+              <h3 className="font-serif font-bold text-lg text-stone-900">Live Inventory ERP</h3>
               <p className="text-xs text-stone-600 leading-relaxed">
-                Every order gets a live status timeline, from confirmation to courier handoff to delivery.
+                Direct API integration with our warehouse software ensuring real-time stock updates and instant order tracking.
               </p>
             </div>
 
@@ -118,7 +115,7 @@ export default function AboutView({ onNavigateView }: AboutViewProps) {
       </section>
 
       {/* CTA Section */}
-      <section className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 text-center space-y-6">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
         <h2 className="font-serif text-3xl sm:text-4xl font-extrabold text-[#2D2421]">Ready to Experience Velvet &amp; Vow?</h2>
         <div className="flex flex-wrap justify-center gap-4">
           <button

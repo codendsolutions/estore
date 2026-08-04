@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Order, OrderStatus } from '../types';
-import { Search, PackageCheck, Truck, CheckCircle2, Clock, AlertCircle, RefreshCw, Copy, Check, ArrowLeft, Mail, MapPin } from 'lucide-react';
+import { Search, PackageCheck, Truck, CheckCircle2, Clock, AlertCircle, Copy, Check, ArrowLeft, Mail, MapPin } from 'lucide-react';
 
 interface OrderTrackerProps {
   initialOrderNumber?: string;
@@ -24,7 +24,7 @@ export default function OrderTracker({ initialOrderNumber, onBackToStore }: Orde
   const handleSearch = async (queryToUse?: string) => {
     const query = (queryToUse || searchQuery).trim();
     if (!query) {
-      setError('Please enter your Software Order Number (e.g. INV-2026-8942) or email.');
+      setError('Please enter your Order # (e.g. INV-2026-8942).');
       return;
     }
 
@@ -44,7 +44,7 @@ export default function OrderTracker({ initialOrderNumber, onBackToStore }: Orde
     } catch (err: any) {
       setOrders(null);
       setLoading(false);
-      setError(err.message || 'Order not found. Please verify your Software Order Number.');
+      setError(err.message || 'Order not found. Please enter your Order # (e.g. INV-2026-8942).');
     }
   };
 
@@ -63,42 +63,35 @@ export default function OrderTracker({ initialOrderNumber, onBackToStore }: Orde
   };
 
   return (
-    <div className="py-10 bg-[#FFFDF9] min-h-[75vh]">
-      <div className="max-w-4xl mx-auto px-3 sm:px-4 lg:px-6 space-y-8">
-
-        {/* Top Header & Back Link */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#F0E4DC] pb-5">
-          <div>
-            {onBackToStore && (
-              <button
-                onClick={onBackToStore}
-                className="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#A86454] hover:underline mb-2"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Return to Storefront</span>
-              </button>
-            )}
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#2D2421] flex items-center gap-2">
-              <PackageCheck className="w-7 h-7 text-amber-600 inline" />
-              <span>Real-Time Order Tracking</span>
-            </h1>
-            <p className="text-xs sm:text-sm text-stone-500 mt-1">
-              Enter your Software Order Number (e.g., <span className="font-mono font-bold text-stone-700">INV-2026-8942</span>) to trace live warehouse inventory &amp; shipping status.
-            </p>
-          </div>
-
-          <button
-            onClick={() => handleSearch()}
-            disabled={loading}
-            className="flex items-center space-x-1.5 bg-[#F5EAE2] hover:bg-[#EBDCD2] text-[#4A3831] px-4 py-2 rounded-full text-xs font-semibold transition-all shadow-xs"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-amber-700 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh Status</span>
-          </button>
+    <div className="space-y-10 pb-16 min-h-[75vh]">
+      {/* Order Tracking Header Hero */}
+      <section className="bg-gradient-to-b from-[#1F1917] via-[#2A221F] to-[#1F1917] text-white py-10 md:py-14 text-center relative overflow-hidden border-b border-amber-900/20">
+        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#A86454_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 relative z-10">
+          <h1 className="font-serif text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+            Track Your Order
+          </h1>
+          <p className="text-stone-300 text-xs sm:text-base max-w-xl mx-auto leading-relaxed">
+            Enter your Order Number to trace live courier shipping status and warehouse dispatch.
+          </p>
         </div>
+      </section>
+
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        {onBackToStore && (
+          <div>
+            <button
+              onClick={onBackToStore}
+              className="inline-flex items-center space-x-1.5 text-xs font-semibold text-emerald-600 hover:text-emerald-700 hover:underline"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Return to Storefront</span>
+            </button>
+          </div>
+        )}
 
         {/* Search Input Box */}
-        <div className="bg-white p-6 rounded-3xl border border-[#F0E4DC] shadow-sm space-y-3">
+        <div className="bg-white p-6 rounded-3xl border border-[#F0E4DC] shadow-sm">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -112,7 +105,7 @@ export default function OrderTracker({ initialOrderNumber, onBackToStore }: Orde
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Enter Software Order Number (e.g., INV-2026-8942) or Email..."
+                placeholder="Enter Order #"
                 className="w-full bg-[#FAF4F0] border border-[#E8DCD5] rounded-2xl py-3 pl-11 pr-4 text-sm font-mono text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-[#A86454]"
               />
             </div>
@@ -121,32 +114,9 @@ export default function OrderTracker({ initialOrderNumber, onBackToStore }: Orde
               disabled={loading}
               className="bg-[#2D2421] hover:bg-[#A86454] text-white px-7 py-3 rounded-2xl text-xs font-semibold tracking-wider uppercase transition-all shadow-md shrink-0 flex items-center justify-center space-x-2"
             >
-              {loading ? <span>Tracking...</span> : <span>Trace Order</span>}
+              {loading ? <span>Searching...</span> : <span>Find</span>}
             </button>
           </form>
-
-          {/* Quick Demo Search Chips */}
-          <div className="flex flex-wrap items-center gap-2 text-xs pt-1">
-            <span className="text-stone-400 font-medium text-[11px]">Quick Demo Order Numbers:</span>
-            <button
-              onClick={() => {
-                setSearchQuery('INV-2026-8942');
-                handleSearch('INV-2026-8942');
-              }}
-              className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 rounded-full text-[11px] font-mono font-semibold"
-            >
-              INV-2026-8942 (Dispatched)
-            </button>
-            <button
-              onClick={() => {
-                setSearchQuery('INV-2026-8943');
-                handleSearch('INV-2026-8943');
-              }}
-              className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-900 rounded-full text-[11px] font-mono font-semibold"
-            >
-              INV-2026-8943 (Packing)
-            </button>
-          </div>
         </div>
 
         {/* Error State */}
@@ -219,7 +189,7 @@ export default function OrderTracker({ initialOrderNumber, onBackToStore }: Orde
                   {/* Step-by-Step Status Timeline */}
                   <div className="px-6 space-y-3">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#A86454]">
-                      Live Warehouse &amp; Shipping Status Timeline
+                      Live Shipping Status Timeline
                     </h3>
 
                     <div className="relative py-4">
