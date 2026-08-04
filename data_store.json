@@ -1,0 +1,272 @@
+{
+  "categories": [
+    {
+      "id": "skincare",
+      "name": "Skincare & Serums",
+      "slug": "skincare",
+      "description": "Botanical serums, hyaluronic elixirs, and deep hydration barrier creams.",
+      "iconName": "Sparkles",
+      "itemCount": 4,
+      "image": "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=800"
+    },
+    {
+      "id": "grooming",
+      "name": "Men's Grooming",
+      "slug": "grooming",
+      "description": "Energizing cleansers, beard growth elixirs, and post-shave balm for men.",
+      "iconName": "Shield",
+      "itemCount": 3,
+      "image": "https://images.unsplash.com/photo-1621607512214-68297480165e?auto=format&fit=crop&q=80&w=800"
+    },
+    {
+      "id": "lips",
+      "name": "Lips & Tint",
+      "slug": "lips",
+      "description": "Velvet matte lipsticks, plush glosses, and nourishing lip oils.",
+      "iconName": "Smile",
+      "itemCount": 3,
+      "image": "https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&q=80&w=800"
+    },
+    {
+      "id": "makeup",
+      "name": "Makeup & Complexion",
+      "slug": "makeup",
+      "description": "Silk foundations, luminous blushes, and radiant concealers.",
+      "iconName": "Palette",
+      "itemCount": 2,
+      "image": "https://images.unsplash.com/photo-1599733589046-9b8308b5b50d?auto=format&fit=crop&q=80&w=800"
+    },
+    {
+      "id": "fragrance",
+      "name": "Luxury Fragrance",
+      "slug": "fragrance",
+      "description": "Artisanal eau de parfums, Colognes, Oud, and amber sprays.",
+      "iconName": "Flame",
+      "itemCount": 3,
+      "image": "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&q=80&w=800"
+    },
+    {
+      "id": "haircare",
+      "name": "Hair Care & Scalp",
+      "slug": "haircare",
+      "description": "Revitalizing oils, hair styling clay, and scalp growth serums.",
+      "iconName": "Scissors",
+      "itemCount": 2,
+      "image": "https://images.unsplash.com/photo-1608248597262-990a88005e83?auto=format&fit=crop&q=80&w=800"
+    }
+  ],
+  "products": [
+    {
+      "id": "prod-men-101",
+      "sku": "INV-MEN-101",
+      "title": "Alpha Fuel Charcoal & Caffeine Men's Face Wash",
+      "slug": "alpha-fuel-charcoal-caffeine-mens-face-wash",
+      "categoryId": "grooming",
+      "categoryName": "Men's Grooming",
+      "price": 1950,
+      "compareAtPrice": 2400,
+      "costPrice": 850,
+      "stockQuantity": 38,
+      "lowStockThreshold": 10,
+      "status": "active",
+      "image": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&q=80&w=800",
+      "description": "Deep pore cleansing gel infused with Activated Bamboo Charcoal, Caffeine, and Tea Tree oil to eliminate oiliness, fight ingrown hairs, and revive tired skin.",
+      "targetGender": "men",
+      "rating": 4.9,
+      "reviewCount": 128,
+      "shadeOrVariantType": "Volume",
+      "variants": [
+        { "id": "vm1", "name": "150ml Standard Tube", "stock": 24 },
+        { "id": "vm2", "name": "250ml Gym Pump Size", "stock": 14 }
+      ],
+      "details": {
+        "volumeOrWeight": "150ml / 5.07 fl oz",
+        "keyIngredients": "Activated Charcoal, Green Coffee Caffeine, Tea Tree Oil, Salicylic Acid",
+        "howToUse": "Lather onto wet face morning and after workouts. Rinse thoroughly with cool water.",
+        "finish": "Matte Oil-Control Freshness",
+        "skinType": "Normal, Oily & Shave-Prone Male Skin"
+      },
+      "seoTitle": "Alpha Fuel Charcoal & Caffeine Men's Face Wash | Men's Grooming",
+      "seoDescription": "Shop Alpha Fuel Men's Face Wash with activated charcoal and caffeine. Deep cleansing oil-control face wash for men.",
+      "isFeatured": true,
+      "isBestSeller": true,
+      "createdAt": "2026-07-01T10:00:00.000Z",
+      "updatedAt": "2026-07-29T10:00:00.000Z"
+    },
+    {
+      "id": "prod-men-102",
+      "sku": "INV-MEN-102",
+      "title": "Beard Growth & Post-Shave Calming Serum",
+      "slug": "beard-growth-post-shave-calming-serum",
+      "categoryId": "grooming",
+      "categoryName": "Men's Grooming",
+      "price": 2800,
+      "compareAtPrice": 3300,
+      "costPrice": 1200,
+      "stockQuantity": 25,
+      "lowStockThreshold": 8,
+      "status": "active",
+      "image": "https://images.unsplash.com/photo-1621607512214-68297480165e?auto=format&fit=crop&q=80&w=800",
+      "description": "Dual-action beard oil and scalp serum featuring Rosemary, Cedarwood, Jojoba, and Vitamin E to stimulate thick follicle growth while quelling razor burn.",
+      "targetGender": "men",
+      "rating": 4.8,
+      "reviewCount": 94,
+      "details": {
+        "volumeOrWeight": "50ml / 1.7 fl oz",
+        "keyIngredients": "Rosemary Extract, Argan Oil, Atlas Cedarwood, Niacinamide",
+        "howToUse": "Dispense 4-5 drops into palm, rub hands together, and massage into beard hair and underlying skin after shaving or washing.",
+        "finish": "Non-Greasy Natural Sheen",
+        "skinType": "All Male Skin & Beard Textures"
+      },
+      "seoTitle": "Beard Growth & Post-Shave Serum for Men | Velvet & Vow",
+      "seoDescription": "Nourish your beard and end razor bumps with our lightweight Rosemary & Cedarwood beard growth oil.",
+      "isFeatured": true,
+      "isBestSeller": false,
+      "createdAt": "2026-07-03T11:00:00.000Z",
+      "updatedAt": "2026-07-29T10:00:00.000Z"
+    },
+    {
+      "id": "prod-101",
+      "sku": "INV-SKN-101",
+      "title": "Aura Glow Niacinamide & Rosehip Elixir",
+      "slug": "aura-glow-niacinamide-rosehip-elixir",
+      "categoryId": "skincare",
+      "categoryName": "Skincare & Serums",
+      "price": 3200,
+      "compareAtPrice": 3900,
+      "costPrice": 1400,
+      "stockQuantity": 42,
+      "lowStockThreshold": 10,
+      "status": "active",
+      "image": "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=800",
+      "description": "Concentrated 10% Niacinamide combined with cold-pressed Rosehip Seed extract to minimize pores, brighten dark spots, and fortify your skin's lipid barrier.",
+      "targetGender": "women",
+      "rating": 4.9,
+      "reviewCount": 184,
+      "details": {
+        "volumeOrWeight": "30ml / 1.01 fl oz",
+        "keyIngredients": "Niacinamide 10%, Rosehip Fruit Oil, Zinc PCA, Hyaluronic Acid",
+        "howToUse": "Apply 3-4 drops to cleansed face morning and night before moisturizers.",
+        "finish": "Dewy Luminous Glow",
+        "skinType": "All Skin Types (Ideal for Hyperpigmentation)"
+      },
+      "seoTitle": "Aura Glow Niacinamide & Rosehip Elixir | Velvet & Vow Cosmetics",
+      "seoDescription": "Transform skin clarity with Aura Glow Niacinamide 10% Serum. Reduces pores and brightens tone naturally.",
+      "isFeatured": true,
+      "isBestSeller": true,
+      "createdAt": "2026-06-15T09:00:00.000Z",
+      "updatedAt": "2026-07-29T10:00:00.000Z"
+    },
+    {
+      "id": "prod-105",
+      "sku": "INV-FRG-501",
+      "title": "Amber Oud & Vanilla Blossom Eau de Parfum",
+      "slug": "amber-oud-vanilla-blossom-eau-de-parfum",
+      "categoryId": "fragrance",
+      "categoryName": "Luxury Fragrance",
+      "price": 6500,
+      "compareAtPrice": 7500,
+      "costPrice": 2800,
+      "stockQuantity": 18,
+      "lowStockThreshold": 5,
+      "status": "active",
+      "image": "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&q=80&w=800",
+      "description": "Captivating unisex oriental fragrance opening with warm Cambodian Oud, velvety Madagascar Vanilla, and a lingering trail of golden amber and smoked sandalwood.",
+      "targetGender": "unisex",
+      "rating": 5.0,
+      "reviewCount": 76,
+      "shadeOrVariantType": "Bottle Size",
+      "variants": [
+        { "id": "vf1", "name": "50ml Spray", "stock": 10 },
+        { "id": "vf2", "name": "100ml Luxury Flacon", "stock": 8 }
+      ],
+      "details": {
+        "volumeOrWeight": "50ml & 100ml EDP",
+        "keyIngredients": "Essential Oils, Alcohol Denat, Oud Extract, Vanilla Absolute",
+        "howToUse": "Spray on pulse points (wrists, neck, inner elbows). Do not rub wrists together.",
+        "finish": "Long-Lasting 14-Hour Sillage",
+        "skinType": "Unisex Luxury Fragrance"
+      },
+      "seoTitle": "Amber Oud & Vanilla Blossom Eau de Parfum | Velvet & Vow",
+      "seoDescription": "Buy Amber Oud & Vanilla Blossom luxury unisex perfume. Rich long-lasting artisanal scent.",
+      "isFeatured": true,
+      "isBestSeller": true,
+      "createdAt": "2026-06-20T12:00:00.000Z",
+      "updatedAt": "2026-07-29T10:00:00.000Z"
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord-8943",
+      "orderNumber": "INV-2026-8943",
+      "customer": {
+        "fullName": "Hassan Raza",
+        "email": "hassan.raza@example.com",
+        "phone": "0300-1234567",
+        "address": "House 45, Street 12, F-8/3",
+        "city": "Islamabad",
+        "province": "Federal Territory",
+        "postalCode": "44000",
+        "notes": "Please deliver after 2 PM"
+      },
+      "paymentMethod": "cod",
+      "status": "processing",
+      "items": [
+        {
+          "productId": "prod-men-101",
+          "title": "Alpha Fuel Charcoal & Caffeine Men's Face Wash",
+          "sku": "INV-MEN-101",
+          "quantity": 1,
+          "price": 1950,
+          "selectedVariantName": "150ml Standard Tube",
+          "image": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&q=80&w=800"
+        },
+        {
+          "productId": "prod-105",
+          "title": "Amber Oud & Vanilla Blossom Eau de Parfum",
+          "sku": "INV-FRG-501",
+          "quantity": 1,
+          "price": 6500,
+          "selectedVariantName": "50ml Spray",
+          "image": "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&q=80&w=800"
+        }
+      ],
+      "subtotal": 8450,
+      "shippingFee": 0,
+      "totalAmount": 8450,
+      "createdAt": "2026-07-29T10:00:00.000Z",
+      "updatedAt": "2026-07-29T10:30:00.000Z",
+      "emailSent": true,
+      "emailDetails": {
+        "sentAt": "2026-07-29T10:00:20.000Z",
+        "recipient": "hassan.raza@example.com",
+        "subject": "Order Confirmation #INV-2026-8943 - Velvet & Vow Cosmetics",
+        "previewText": "Order #INV-2026-8943 is currently being packed."
+      }
+    }
+  ],
+  "logs": [
+    {
+      "id": "log-1",
+      "timestamp": "2026-07-29T10:30:00.000Z",
+      "type": "status_update",
+      "description": "Order INV-2026-8943 updated to Processing & Packing in Inventory Software",
+      "source": "External ERP Software"
+    },
+    {
+      "id": "log-2",
+      "timestamp": "2026-07-29T10:01:00.000Z",
+      "type": "order_deduction",
+      "description": "New web order INV-2026-8943. Deducted stock for INV-MEN-101 & INV-FRG-501",
+      "source": "Storefront Checkout"
+    }
+  ],
+  "config": {
+    "apiKey": "vv_live_inv_88491209348104",
+    "webhookUrl": "https://ais-dev-sqs3mqsimue3ufhywyzear-10319994161.asia-east1.run.app/api/inventory/sync",
+    "softwareName": "Custom ERP / QuickBooks / Odoo Inventory System",
+    "autoSyncEnabled": true,
+    "lastSyncTime": "2026-07-29T11:00:00.000Z",
+    "logoUrl": "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&q=80&w=300"
+  }
+}
