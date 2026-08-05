@@ -21,39 +21,39 @@ export default function Hero({ onScrollToProducts, onOpenTracker, onOpenInventor
           <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
 
             {/* Sub-badge */}
-            <div className="inline-flex items-center space-x-2 bg-[#F3E5DC] border border-[#E4D1C5] px-3.5 py-1.5 rounded-full text-xs text-[#6B463B] font-medium shadow-xs">
-              <Sparkles className="w-3.5 h-3.5 text-amber-600 fill-amber-500" />
-              <span>Categori-Based E-Commerce &amp; Inventory Sync Engine</span>
+            <div className="inline-flex items-center space-x-2 bg-[#78C21D]/15 border border-[#78C21D]/30 px-3.5 py-1.5 rounded-full text-xs text-[#211261] font-bold shadow-xs">
+              <Sparkles className="w-3.5 h-3.5 text-[#78C21D] fill-[#78C21D]" />
+              <span>Result-Oriented Quality Skincare &amp; Beauty</span>
             </div>
 
             {/* Main Headline */}
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif text-[#2D2421] leading-tight tracking-tight">
-              Velvety Elegance, <br className="hidden sm:inline" />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#A86454] via-[#C88A78] to-[#995546]">
-                Pure Radiant Beauty.
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif text-[#211261] leading-tight tracking-tight">
+              MEDZAR COSMACEUTICS <br className="hidden sm:inline" />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#78C21D] via-[#5da30e] to-[#211261]">
+                Quality Skincare &amp; Beauty
               </span>
             </h1>
 
             {/* Description */}
-            <p className="text-stone-600 text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-              Explore our curated formulation of satin lipsticks, botanical serums, silk foundations, and luxury fragrances. Synchronized live with our warehouse ERP inventory system for real-time order tracking.
+            <p className="text-stone-700 text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 leading-relaxed font-medium">
+              We provide effective, result-oriented quality skincare, botanical serums, and beauty products. Synchronized live with our warehouse ERP inventory system for real-time tracking.
             </p>
 
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
               <button
                 onClick={onScrollToProducts}
-                className="w-full sm:w-auto bg-[#2D2421] hover:bg-[#A86454] text-white px-7 py-3.5 rounded-full font-medium text-sm transition-all shadow-md flex items-center justify-center space-x-2 group"
+                className="w-full sm:w-auto bg-[#211261] hover:bg-[#180c4a] text-white px-7 py-3.5 rounded-full font-bold text-sm transition-all shadow-md flex items-center justify-center space-x-2 group"
               >
-                <span>Shop Cosmetics Collection</span>
-                <ArrowDown className="w-4 h-4 group-hover:translate-y-0.5 transition-transform" />
+                <span>Shop Skincare Collection</span>
+                <ArrowDown className="w-4 h-4 group-hover:translate-y-0.5 transition-transform text-[#78C21D]" />
               </button>
 
               <button
                 onClick={onOpenTracker}
-                className="w-full sm:w-auto bg-[#FFFDF9] border border-[#D9C4B8] hover:border-[#A86454] text-[#4A3831] hover:text-[#A86454] px-6 py-3.5 rounded-full font-medium text-sm transition-all shadow-xs flex items-center justify-center space-x-2"
+                className="w-full sm:w-auto bg-white border border-[#211261]/30 hover:border-[#78C21D] text-[#211261] hover:text-[#211261] px-6 py-3.5 rounded-full font-bold text-sm transition-all shadow-xs flex items-center justify-center space-x-2"
               >
-                <PackageCheck className="w-4 h-4 text-amber-600" />
+                <PackageCheck className="w-4 h-4 text-[#78C21D]" />
                 <span>Track Order Status</span>
               </button>
             </div>

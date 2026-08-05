@@ -10,17 +10,17 @@ interface SEOHeadProps {
 export default function SEOHead({ title, description, activeProduct }: SEOHeadProps) {
   useEffect(() => {
     // 1. Update Document Title for Search Engines & Tab
-    const defaultTitle = 'Velvet & Vow | Luxury Cosmetics & Skincare Online Store';
+    const defaultTitle = 'Medzar Cosmaceutics | Effective Quality Skincare & Beauty Products';
     const pageTitle = activeProduct
-      ? `${activeProduct.title} - Buy Online | Velvet & Vow Cosmetics`
+      ? `${activeProduct.title} - Buy Online | Medzar Cosmaceutics`
       : title
-      ? `${title} | Velvet & Vow Cosmetics`
+      ? `${title} | Medzar Cosmaceutics`
       : defaultTitle;
     document.title = pageTitle;
 
     // 2. Update Meta Description
     const defaultDesc =
-      'Shop luxury cosmetics, satin lipsticks, brightening serums, hydrating foundations, and luxury fragrances. Fast tracked delivery & real-time inventory software synchronization.';
+      'Medzar Cosmaceutics - We Provides Effective Result Oriented Quality Skincare & Beauty Products. Fast tracked delivery & customer support.';
     const metaDesc = activeProduct
       ? activeProduct.seoDescription || activeProduct.description
       : description || defaultDesc;
@@ -52,7 +52,7 @@ export default function SEOHead({ title, description, activeProduct }: SEOHeadPr
         sku: activeProduct.sku,
         brand: {
           '@type': 'Brand',
-          name: 'Velvet & Vow',
+          name: 'Medzar Cosmaceutics',
         },
         offers: {
           '@type': 'Offer',
@@ -71,14 +71,14 @@ export default function SEOHead({ title, description, activeProduct }: SEOHeadPr
       const storeSchema = {
         '@context': 'https://schema.org',
         '@type': 'BeautySalon',
-        name: 'Velvet & Vow Cosmetics',
+        name: 'Medzar Cosmaceutics',
         description: defaultDesc,
         url: window.location.origin,
         priceRange: 'PKR 1,000 - PKR 10,000',
-        telephone: '+92 300 1234567',
+        telephone: '+923160047363',
         address: {
           '@type': 'PostalAddress',
-          streetAddress: 'Main Boulevard, Gulberg III',
+          streetAddress: 'Main Commercial Zone',
           addressLocality: 'Lahore',
           addressRegion: 'Punjab',
           postalCode: '54000',

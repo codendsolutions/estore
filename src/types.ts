@@ -1,3 +1,28 @@
+export interface CustomerUser {
+  id: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  postalCode?: string;
+  createdAt: string;
+}
+
+export interface CustomerReview {
+  id: string;
+  customerName: string;
+  location: string;
+  rating: number;
+  comment: string;
+  productTitle?: string;
+  avatarInitials: string;
+  avatarBgColor?: string;
+  isVerified: boolean;
+  approved: boolean;
+  createdAt: string;
+}
+
 export interface Category {
   id: string;
   name: string;

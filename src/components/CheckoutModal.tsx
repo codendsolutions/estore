@@ -1,5 +1,5 @@
-import { useState, FormEvent } from 'react';
-import { CartItem, Order } from '../types';
+import { useState, FormEvent, useEffect } from 'react';
+import { CartItem, Order, CustomerUser } from '../types';
 import {
   X,
   ShieldCheck,
@@ -20,6 +20,7 @@ interface CheckoutModalProps {
   onClose: () => void;
   cartItems: CartItem[];
   onOrderSuccess: (order: Order) => void;
+  currentUser?: CustomerUser | null;
 }
 
 export default function CheckoutModal({
@@ -27,16 +28,27 @@ export default function CheckoutModal({
   onClose,
   cartItems,
   onOrderSuccess,
+  currentUser,
 }: CheckoutModalProps) {
   // Step state: 1 = Shipping Address, 2 = Payment Page
   const [step, setStep] = useState<1 | 2>(1);
 
   // Step 1: Shipping Address Fields
-  const [fullName, setFullName] = useState('');
-  const [contactNumber, setContactNumber] = useState('');
-  const [email, setEmail] = useState('');
-  const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [city, setCity] = useState('Lahore');
+  const [fullName, setFullName] = useState(currentUser?.fullName || '');
+  const [contactNumber, setContactNumber] = useState(currentUser?.phone || '');
+  const [email, setEmail] = useState(currentUser?.email || '');
+  const [deliveryAddress, setDeliveryAddress] = useState(currentUser?.address || '');
+  const [city, setCity] = useState(currentUser?.city || 'Lahore');
+
+  useEffect(() => {
+    if (currentUser) {
+      if (currentUser.fullName) setFullName(currentUser.fullName);
+      if (currentUser.email) setEmail(currentUser.email);
+      if (currentUser.phone) setContactNumber(currentUser.phone);
+      if (currentUser.address) setDeliveryAddress(currentUser.address);
+      if (currentUser.city) setCity(currentUser.city);
+    }
+  }, [currentUser, isOpen]);
 
   // Step 2: Payment Page Method State ('cod' | 'jazzcash' | 'easypaisa' | 'online')
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'jazzcash' | 'easypaisa' | 'online'>('cod');

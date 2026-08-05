@@ -1,5 +1,7 @@
 import { useState, FormEvent } from 'react';
-import { Phone, Send, CheckCircle, MessageCircle } from 'lucide-react';
+import { Send, CheckCircle } from 'lucide-react';
+import WhatsAppIcon from './WhatsAppIcon';
+import RedPhoneIcon from './RedPhoneIcon';
 
 export default function ContactView() {
   const [formData, setFormData] = useState({
@@ -69,20 +71,20 @@ export default function ContactView() {
                     Quick Response
                   </span>
                   <a
-                    href="tel:+923001234567"
-                    title="Call Us: +92 300 1234567"
-                    className="w-9 h-9 bg-white text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 border border-stone-200 rounded-full flex items-center justify-center shadow-xs transition-all hover:scale-105"
+                    href="tel:03160047363"
+                    title="Call Us: 03160047363"
+                    className="w-9 h-9 bg-white border border-stone-200 rounded-full flex items-center justify-center shadow-xs transition-all hover:scale-110"
                   >
-                    <Phone className="w-4 h-4" />
+                    <RedPhoneIcon className="w-5 h-5" />
                   </a>
                   <a
-                    href="https://wa.me/923001234567"
+                    href="https://wa.me/923160047363"
                     target="_blank"
                     rel="noopener noreferrer"
-                    title="WhatsApp Us: +92 300 1234567"
-                    className="w-9 h-9 bg-white text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 border border-stone-200 rounded-full flex items-center justify-center shadow-xs transition-all hover:scale-105"
+                    title="WhatsApp Us: 03160047363"
+                    className="w-9 h-9 bg-[#25D366] text-white hover:bg-[#20ba5a] rounded-full flex items-center justify-center shadow-xs transition-all hover:scale-110"
                   >
-                    <MessageCircle className="w-4 h-4" />
+                    <WhatsAppIcon className="w-5 h-5 text-white" />
                   </a>
                 </div>
               </div>

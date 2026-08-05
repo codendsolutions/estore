@@ -9,8 +9,10 @@ import {
   INITIAL_ORDERS,
   INITIAL_SYNC_LOGS,
   INITIAL_INVENTORY_CONFIG,
+  INITIAL_REVIEWS,
+  INITIAL_USERS,
 } from './src/data/initialData.js';
-import { Category, Product, Order, InventorySyncLog, InventoryConfig, OrderStatus } from './src/types.js';
+import { Category, Product, Order, InventorySyncLog, InventoryConfig, OrderStatus, CustomerUser, CustomerReview } from './src/types.js';
 
 const app = express();
 const PORT = 3000;
@@ -26,6 +28,8 @@ interface DatabaseStore {
   orders: Order[];
   logs: InventorySyncLog[];
   config: InventoryConfig;
+  reviews: CustomerReview[];
+  users: CustomerUser[];
 }
 
 let db: DatabaseStore = {
@@ -34,6 +38,8 @@ let db: DatabaseStore = {
   orders: [...INITIAL_ORDERS],
   logs: [...INITIAL_SYNC_LOGS],
   config: { ...INITIAL_INVENTORY_CONFIG },
+  reviews: [...INITIAL_REVIEWS],
+  users: [...INITIAL_USERS],
 };
 
 // Load saved data if file exists
@@ -43,7 +49,15 @@ function loadDb() {
       const raw = fs.readFileSync(DB_FILE, 'utf-8');
       const parsed = JSON.parse(raw);
       if (parsed.products && parsed.orders) {
-        db = parsed;
+        db = {
+          categories: parsed.categories || [...INITIAL_CATEGORIES],
+          products: parsed.products || [...INITIAL_PRODUCTS],
+          orders: parsed.orders || [...INITIAL_ORDERS],
+          logs: parsed.logs || [...INITIAL_SYNC_LOGS],
+          config: parsed.config || { ...INITIAL_INVENTORY_CONFIG },
+          reviews: parsed.reviews || [...INITIAL_REVIEWS],
+          users: parsed.users || [...INITIAL_USERS],
+        };
         console.log('Successfully loaded persisted store from data_store.json');
       }
     }
@@ -86,6 +100,117 @@ function getGeminiClient() {
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', storeItems: db.products.length, ordersCount: db.orders.length });
+});
+
+// ---------------------- CUSTOMER REVIEWS (VERIFIED WORDS) ----------------------
+app.get('/api/reviews', (req, res) => {
+  // Return only approved reviews
+  const approved = db.reviews.filter((r) => r.approved !== false);
+  res.json(approved);
+});
+
+app.get('/api/reviews/all', (req, res) => {
+  // Admin view: all reviews
+  res.json(db.reviews);
+});
+
+app.post('/api/reviews', (req, res) => {
+  const { customerName, location, rating, comment, productTitle, isVerified } = req.body;
+  if (!customerName || !comment) {
+    return res.status(400).json({ error: 'Customer name and comment are required.' });
+  }
+
+  const initials = customerName
+    .split(' ')
+    .map((n: string) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || 'VV';
+
+  const newReview: CustomerReview = {
+    id: `rev-${Date.now()}`,
+    customerName,
+    location: location || 'Verified Purchaser',
+    rating: Number(rating) || 5,
+    comment,
+    productTitle: productTitle || 'Velvet & Vow Cosmetics',
+    avatarInitials: initials,
+    avatarBgColor: 'bg-[#A86454] text-white',
+    isVerified: isVerified !== false,
+    approved: true, // Admin-added or verified
+    createdAt: new Date().toISOString(),
+  };
+
+  db.reviews.unshift(newReview);
+  saveDb();
+  res.status(201).json(newReview);
+});
+
+app.delete('/api/reviews/:id', (req, res) => {
+  db.reviews = db.reviews.filter((r) => r.id !== req.params.id);
+  saveDb();
+  res.json({ success: true });
+});
+
+// ---------------------- CUSTOMER AUTHENTICATION (LOGIN & REGISTRATION) ----------------------
+app.post('/api/auth/register', (req, res) => {
+  const { fullName, email, phone, address, city, postalCode } = req.body;
+  if (!fullName || !email) {
+    return res.status(400).json({ error: 'Full name and email are required.' });
+  }
+
+  const normalizedEmail = email.toLowerCase().trim();
+  const existing = db.users.find((u) => u.email.toLowerCase().trim() === normalizedEmail);
+  if (existing) {
+    return res.status(400).json({ error: 'An account with this email already exists. Please sign in.' });
+  }
+
+  const newUser: CustomerUser = {
+    id: `user-${Date.now()}`,
+    fullName,
+    email: normalizedEmail,
+    phone: phone || '',
+    address: address || '',
+    city: city || '',
+    postalCode: postalCode || '',
+    createdAt: new Date().toISOString(),
+  };
+
+  db.users.push(newUser);
+  saveDb();
+  res.status(201).json({ user: newUser, token: `token_${newUser.id}` });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const { email } = req.body;
+  if (!email) {
+    return res.status(400).json({ error: 'Email address is required.' });
+  }
+
+  const normalizedEmail = email.toLowerCase().trim();
+  let user = db.users.find((u) => u.email.toLowerCase().trim() === normalizedEmail);
+
+  // If user doesn't exist, create an account automatically for hassle-free login
+  if (!user) {
+    user = {
+      id: `user-${Date.now()}`,
+      fullName: normalizedEmail.split('@')[0].replace('.', ' '),
+      email: normalizedEmail,
+      phone: '',
+      address: '',
+      city: '',
+      postalCode: '',
+      createdAt: new Date().toISOString(),
+    };
+    db.users.push(user);
+    saveDb();
+  }
+
+  res.json({ user, token: `token_${user.id}` });
+});
+
+app.get('/api/auth/users', (req, res) => {
+  res.json(db.users);
 });
 
 // Categories Endpoints (Dynamic Category Catalog Support)

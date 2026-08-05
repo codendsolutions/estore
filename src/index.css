@@ -1,8 +1,21 @@
 @import "tailwindcss";
 
+@layer base {
+  :root {
+    --font-serif: 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', 'Cabin', sans-serif;
+  }
+}
+
 body {
-  font-family: 'Cabin', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Cabin', sans-serif;
   overflow-x: hidden;
+  background-color: #FAF8F5;
+  color: #1A1615;
+}
+
+h1, h2, h3, h4, .font-serif {
+  font-family: 'Cormorant Garamond', Georgia, serif;
 }
 
 /* Hide scrollbar for ALL elements across all browsers */
@@ -41,6 +54,24 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
     -ms-overflow-style: none !important;  /* IE and Edge */
     scrollbar-width: none !important;  /* Firefox */
   }
+
+  .text-gold-gradient {
+    background: linear-gradient(135deg, #FDF0A6 0%, #D4AF37 50%, #AA7C11 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .bg-gold-gradient {
+    background: linear-gradient(135deg, #E5C158 0%, #D4AF37 50%, #B8860B 100%);
+  }
+
+  .border-gold-subtle {
+    border-color: rgba(212, 175, 55, 0.35);
+  }
+
+  .gold-glow {
+    box-shadow: 0 0 25px rgba(212, 175, 55, 0.25);
+  }
 }
 
 @keyframes scaleIn {
@@ -73,20 +104,53 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 
 @keyframes marquee {
   0% {
-    transform: translateX(100%);
+    transform: translateX(0%);
   }
   100% {
-    transform: translateX(-100%);
+    transform: translateX(-50%);
   }
+}
+
+@keyframes slowBlink {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.animate-slow-blink {
+  animation: slowBlink 3s ease-in-out infinite;
 }
 
 .animate-marquee {
   display: inline-flex;
   white-space: nowrap;
-  animation: marquee 22s linear infinite;
+  animation: marquee 28s linear infinite;
 }
 
 .animate-marquee:hover {
   animation-play-state: paused;
 }
+
+@keyframes marqueeRight {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-marquee-right {
+  display: flex;
+  width: max-content;
+  animation: marqueeRight 35s linear infinite;
+}
+
+.animate-marquee-right:hover {
+  animation-play-state: paused;
+}
+
 

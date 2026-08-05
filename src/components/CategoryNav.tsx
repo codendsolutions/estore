@@ -42,13 +42,13 @@ export default function CategoryNav({
           {/* All Items Pill */}
           <button
             onClick={() => onSelectCategory('all')}
-            className={`px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all flex items-center space-x-2 border ${
+            className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all flex items-center space-x-2 border ${
               selectedCategory === 'all'
-                ? 'bg-[#2D2421] text-white border-[#2D2421] shadow-sm'
-                : 'bg-white text-stone-700 border-[#E8DCD5] hover:border-[#C88A78]'
+                ? 'bg-[#211261] text-[#78C21D] border-[#211261] shadow-sm'
+                : 'bg-white text-stone-700 border-[#E8DCD5] hover:bg-white hover:border-[#211261] hover:text-[#211261]'
             }`}
           >
-            <Layers className="w-3.5 h-3.5" />
+            <Layers className="w-3.5 h-3.5 text-[#78C21D]" />
             <span>All Products ({totalProductsCount})</span>
           </button>
 
@@ -59,17 +59,17 @@ export default function CategoryNav({
               <button
                 key={cat.id}
                 onClick={() => onSelectCategory(cat.id)}
-                className={`px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all flex items-center space-x-1.5 border ${
+                className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all flex items-center space-x-1.5 border ${
                   isSelected
-                    ? 'bg-[#A86454] text-white border-[#A86454] shadow-sm'
-                    : 'bg-white text-stone-700 border-[#E8DCD5] hover:border-[#C88A78]'
+                    ? 'bg-[#211261] text-white border-[#211261] shadow-sm'
+                    : 'bg-white text-stone-700 border-[#E8DCD5] hover:bg-white hover:border-[#211261] hover:text-[#211261]'
                 }`}
               >
                 <span>{cat.name}</span>
                 {cat.itemCount > 0 && (
                   <span
                     className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                      isSelected ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
+                      isSelected ? 'bg-[#78C21D] text-stone-900' : 'bg-stone-100 text-stone-600'
                     }`}
                   >
                     {cat.itemCount}

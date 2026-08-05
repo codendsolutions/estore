@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { AppView, Category } from '../types';
+import WhatsAppIcon from './WhatsAppIcon';
+import RedPhoneIcon from './RedPhoneIcon';
 import {
   ShoppingBag,
   Search,
@@ -12,7 +14,11 @@ import {
   Layers,
   Store,
   Grid,
+  User,
+  UserCheck,
+  Phone,
 } from 'lucide-react';
+import { CustomerUser } from '../types';
 
 interface HeaderProps {
   cartCount: number;
@@ -26,6 +32,8 @@ interface HeaderProps {
   categories?: Category[];
   onSelectCategory?: (catId: string) => void;
   logoUrl?: string;
+  currentUser?: CustomerUser | null;
+  onOpenAuth?: () => void;
 }
 
 export default function Header({
@@ -40,6 +48,8 @@ export default function Header({
   categories = [],
   onSelectCategory,
   logoUrl,
+  currentUser,
+  onOpenAuth,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
@@ -69,22 +79,43 @@ export default function Header({
     setMobileMenuOpen(false);
   };
 
-  const defaultLogoUrl = 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&q=80&w=300';
+  const defaultLogoUrl = '/medzar-logo.svg';
   const displayLogoUrl = logoUrl || defaultLogoUrl;
 
   return (
-    <header className="sticky top-0 z-50 bg-[#FFFDF9]/98 backdrop-blur-md border-b border-[#F0E6DF] shadow-xs transition-all">
-      {/* Top Announcement Bar - Centered Marquee Notice */}
-      <div className="bg-[#1F1917] text-white text-xs py-2 px-4 border-b border-stone-800 overflow-hidden">
+    <header className="sticky top-0 z-50 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E8DFD8] shadow-xs transition-all">
+      {/* Top Announcement Bar - Yellow Marquee Notice with White Text & Slow Blink */}
+      <div className="bg-[#FFC72C] text-white text-xs py-2 px-4 border-b border-[#E0AC1B] overflow-hidden animate-slow-blink">
         <div className="max-w-7xl mx-auto flex items-center justify-center text-center">
-          <div className="animate-marquee flex items-center space-x-4 text-white font-medium tracking-wide whitespace-nowrap">
-            <Truck className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-            <span className="text-white">
-              Free Express Delivery on orders over Rs. 3,500
+          <div className="animate-marquee flex items-center space-x-6 font-extrabold tracking-wider uppercase text-white whitespace-nowrap text-[11px]">
+            <span className="flex items-center space-x-1.5 text-white font-bold">
+              <Sparkles className="w-3.5 h-3.5 text-white fill-white shrink-0" />
+              <span>MEDZAR COSMACEUTICS • QUALITY SKINCARE</span>
             </span>
-            <Sparkles className="w-3 h-3 text-amber-400 shrink-0 mx-4" />
-            <span className="text-white">
-              Free Express Delivery on orders over Rs. 3,500
+            <span className="text-white/60">•</span>
+            <span className="flex items-center space-x-1.5 text-white font-bold">
+              <Truck className="w-3.5 h-3.5 text-white shrink-0" />
+              <span>FREE EXPRESS DELIVERY OVER RS. 3,500</span>
+            </span>
+            <span className="text-white/60">•</span>
+            <span className="flex items-center space-x-1.5 text-white font-bold">
+              <Sparkles className="w-3.5 h-3.5 text-white fill-white shrink-0" />
+              <span>100% DERMATOLOGIST TESTED &amp; CRUELTY FREE</span>
+            </span>
+            <span className="text-white/60">•</span>
+            <span className="flex items-center space-x-1.5 text-white font-bold">
+              <Sparkles className="w-3.5 h-3.5 text-white fill-white shrink-0" />
+              <span>MEDZAR COSMACEUTICS • QUALITY SKINCARE</span>
+            </span>
+            <span className="text-white/60">•</span>
+            <span className="flex items-center space-x-1.5 text-white font-bold">
+              <Truck className="w-3.5 h-3.5 text-white shrink-0" />
+              <span>FREE EXPRESS DELIVERY OVER RS. 3,500</span>
+            </span>
+            <span className="text-white/60">•</span>
+            <span className="flex items-center space-x-1.5 text-white font-bold">
+              <Sparkles className="w-3.5 h-3.5 text-white fill-white shrink-0" />
+              <span>100% DERMATOLOGIST TESTED &amp; CRUELTY FREE</span>
             </span>
           </div>
         </div>
@@ -96,40 +127,36 @@ export default function Header({
         <div className="flex items-center space-x-3">
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 text-stone-700 hover:text-stone-900 rounded-lg focus:outline-none"
+            className="lg:hidden p-2 text-stone-700 hover:text-amber-700 rounded-lg focus:outline-none"
             aria-label="Toggle Navigation Menu"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
 
-          {/* Real-Time ERP Store Logo Image (Replaces VELVET & VOW text & subtitle) */}
+          {/* Real-Time ERP Store Logo Image / Brand Identifier */}
           <button
             onClick={() => setActiveView('home')}
             className="flex items-center space-x-2.5 group focus:outline-none py-1"
-            title="Real-time Inventory Store Logo"
+            title="Medzar Cosmaceutics Store"
           >
             {!imgError ? (
               <div className="relative flex items-center">
                 <img
                   src={displayLogoUrl}
-                  alt="Realtime Inventory Logo"
+                  alt="Medzar Cosmaceutics Logo"
                   className="h-10 sm:h-12 w-auto max-w-[180px] sm:max-w-[220px] object-contain rounded-lg group-hover:scale-105 transition-transform duration-200"
                   onError={() => setImgError(true)}
                 />
-                <span className="absolute -bottom-1 -right-1 flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                </span>
               </div>
             ) : (
-              <div className="flex items-center space-x-2.5 bg-gradient-to-r from-stone-900 to-amber-950 text-white px-3.5 py-1.5 rounded-xl border border-amber-800/60 shadow-xs group-hover:border-amber-400 transition-all">
-                <Store className="w-5 h-5 text-amber-300 shrink-0 animate-pulse" />
+              <div className="flex items-center space-x-2.5 bg-gradient-to-r from-stone-900 via-stone-950 to-amber-950 text-white px-4 py-2 rounded-xl border border-amber-500/40 shadow-md group-hover:border-amber-400 transition-all">
+                <Store className="w-5 h-5 text-amber-400 shrink-0" />
                 <div className="flex flex-col text-left">
-                  <span className="font-serif text-sm font-bold tracking-widest text-white uppercase">
-                    STORE LOGO
+                  <span className="font-serif text-base font-bold tracking-widest text-amber-200 uppercase">
+                    MEDZAR COSMACEUTICS
                   </span>
-                  <span className="text-[9px] text-amber-300 font-mono tracking-wider -mt-0.5">
-                    ERP Live Synced
+                  <span className="text-[9px] text-stone-400 font-sans tracking-widest uppercase -mt-0.5">
+                    QUALITY SKINCARE &amp; BEAUTY
                   </span>
                 </div>
               </div>
@@ -137,15 +164,15 @@ export default function Header({
           </button>
         </div>
 
-        {/* Desktop Main Navigation Links (Clean text links - Backgrounds removed) */}
+        {/* Desktop Main Navigation Links */}
         <nav className="hidden lg:flex items-center space-x-8">
           {/* Home Link */}
           <button
             onClick={() => setActiveView('home')}
-            className={`text-xs uppercase font-bold tracking-wider transition-colors py-1 relative ${
+            className={`text-xs uppercase font-bold tracking-[0.15em] transition-all py-1.5 relative ${
               activeView === 'home'
-                ? 'text-[#2D2421] font-bold border-b-2 border-[#A86454]'
-                : 'text-stone-600 hover:text-[#A86454]'
+                ? 'text-[#211261] font-extrabold border-b-2 border-[#78C21D]'
+                : 'text-stone-600 hover:text-[#211261]'
             }`}
           >
             Home
@@ -157,22 +184,22 @@ export default function Header({
               if (onSelectCategory) onSelectCategory('all');
               setActiveView('products');
             }}
-            className={`text-xs uppercase font-bold tracking-wider transition-colors py-1 cursor-pointer ${
+            className={`text-xs uppercase font-bold tracking-[0.15em] transition-all py-1.5 cursor-pointer ${
               activeView === 'products'
-                ? 'text-[#2D2421] font-bold border-b-2 border-[#A86454]'
-                : 'text-stone-600 hover:text-[#A86454]'
+                ? 'text-[#211261] font-extrabold border-b-2 border-[#78C21D]'
+                : 'text-stone-600 hover:text-[#211261]'
             }`}
           >
-            <span>Products</span>
+            Products
           </button>
 
           {/* Blogs */}
           <button
             onClick={() => setActiveView('blogs')}
-            className={`text-xs uppercase font-bold tracking-wider transition-colors py-1 ${
+            className={`text-xs uppercase font-bold tracking-[0.15em] transition-all py-1.5 ${
               activeView === 'blogs'
-                ? 'text-[#2D2421] font-bold border-b-2 border-[#A86454]'
-                : 'text-stone-600 hover:text-[#A86454]'
+                ? 'text-[#211261] font-extrabold border-b-2 border-[#78C21D]'
+                : 'text-stone-600 hover:text-[#211261]'
             }`}
           >
             Blogs
@@ -181,10 +208,10 @@ export default function Header({
           {/* About */}
           <button
             onClick={() => setActiveView('about')}
-            className={`text-xs uppercase font-bold tracking-wider transition-colors py-1 ${
+            className={`text-xs uppercase font-bold tracking-[0.15em] transition-all py-1.5 ${
               activeView === 'about'
-                ? 'text-[#2D2421] font-bold border-b-2 border-[#A86454]'
-                : 'text-stone-600 hover:text-[#A86454]'
+                ? 'text-[#211261] font-extrabold border-b-2 border-[#78C21D]'
+                : 'text-stone-600 hover:text-[#211261]'
             }`}
           >
             About
@@ -193,19 +220,19 @@ export default function Header({
           {/* Contact */}
           <button
             onClick={() => setActiveView('contact')}
-            className={`text-xs uppercase font-bold tracking-wider transition-colors py-1 ${
+            className={`text-xs uppercase font-bold tracking-[0.15em] transition-all py-1.5 ${
               activeView === 'contact'
-                ? 'text-[#2D2421] font-bold border-b-2 border-[#A86454]'
-                : 'text-stone-600 hover:text-[#A86454]'
+                ? 'text-[#211261] font-extrabold border-b-2 border-[#78C21D]'
+                : 'text-stone-600 hover:text-[#211261]'
             }`}
           >
             Contact
           </button>
         </nav>
 
-        {/* Right Action Controls: Search, Trace Order & Cart */}
-        <div className="flex items-center space-x-2 sm:space-x-3">
-          {/* Desktop Search Field - Placeholder strictly "Search..." */}
+        {/* Right Action Controls: Search, Trace Order, Login & Cart */}
+        <div className="flex items-center space-x-2.5 sm:space-x-3.5">
+          {/* Desktop Search Field */}
           <div className="hidden sm:flex items-center relative w-44 md:w-56">
             <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
             <input
@@ -218,7 +245,7 @@ export default function Header({
                 }
               }}
               placeholder="Search..."
-              className="w-full bg-[#F7F2EE] border border-[#E8DCD5] rounded-full py-1.5 pl-9 pr-7 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-[#A86454]/40 transition-all"
+              className="w-full bg-[#F3EFEA] border border-[#E2D8CF] rounded-full py-1.5 pl-9 pr-7 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-[#78C21D]/40 focus:border-[#78C21D] transition-all"
             />
             {searchQuery && (
               <button
@@ -239,28 +266,49 @@ export default function Header({
             <Search className="w-5 h-5" />
           </button>
 
-          {/* Trace Order Button with High Quality UI */}
+          {/* Trace Order Button */}
           <button
             onClick={onOpenTracker}
-            className={`hidden sm:flex items-center justify-center space-x-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all border shadow-2xs hover:shadow-xs min-w-[110px] ${
+            className={`hidden sm:flex items-center justify-center space-x-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border shadow-xs min-w-[110px] ${
               activeView === 'tracker'
-                ? 'bg-amber-100 border-amber-400 text-amber-950 font-bold'
-                : 'bg-gradient-to-r from-amber-50 to-orange-50 border-amber-300/80 text-amber-900 hover:border-amber-500 hover:from-amber-100 hover:to-orange-100'
+                ? 'bg-[#211261] border-[#211261] text-[#78C21D] font-bold'
+                : 'bg-white border-[#DCD3CB] text-stone-800 hover:bg-white hover:border-[#211261] hover:text-[#211261]'
             }`}
           >
-            <PackageCheck className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <PackageCheck className="w-3.5 h-3.5 text-[#78C21D] shrink-0" />
             <span>Tracking...</span>
           </button>
 
-          {/* Shopping Cart Button */}
+          {/* Customer Account / Login Icon Button (Placed before Cart, Round Shape) */}
+          <button
+            onClick={onOpenAuth}
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all shadow-xs focus:outline-none group border ${
+              currentUser
+                ? 'bg-white border-[#78C21D] text-[#211261] hover:border-[#211261]'
+                : 'bg-white border-[#DCD3CB] hover:border-[#211261] text-stone-800'
+            }`}
+            aria-label="Customer Account / Login"
+            title={currentUser ? `Account: ${currentUser.fullName}` : 'Login / Sign In'}
+          >
+            {currentUser ? (
+              <span className="w-5 h-5 rounded-full bg-[#211261] text-[#78C21D] font-extrabold text-[10px] flex items-center justify-center shrink-0">
+                {currentUser.fullName.charAt(0).toUpperCase()}
+              </span>
+            ) : (
+              <User className="w-4 h-4 text-[#211261] group-hover:scale-110 transition-transform shrink-0" />
+            )}
+          </button>
+
+          {/* Shopping Cart Icon Button (Placed after Login, Round Shape) */}
           <button
             onClick={onOpenCart}
-            className="relative p-2.5 bg-[#1F1917] hover:bg-[#3D3330] text-white rounded-full transition-all shadow-sm focus:outline-none flex items-center justify-center group"
+            className="relative w-9 h-9 rounded-full bg-white border border-[#DCD3CB] hover:border-[#211261] text-stone-800 flex items-center justify-center transition-all shadow-xs group focus:outline-none"
             aria-label="Shopping Cart"
+            title="View Shopping Cart"
           >
-            <ShoppingBag className="w-4 h-4 group-hover:scale-110 transition-transform" />
+            <ShoppingBag className="w-4 h-4 text-[#78C21D] group-hover:scale-110 transition-transform shrink-0" />
             {cartCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-[#A86454] text-white font-bold text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-[#FFFDF9] shadow-xs animate-scale-in">
+              <span className="absolute -top-1.5 -right-1.5 bg-[#78C21D] text-white font-extrabold text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-[#FAF8F5] shadow-md animate-scale-in">
                 {cartCount}
               </span>
             )}
