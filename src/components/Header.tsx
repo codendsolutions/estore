@@ -84,37 +84,37 @@ export default function Header({
 
   return (
     <header className="sticky top-0 z-50 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E8DFD8] shadow-xs transition-all">
-      {/* Top Announcement Bar - Yellow Marquee Notice with White Text & Slow Blink */}
-      <div className="bg-[#FFC72C] text-white text-xs py-2 px-4 border-b border-[#E0AC1B] overflow-hidden animate-slow-blink">
+      {/* Top Announcement Bar - Yellow Marquee Notice with Unbolded Black Text & Slow Blink */}
+      <div className="bg-[#FFC72C] text-black text-xs py-2 px-4 border-b border-[#E0AC1B] overflow-hidden animate-slow-blink">
         <div className="max-w-7xl mx-auto flex items-center justify-center text-center">
-          <div className="animate-marquee flex items-center space-x-6 font-extrabold tracking-wider uppercase text-white whitespace-nowrap text-[11px]">
-            <span className="flex items-center space-x-1.5 text-white font-bold">
-              <Sparkles className="w-3.5 h-3.5 text-white fill-white shrink-0" />
+          <div className="animate-marquee flex items-center space-x-6 font-normal tracking-wider uppercase text-black whitespace-nowrap text-[11px]">
+            <span className="flex items-center space-x-1.5 text-black">
+              <Sparkles className="w-3.5 h-3.5 text-black fill-black shrink-0" />
               <span>MEDZAR COSMACEUTICS • QUALITY SKINCARE</span>
             </span>
-            <span className="text-white/60">•</span>
-            <span className="flex items-center space-x-1.5 text-white font-bold">
-              <Truck className="w-3.5 h-3.5 text-white shrink-0" />
+            <span className="text-black/40">•</span>
+            <span className="flex items-center space-x-1.5 text-black">
+              <Truck className="w-3.5 h-3.5 text-black shrink-0" />
               <span>FREE EXPRESS DELIVERY OVER RS. 3,500</span>
             </span>
-            <span className="text-white/60">•</span>
-            <span className="flex items-center space-x-1.5 text-white font-bold">
-              <Sparkles className="w-3.5 h-3.5 text-white fill-white shrink-0" />
+            <span className="text-black/40">•</span>
+            <span className="flex items-center space-x-1.5 text-black">
+              <Sparkles className="w-3.5 h-3.5 text-black fill-black shrink-0" />
               <span>100% DERMATOLOGIST TESTED &amp; CRUELTY FREE</span>
             </span>
-            <span className="text-white/60">•</span>
-            <span className="flex items-center space-x-1.5 text-white font-bold">
-              <Sparkles className="w-3.5 h-3.5 text-white fill-white shrink-0" />
+            <span className="text-black/40">•</span>
+            <span className="flex items-center space-x-1.5 text-black">
+              <Sparkles className="w-3.5 h-3.5 text-black fill-black shrink-0" />
               <span>MEDZAR COSMACEUTICS • QUALITY SKINCARE</span>
             </span>
-            <span className="text-white/60">•</span>
-            <span className="flex items-center space-x-1.5 text-white font-bold">
-              <Truck className="w-3.5 h-3.5 text-white shrink-0" />
+            <span className="text-black/40">•</span>
+            <span className="flex items-center space-x-1.5 text-black">
+              <Truck className="w-3.5 h-3.5 text-black shrink-0" />
               <span>FREE EXPRESS DELIVERY OVER RS. 3,500</span>
             </span>
-            <span className="text-white/60">•</span>
-            <span className="flex items-center space-x-1.5 text-white font-bold">
-              <Sparkles className="w-3.5 h-3.5 text-white fill-white shrink-0" />
+            <span className="text-black/40">•</span>
+            <span className="flex items-center space-x-1.5 text-black">
+              <Sparkles className="w-3.5 h-3.5 text-black fill-black shrink-0" />
               <span>100% DERMATOLOGIST TESTED &amp; CRUELTY FREE</span>
             </span>
           </div>
