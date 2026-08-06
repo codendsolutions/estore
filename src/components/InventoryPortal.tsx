@@ -187,11 +187,12 @@ export default function InventoryPortal({ onBackToStore }: InventoryPortalProps)
     }
   };
 
+  const term = (searchTerm || '').toLowerCase();
   const filteredProducts = products.filter(
     (p) =>
-      p.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.categoryName.toLowerCase().includes(searchTerm.toLowerCase())
+      (p.title || '').toLowerCase().includes(term) ||
+      (p.sku || '').toLowerCase().includes(term) ||
+      (p.categoryName || '').toLowerCase().includes(term)
   );
 
   const pendingOrders = orders.filter((o) => o.orderStatus !== 'Delivered' && o.orderStatus !== 'Cancelled');
@@ -199,23 +200,23 @@ export default function InventoryPortal({ onBackToStore }: InventoryPortalProps)
   const lowStockCount = products.filter((p) => p.stockQuantity <= p.lowStockThreshold).length;
 
   return (
-    <div className="py-8 bg-[#181413] text-stone-100 min-h-screen font-sans">
+    <div className="py-8 bg-[#150B3F] text-stone-100 min-h-screen font-sans">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
         {/* Top Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-stone-800 pb-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#211261] pb-5">
           <div>
             <div className="flex items-center space-x-2">
-              <span className="bg-amber-400/20 text-amber-400 border border-amber-400/40 text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full">
+              <span className="bg-[#78C21E]/20 text-[#78C21E] border border-[#78C21E]/40 text-[10px] font-label uppercase font-bold px-2.5 py-0.5 rounded-full">
                 Merchant ERP Module
               </span>
-              <span className="text-stone-500 text-xs">Connected to Webfront</span>
+              <span className="text-stone-400 text-xs">Connected to Webfront</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-serif text-white font-bold mt-1 flex items-center gap-2">
-              <Boxes className="w-7 h-7 text-amber-400" />
+            <h1 className="text-2xl sm:text-3xl font-display text-[#F8F6F2] font-semibold mt-1 flex items-center gap-2">
+              <Boxes className="w-7 h-7 text-[#78C21E]" />
               <span>Inventory Software &amp; Order Sync Hub</span>
             </h1>
-            <p className="text-xs text-stone-400 mt-1">
+            <p className="text-xs text-stone-300 mt-1">
               Manage product catalog, stock counts, incoming web orders with software tracking numbers, and external API webhooks.
             </p>
           </div>
@@ -223,16 +224,16 @@ export default function InventoryPortal({ onBackToStore }: InventoryPortalProps)
           <div className="flex items-center space-x-3">
             <button
               onClick={fetchData}
-              className="p-2.5 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-xl transition-colors"
+              className="p-2.5 bg-[#211261] hover:bg-[#281870] text-stone-200 rounded-xl transition-colors cursor-pointer"
               title="Refresh Data"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-amber-400' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#78C21E]' : ''}`} />
             </button>
             <button
               onClick={onBackToStore}
-              className="bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold px-5 py-2.5 rounded-xl text-xs transition-all shadow-md flex items-center space-x-1.5"
+              className="bg-[#78C21E] hover:bg-[#5B9915] text-[#150B3F] font-label font-bold px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all shadow-md flex items-center space-x-1.5 cursor-pointer"
             >
-              <span>Return to Website</span>
+              <span>Return to Storefront</span>
               <ArrowUpRight className="w-4 h-4" />
             </button>
           </div>
@@ -240,40 +241,40 @@ export default function InventoryPortal({ onBackToStore }: InventoryPortalProps)
 
         {/* Stats Metrics Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-stone-900/80 border border-stone-800 p-5 rounded-2xl space-y-1">
-            <p className="text-xs font-semibold text-stone-400">Total Products</p>
-            <p className="text-2xl font-serif font-bold text-white">{products.length} Items</p>
-            <p className="text-[11px] text-stone-500">{categories.length} Dynamic Categories</p>
+          <div className="bg-[#211261] border border-[#211261]/80 p-5 rounded-2xl space-y-1 swatch-shadow">
+            <p className="text-xs font-label uppercase font-bold text-stone-300">Total Products</p>
+            <p className="text-2xl font-display font-bold text-white">{products.length} Items</p>
+            <p className="text-[11px] text-stone-400">{categories.length} Dynamic Categories</p>
           </div>
 
-          <div className="bg-stone-900/80 border border-stone-800 p-5 rounded-2xl space-y-1">
-            <p className="text-xs font-semibold text-stone-400">Pending Orders</p>
-            <p className="text-2xl font-serif font-bold text-amber-400">{pendingOrders.length} Pending</p>
-            <p className="text-[11px] text-stone-500">Total Orders Placed: {orders.length}</p>
+          <div className="bg-[#211261] border border-[#211261]/80 p-5 rounded-2xl space-y-1 swatch-shadow">
+            <p className="text-xs font-label uppercase font-bold text-stone-300">Pending Orders</p>
+            <p className="text-2xl font-display font-bold text-[#78C21E]">{pendingOrders.length} Pending</p>
+            <p className="text-[11px] text-stone-400">Total Orders Placed: {orders.length}</p>
           </div>
 
-          <div className="bg-stone-900/80 border border-stone-800 p-5 rounded-2xl space-y-1">
-            <p className="text-xs font-semibold text-stone-400">Low Stock Warnings</p>
-            <p className={`text-2xl font-serif font-bold ${lowStockCount > 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
+          <div className="bg-[#211261] border border-[#211261]/80 p-5 rounded-2xl space-y-1 swatch-shadow">
+            <p className="text-xs font-label uppercase font-bold text-stone-300">Low Stock Warnings</p>
+            <p className={`text-2xl font-display font-bold ${lowStockCount > 0 ? 'text-amber-400' : 'text-[#78C21E]'}`}>
               {lowStockCount} Items
             </p>
-            <p className="text-[11px] text-stone-500">Threshold: &le; 5 units</p>
+            <p className="text-[11px] text-stone-400">Threshold: &le; 5 units</p>
           </div>
 
-          <div className="bg-stone-900/80 border border-stone-800 p-5 rounded-2xl space-y-1">
-            <p className="text-xs font-semibold text-stone-400">Total Revenue</p>
-            <p className="text-2xl font-serif font-bold text-emerald-400">Rs. {totalRevenue.toLocaleString()}</p>
-            <p className="text-[11px] text-stone-500">Direct Software Sales</p>
+          <div className="bg-[#211261] border border-[#211261]/80 p-5 rounded-2xl space-y-1 swatch-shadow">
+            <p className="text-xs font-label uppercase font-bold text-stone-300">Total Revenue</p>
+            <p className="text-2xl font-display font-bold text-[#78C21E]">Rs. {totalRevenue.toLocaleString()}</p>
+            <p className="text-[11px] text-stone-400">Direct Software Sales</p>
           </div>
         </div>
 
         {/* Tabs Navigation Bar */}
-        <div className="flex border-b border-stone-800 space-x-4 overflow-x-auto text-xs font-semibold pb-1">
+        <div className="flex border-b border-[#211261] space-x-4 overflow-x-auto text-xs font-label font-bold uppercase tracking-wider pb-1">
           <button
             onClick={() => setActiveTab('inventory')}
-            className={`pb-3 px-3 flex items-center space-x-2 border-b-2 transition-all ${
+            className={`pb-3 px-3 flex items-center space-x-2 border-b-2 transition-all cursor-pointer ${
               activeTab === 'inventory'
-                ? 'border-amber-400 text-amber-400'
+                ? 'border-[#78C21E] text-[#78C21E]'
                 : 'border-transparent text-stone-400 hover:text-stone-200'
             }`}
           >
@@ -283,9 +284,9 @@ export default function InventoryPortal({ onBackToStore }: InventoryPortalProps)
 
           <button
             onClick={() => setActiveTab('orders')}
-            className={`pb-3 px-3 flex items-center space-x-2 border-b-2 transition-all ${
+            className={`pb-3 px-3 flex items-center space-x-2 border-b-2 transition-all cursor-pointer ${
               activeTab === 'orders'
-                ? 'border-amber-400 text-amber-400'
+                ? 'border-[#78C21E] text-[#78C21E]'
                 : 'border-transparent text-stone-400 hover:text-stone-200'
             }`}
           >
@@ -295,9 +296,9 @@ export default function InventoryPortal({ onBackToStore }: InventoryPortalProps)
 
           <button
             onClick={() => setActiveTab('api')}
-            className={`pb-3 px-3 flex items-center space-x-2 border-b-2 transition-all ${
+            className={`pb-3 px-3 flex items-center space-x-2 border-b-2 transition-all cursor-pointer ${
               activeTab === 'api'
-                ? 'border-amber-400 text-amber-400'
+                ? 'border-[#78C21E] text-[#78C21E]'
                 : 'border-transparent text-stone-400 hover:text-stone-200'
             }`}
           >
@@ -307,13 +308,13 @@ export default function InventoryPortal({ onBackToStore }: InventoryPortalProps)
 
           <button
             onClick={() => setActiveTab('ai')}
-            className={`pb-3 px-3 flex items-center space-x-2 border-b-2 transition-all ${
+            className={`pb-3 px-3 flex items-center space-x-2 border-b-2 transition-all cursor-pointer ${
               activeTab === 'ai'
-                ? 'border-amber-400 text-amber-400'
+                ? 'border-[#78C21E] text-[#78C21E]'
                 : 'border-transparent text-stone-400 hover:text-stone-200'
             }`}
           >
-            <Bot className="w-4 h-4 text-rose-400" />
+            <Bot className="w-4 h-4 text-[#78C21E]" />
             <span>AI Product &amp; SEO Assistant</span>
           </button>
         </div>

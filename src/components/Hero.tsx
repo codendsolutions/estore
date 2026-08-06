@@ -1,128 +1,135 @@
-import { Sparkles, PackageCheck, ArrowDown, ShieldCheck, RefreshCw } from 'lucide-react';
-import heroImage from '../assets/images/cosmetic_hero_banner_1785350136596.jpg';
+import { Sparkles, PackageCheck, ShieldCheck, RefreshCw, ArrowRight } from 'lucide-react';
 
 interface HeroProps {
-  onScrollToProducts: () => void;
+  onScrollToProducts: (categoryFilter?: string) => void;
   onOpenTracker: () => void;
   onOpenInventoryPortal: () => void;
 }
 
 export default function Hero({ onScrollToProducts, onOpenTracker, onOpenInventoryPortal }: HeroProps) {
   return (
-    <div className="relative overflow-hidden bg-gradient-to-b from-[#FFF9F5] via-[#FAF2ED] to-[#FFFDF9] py-10 md:py-16 border-b border-[#F0E4DC]">
-      {/* Background Decorative Circles */}
-      <div className="absolute -top-24 -right-24 w-96 h-96 bg-rose-200/30 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-amber-100/40 rounded-full blur-3xl pointer-events-none" />
+    <section className="relative bg-[#211261] interlock-bg overflow-hidden py-16 sm:py-20 lg:py-28 border-b border-[#150B3F]">
+      {/* Background Decorative SVG Mark */}
+      <svg
+        className="absolute -right-20 -top-20 opacity-10 pointer-events-none w-[420px] h-[420px] lg:w-[520px] lg:h-[520px]"
+        viewBox="0 0 34 34"
+        fill="none"
+      >
+        <path
+          d="M4 26L15 6L20 15L26 6"
+          stroke="#78C21E"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="25" cy="21" r="6.5" stroke="#78C21E" strokeWidth="1.4" />
+      </svg>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-
-          {/* Left Text Column */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+          
+          {/* Left Hero Text Content */}
           <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-
-            {/* Sub-badge */}
-            <div className="inline-flex items-center space-x-2 bg-[#78C21D]/15 border border-[#78C21D]/30 px-3.5 py-1.5 rounded-full text-xs text-[#211261] font-bold shadow-xs">
-              <Sparkles className="w-3.5 h-3.5 text-[#78C21D] fill-[#78C21D]" />
-              <span>Result-Oriented Quality Skincare &amp; Beauty</span>
+            {/* High-Performance Pill */}
+            <div className="inline-flex items-center space-x-2 font-label tracked uppercase text-[11px] text-[#78C21E] bg-[#78C21E]/10 border border-[#78C21E]/30 rounded-full px-4 py-1.5 shadow-xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#78C21E] animate-pulse"></span>
+              <span>High-Performance Botanical Formulations</span>
             </div>
 
             {/* Main Headline */}
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif text-[#211261] leading-tight tracking-tight">
-              MEDZAR COSMACEUTICS <br className="hidden sm:inline" />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#78C21D] via-[#5da30e] to-[#211261]">
-                Quality Skincare &amp; Beauty
-              </span>
+            <h1 className="font-display font-light text-[#F8F6F2] text-3xl sm:text-5xl lg:text-6xl leading-[1.1] tracking-tight">
+              Redefining High-Performance<br className="hidden sm:block" />
+              <span className="font-semibold text-white"> Beauty &amp; Grooming.</span><br />
+              <span className="italic text-[#78C21E] font-medium">Crafted for Women &amp; Men.</span>
             </h1>
 
-            {/* Description */}
-            <p className="text-stone-700 text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 leading-relaxed font-medium">
-              We provide effective, result-oriented quality skincare, botanical serums, and beauty products. Synchronized live with our warehouse ERP inventory system for real-time tracking.
+            {/* Subtitle */}
+            <p className="text-[#F8F6F2]/70 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto lg:mx-0 font-normal">
+              Pure botanical formulations, velvet cosmetics, and high-performance male grooming essentials — synced live with our warehouse inventory.
             </p>
 
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
+            {/* Action Buttons */}
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3.5 pt-2">
               <button
-                onClick={onScrollToProducts}
-                className="w-full sm:w-auto bg-[#211261] hover:bg-[#180c4a] text-white px-7 py-3.5 rounded-full font-bold text-sm transition-all shadow-md flex items-center justify-center space-x-2 group"
+                onClick={() => onScrollToProducts('women')}
+                className="bg-[#78C21E] hover:bg-[#5B9915] text-[#150B3F] font-label tracked uppercase text-[12px] font-bold px-7 py-3.5 rounded-full transition-all shadow-md flex items-center space-x-2 group cursor-pointer"
               >
-                <span>Shop Skincare Collection</span>
-                <ArrowDown className="w-4 h-4 group-hover:translate-y-0.5 transition-transform text-[#78C21D]" />
+                <span>Women's Collection</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </button>
+
+              <button
+                onClick={() => onScrollToProducts('men')}
+                className="border border-[#F8F6F2]/25 hover:border-[#78C21E] text-[#F8F6F2] hover:text-[#78C21E] font-label tracked uppercase text-[12px] font-semibold px-7 py-3.5 rounded-full transition-all cursor-pointer"
+              >
+                <span>Men's Grooming</span>
               </button>
 
               <button
                 onClick={onOpenTracker}
-                className="w-full sm:w-auto bg-white border border-[#211261]/30 hover:border-[#78C21D] text-[#211261] hover:text-[#211261] px-6 py-3.5 rounded-full font-bold text-sm transition-all shadow-xs flex items-center justify-center space-x-2"
+                className="text-[#F8F6F2]/75 hover:text-white font-label tracked uppercase text-[12px] font-semibold px-4 py-3.5 transition-colors cursor-pointer flex items-center space-x-1.5"
               >
-                <PackageCheck className="w-4 h-4 text-[#78C21D]" />
-                <span>Track Order Status</span>
+                <PackageCheck className="w-4 h-4 text-[#78C21E]" />
+                <span>Track Order</span>
               </button>
             </div>
 
-            {/* Feature Highlights Pills */}
-            <div className="pt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl mx-auto lg:mx-0 text-left">
-              <div className="flex items-start space-x-2.5 bg-white/70 border border-[#F0E2D8] p-3 rounded-2xl shadow-xs">
-                <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="text-xs font-semibold text-stone-900">100% Authentic</h4>
-                  <p className="text-[11px] text-stone-500">Dermatologist Tested</p>
-                </div>
-              </div>
-
-              <div className="flex items-start space-x-2.5 bg-white/70 border border-[#F0E2D8] p-3 rounded-2xl shadow-xs">
-                <RefreshCw className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="text-xs font-semibold text-stone-900">Live Inventory Sync</h4>
-                  <p className="text-[11px] text-stone-500">Direct ERP Linkage</p>
-                </div>
-              </div>
-
-              <div className="flex items-start space-x-2.5 bg-white/70 border border-[#F0E2D8] p-3 rounded-2xl shadow-xs">
-                <PackageCheck className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="text-xs font-semibold text-stone-900">Instant Tracking</h4>
-                  <p className="text-[11px] text-stone-500">Software Order Nbr</p>
-                </div>
-              </div>
+            {/* Feature Highlights Bar */}
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-8 gap-y-3 pt-6 border-t border-[#F8F6F2]/10 text-[12.5px] text-[#F8F6F2]/60">
+              <span className="flex items-center space-x-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#78C21E]" />
+                <span>Real-Time Warehouse Sync</span>
+              </span>
+              <span className="flex items-center space-x-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#78C21E]" />
+                <span>100% Dermatologist Approved</span>
+              </span>
+              <span className="flex items-center space-x-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#78C21E]" />
+                <span>Express Courier COD</span>
+              </span>
             </div>
-
           </div>
 
-          {/* Right Image Banner Column */}
-          <div className="lg:col-span-5 relative">
-            <div className="relative mx-auto max-w-md lg:max-w-none rounded-3xl overflow-hidden shadow-2xl border-4 border-white">
+          {/* Right Cards Showcase */}
+          <div className="lg:col-span-5 grid grid-cols-2 gap-4">
+            {/* Women Card */}
+            <div
+              onClick={() => onScrollToProducts('women')}
+              className="rounded-2xl overflow-hidden swatch-shadow relative h-72 sm:h-80 mt-6 lg:mt-8 cursor-pointer group border border-white/10"
+            >
               <img
-                src={heroImage}
-                alt="Velvet and Vow Cosmetics Line"
-                className="w-full h-80 sm:h-96 lg:h-[450px] object-cover hover:scale-105 transition-transform duration-700"
+                src="https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=500&q=80"
+                alt="Women's Velvet Cosmetics"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 referrerPolicy="no-referrer"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-stone-950/60 via-transparent to-transparent flex items-end p-6">
-                <div className="text-white space-y-1">
-                  <span className="text-xs font-semibold uppercase tracking-widest text-amber-300">
-                    Featured Collection
-                  </span>
-                  <h3 className="text-xl font-serif">Botanical Skincare &amp; Satin Lip Series</h3>
-                  <p className="text-xs text-stone-200">
-                    Hand-crafted with active botanicals &amp; intense pigment payoff
-                  </p>
-                </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-[#150B3F]/90 via-[#150B3F]/20 to-transparent p-4 flex flex-col justify-end">
+                <div className="font-label tracked uppercase text-[#78C21E] text-[10px] font-bold">For Her</div>
+                <div className="font-display text-[#F8F6F2] text-[15px] font-medium leading-snug">Velvet Satin Lips &amp; Glow</div>
               </div>
             </div>
 
-            {/* Floating Badge */}
-            <div className="absolute -bottom-4 -left-4 bg-white/90 backdrop-blur-md border border-[#E4D1C5] p-3.5 rounded-2xl shadow-lg flex items-center space-x-3 hidden sm:flex">
-              <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center text-rose-700 font-bold text-sm">
-                SEO
-              </div>
-              <div>
-                <p className="text-xs font-bold text-stone-800">SEO Optimized Catalog</p>
-                <p className="text-[11px] text-stone-500">JSON-LD Schema &amp; Meta Ready</p>
+            {/* Men Card */}
+            <div
+              onClick={() => onScrollToProducts('men')}
+              className="rounded-2xl overflow-hidden swatch-shadow relative h-72 sm:h-80 cursor-pointer group border border-white/10"
+            >
+              <img
+                src="https://images.unsplash.com/photo-1621607512214-68297480165e?w=500&q=80"
+                alt="Men's Active Grooming"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                referrerPolicy="no-referrer"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#150B3F]/90 via-[#150B3F]/20 to-transparent p-4 flex flex-col justify-end">
+                <div className="font-label tracked uppercase text-[#78C21E] text-[10px] font-bold">For Him</div>
+                <div className="font-display text-[#F8F6F2] text-[15px] font-medium leading-snug">Beard Care &amp; Active Cleansing</div>
               </div>
             </div>
           </div>
 
         </div>
       </div>
-    </div>
+    </section>
   );
 }

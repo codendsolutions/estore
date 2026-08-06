@@ -34,6 +34,8 @@ interface HeaderProps {
   logoUrl?: string;
   currentUser?: CustomerUser | null;
   onOpenAuth?: () => void;
+  isCartOpen?: boolean;
+  isAuthOpen?: boolean;
 }
 
 export default function Header({
@@ -50,6 +52,8 @@ export default function Header({
   logoUrl,
   currentUser,
   onOpenAuth,
+  isCartOpen = false,
+  isAuthOpen = false,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
@@ -84,37 +88,32 @@ export default function Header({
 
   return (
     <header className="sticky top-0 z-50 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E8DFD8] shadow-xs transition-all">
-      {/* Top Announcement Bar - Yellow Marquee Notice with Unbolded Black Text & Slow Blink */}
-      <div className="bg-[#FFC72C] text-black text-xs py-2 px-4 border-b border-[#E0AC1B] overflow-hidden animate-slow-blink">
+      {/* Top Announcement Bar - Brand Indigo Marquee Notice with Leaf Green Highlights */}
+      <div className="bg-[#211261] text-[#F8F6F2]/90 text-xs py-2 px-4 border-b border-[#150B3F] overflow-hidden">
         <div className="max-w-7xl mx-auto flex items-center justify-center text-center">
-          <div className="animate-marquee flex items-center space-x-6 font-normal tracking-wider uppercase text-black whitespace-nowrap text-[11px]">
-            <span className="flex items-center space-x-1.5 text-black">
-              <Sparkles className="w-3.5 h-3.5 text-black fill-black shrink-0" />
+          <div className="animate-marquee flex items-center space-x-8 font-semibold tracking-widest uppercase text-[#F8F6F2] whitespace-nowrap text-[11px]">
+            <span className="flex items-center space-x-1.5 text-[#F8F6F2]">
+              <Sparkles className="w-3.5 h-3.5 text-[#78C21E] fill-[#78C21E] shrink-0" />
               <span>MEDZAR COSMACEUTICS • QUALITY SKINCARE</span>
             </span>
-            <span className="text-black/40">•</span>
-            <span className="flex items-center space-x-1.5 text-black">
-              <Truck className="w-3.5 h-3.5 text-black shrink-0" />
+            <span className="text-[#78C21E] font-bold flex items-center space-x-1.5">
+              <Truck className="w-3.5 h-3.5 text-[#78C21E] shrink-0" />
               <span>FREE EXPRESS DELIVERY OVER RS. 3,500</span>
             </span>
-            <span className="text-black/40">•</span>
-            <span className="flex items-center space-x-1.5 text-black">
-              <Sparkles className="w-3.5 h-3.5 text-black fill-black shrink-0" />
+            <span className="flex items-center space-x-1.5 text-[#F8F6F2]">
+              <Sparkles className="w-3.5 h-3.5 text-[#78C21E] fill-[#78C21E] shrink-0" />
               <span>100% DERMATOLOGIST TESTED &amp; CRUELTY FREE</span>
             </span>
-            <span className="text-black/40">•</span>
-            <span className="flex items-center space-x-1.5 text-black">
-              <Sparkles className="w-3.5 h-3.5 text-black fill-black shrink-0" />
+            <span className="flex items-center space-x-1.5 text-[#F8F6F2]">
+              <Sparkles className="w-3.5 h-3.5 text-[#78C21E] fill-[#78C21E] shrink-0" />
               <span>MEDZAR COSMACEUTICS • QUALITY SKINCARE</span>
             </span>
-            <span className="text-black/40">•</span>
-            <span className="flex items-center space-x-1.5 text-black">
-              <Truck className="w-3.5 h-3.5 text-black shrink-0" />
+            <span className="text-[#78C21E] font-bold flex items-center space-x-1.5">
+              <Truck className="w-3.5 h-3.5 text-[#78C21E] shrink-0" />
               <span>FREE EXPRESS DELIVERY OVER RS. 3,500</span>
             </span>
-            <span className="text-black/40">•</span>
-            <span className="flex items-center space-x-1.5 text-black">
-              <Sparkles className="w-3.5 h-3.5 text-black fill-black shrink-0" />
+            <span className="flex items-center space-x-1.5 text-[#F8F6F2]">
+              <Sparkles className="w-3.5 h-3.5 text-[#78C21E] fill-[#78C21E] shrink-0" />
               <span>100% DERMATOLOGIST TESTED &amp; CRUELTY FREE</span>
             </span>
           </div>
@@ -169,10 +168,10 @@ export default function Header({
           {/* Home Link */}
           <button
             onClick={() => setActiveView('home')}
-            className={`text-xs uppercase font-bold tracking-[0.15em] transition-all py-1.5 relative ${
+            className={`text-xs uppercase tracking-[0.15em] transition-all py-1.5 relative cursor-pointer ${
               activeView === 'home'
-                ? 'text-[#211261] font-extrabold border-b-2 border-[#78C21D]'
-                : 'text-stone-600 hover:text-[#211261]'
+                ? 'text-[#211261] font-bold border-b-2 border-[#78C21E]'
+                : 'text-stone-600 hover:text-[#211261] font-normal'
             }`}
           >
             Home
@@ -184,10 +183,10 @@ export default function Header({
               if (onSelectCategory) onSelectCategory('all');
               setActiveView('products');
             }}
-            className={`text-xs uppercase font-bold tracking-[0.15em] transition-all py-1.5 cursor-pointer ${
+            className={`text-xs uppercase tracking-[0.15em] transition-all py-1.5 cursor-pointer ${
               activeView === 'products'
-                ? 'text-[#211261] font-extrabold border-b-2 border-[#78C21D]'
-                : 'text-stone-600 hover:text-[#211261]'
+                ? 'text-[#211261] font-bold border-b-2 border-[#78C21E]'
+                : 'text-stone-600 hover:text-[#211261] font-normal'
             }`}
           >
             Products
@@ -196,10 +195,10 @@ export default function Header({
           {/* Blogs */}
           <button
             onClick={() => setActiveView('blogs')}
-            className={`text-xs uppercase font-bold tracking-[0.15em] transition-all py-1.5 ${
+            className={`text-xs uppercase tracking-[0.15em] transition-all py-1.5 cursor-pointer ${
               activeView === 'blogs'
-                ? 'text-[#211261] font-extrabold border-b-2 border-[#78C21D]'
-                : 'text-stone-600 hover:text-[#211261]'
+                ? 'text-[#211261] font-bold border-b-2 border-[#78C21E]'
+                : 'text-stone-600 hover:text-[#211261] font-normal'
             }`}
           >
             Blogs
@@ -208,10 +207,10 @@ export default function Header({
           {/* About */}
           <button
             onClick={() => setActiveView('about')}
-            className={`text-xs uppercase font-bold tracking-[0.15em] transition-all py-1.5 ${
+            className={`text-xs uppercase tracking-[0.15em] transition-all py-1.5 cursor-pointer ${
               activeView === 'about'
-                ? 'text-[#211261] font-extrabold border-b-2 border-[#78C21D]'
-                : 'text-stone-600 hover:text-[#211261]'
+                ? 'text-[#211261] font-bold border-b-2 border-[#78C21E]'
+                : 'text-stone-600 hover:text-[#211261] font-normal'
             }`}
           >
             About
@@ -220,10 +219,10 @@ export default function Header({
           {/* Contact */}
           <button
             onClick={() => setActiveView('contact')}
-            className={`text-xs uppercase font-bold tracking-[0.15em] transition-all py-1.5 ${
+            className={`text-xs uppercase tracking-[0.15em] transition-all py-1.5 cursor-pointer ${
               activeView === 'contact'
-                ? 'text-[#211261] font-extrabold border-b-2 border-[#78C21D]'
-                : 'text-stone-600 hover:text-[#211261]'
+                ? 'text-[#211261] font-bold border-b-2 border-[#78C21E]'
+                : 'text-stone-600 hover:text-[#211261] font-normal'
             }`}
           >
             Contact
@@ -239,18 +238,31 @@ export default function Header({
               type="text"
               value={searchQuery}
               onChange={(e) => {
-                setSearchQuery(e.target.value);
-                if (e.target.value && activeView !== 'products' && activeView !== 'blogs') {
-                  setActiveView('products');
+                const val = e.target.value;
+                setSearchQuery(val);
+                if (val) {
+                  if (activeView !== 'products' && activeView !== 'blogs') {
+                    setActiveView('products');
+                  }
+                } else {
+                  setActiveView('home');
                 }
               }}
               placeholder="Search..."
-              className="w-full bg-[#F3EFEA] border border-[#E2D8CF] rounded-full py-1.5 pl-9 pr-7 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-[#78C21D]/40 focus:border-[#78C21D] transition-all"
+              className={`w-full bg-white border rounded-full py-1.5 pl-9 pr-7 text-xs text-stone-800 placeholder-stone-400 transition-all focus:outline-none ${
+                searchQuery
+                  ? 'border-[#211261] ring-1 ring-[#211261]/20 font-medium'
+                  : 'border-[#DCD3CB] hover:border-[#211261] focus:border-[#211261] focus:ring-1 focus:ring-[#211261]/20'
+              }`}
             />
             {searchQuery && (
               <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-stone-400 hover:text-stone-600 bg-stone-200 rounded-full w-4 h-4 flex items-center justify-center"
+                onClick={() => {
+                  setSearchQuery('');
+                  setActiveView('home');
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-stone-400 hover:text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-full w-4 h-4 flex items-center justify-center cursor-pointer transition-colors"
+                title="Clear search"
               >
                 ✕
               </button>
@@ -260,55 +272,69 @@ export default function Header({
           {/* Mobile Search Trigger */}
           <button
             onClick={() => setShowSearchModal(!showSearchModal)}
-            className="sm:hidden p-2 text-stone-600 hover:text-stone-900"
+            className={`sm:hidden relative w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-xs group focus:outline-none cursor-pointer border ${
+              showSearchModal || searchQuery
+                ? 'bg-white border-[#211261] text-[#211261] ring-1 ring-[#211261]/20'
+                : 'bg-white border-[#DCD3CB] text-stone-700 hover:bg-white hover:border-[#211261] hover:text-[#211261]'
+            }`}
             aria-label="Search"
+            title="Search Products"
           >
-            <Search className="w-5 h-5" />
+            <Search className="w-4.5 h-4.5 text-[#211261] group-hover:scale-110 transition-transform shrink-0" />
           </button>
 
           {/* Trace Order Button */}
           <button
             onClick={onOpenTracker}
-            className={`hidden sm:flex items-center justify-center space-x-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border shadow-xs min-w-[110px] ${
+            className={`hidden sm:flex items-center justify-center space-x-1.5 px-3.5 py-1.5 rounded-full text-xs font-normal transition-all border shadow-xs min-w-[110px] cursor-pointer ${
               activeView === 'tracker'
-                ? 'bg-[#211261] border-[#211261] text-[#78C21D] font-bold'
-                : 'bg-white border-[#DCD3CB] text-stone-800 hover:bg-white hover:border-[#211261] hover:text-[#211261]'
+                ? 'bg-white border-[#211261] text-[#211261] ring-1 ring-[#211261]/20'
+                : 'bg-white border-[#DCD3CB] text-stone-700 hover:bg-white hover:border-[#211261] hover:text-[#211261]'
             }`}
           >
-            <PackageCheck className="w-3.5 h-3.5 text-[#78C21D] shrink-0" />
-            <span>Tracking...</span>
+            <PackageCheck className="w-3.5 h-3.5 text-[#78C21E] shrink-0" />
+            <span className="font-normal">Tracking...</span>
           </button>
 
-          {/* Customer Account / Login Icon Button (Placed before Cart, Round Shape) */}
+          {/* Customer Account / Login Icon Button */}
           <button
             onClick={onOpenAuth}
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all shadow-xs focus:outline-none group border ${
-              currentUser
-                ? 'bg-white border-[#78C21D] text-[#211261] hover:border-[#211261]'
-                : 'bg-white border-[#DCD3CB] hover:border-[#211261] text-stone-800'
+            className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-xs group focus:outline-none cursor-pointer border ${
+              isAuthOpen
+                ? 'bg-white border-[#211261] text-[#211261] ring-1 ring-[#211261]/20'
+                : 'bg-white border-[#DCD3CB] text-stone-700 hover:bg-white hover:border-[#211261] hover:text-[#211261]'
             }`}
             aria-label="Customer Account / Login"
             title={currentUser ? `Account: ${currentUser.fullName}` : 'Login / Sign In'}
           >
             {currentUser ? (
-              <span className="w-5 h-5 rounded-full bg-[#211261] text-[#78C21D] font-extrabold text-[10px] flex items-center justify-center shrink-0">
+              <span className="w-5 h-5 rounded-full bg-[#211261] text-[#78C21E] font-bold text-xs flex items-center justify-center shrink-0">
                 {currentUser.fullName.charAt(0).toUpperCase()}
               </span>
             ) : (
-              <User className="w-4 h-4 text-[#211261] group-hover:scale-110 transition-transform shrink-0" />
+              <User className="w-4.5 h-4.5 text-[#211261] group-hover:scale-110 transition-transform shrink-0" />
+            )}
+            {currentUser && (
+              <span className="absolute -top-1 -right-1 bg-[#78C21E] text-[#150B3F] font-extrabold text-[9px] w-4.5 h-4.5 rounded-full flex items-center justify-center border-2 border-white shadow-md animate-scale-in">
+                ✓
+              </span>
             )}
           </button>
 
-          {/* Shopping Cart Icon Button (Placed after Login, Round Shape) */}
+          {/* Shopping Cart Icon Button */}
           <button
             onClick={onOpenCart}
-            className="relative w-9 h-9 rounded-full bg-white border border-[#DCD3CB] hover:border-[#211261] text-stone-800 flex items-center justify-center transition-all shadow-xs group focus:outline-none"
+            className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-xs group focus:outline-none cursor-pointer border ${
+              isCartOpen
+                ? 'bg-white border-[#211261] text-[#211261] ring-1 ring-[#211261]/20'
+                : 'bg-white border-[#DCD3CB] text-stone-700 hover:bg-white hover:border-[#211261] hover:text-[#211261]'
+            }`}
             aria-label="Shopping Cart"
             title="View Shopping Cart"
           >
-            <ShoppingBag className="w-4 h-4 text-[#78C21D] group-hover:scale-110 transition-transform shrink-0" />
+            <ShoppingBag className="w-4.5 h-4.5 text-[#211261] group-hover:scale-110 transition-transform shrink-0" />
             {cartCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 bg-[#78C21D] text-white font-extrabold text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-[#FAF8F5] shadow-md animate-scale-in">
+              <span className="absolute -top-1 -right-1 bg-[#78C21E] text-[#150B3F] font-extrabold text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-md animate-scale-in">
                 {cartCount}
               </span>
             )}
@@ -325,9 +351,14 @@ export default function Header({
               type="text"
               value={searchQuery}
               onChange={(e) => {
-                setSearchQuery(e.target.value);
-                if (e.target.value && activeView !== 'products' && activeView !== 'blogs') {
-                  setActiveView('products');
+                const val = e.target.value;
+                setSearchQuery(val);
+                if (val) {
+                  if (activeView !== 'products' && activeView !== 'blogs') {
+                    setActiveView('products');
+                  }
+                } else {
+                  setActiveView('home');
                 }
               }}
               placeholder="Search..."
@@ -348,10 +379,10 @@ export default function Header({
                 setActiveView('home');
                 setMobileMenuOpen(false);
               }}
-              className={`w-full text-left p-3 rounded-xl font-bold text-sm transition-all flex items-center justify-between ${
+              className={`w-full text-left p-3 rounded-xl text-sm transition-all flex items-center justify-between cursor-pointer ${
                 activeView === 'home'
-                  ? 'bg-[#1F1917] text-white'
-                  : 'text-stone-800 hover:bg-[#F3E8E0]'
+                  ? 'bg-[#211261] text-white font-bold'
+                  : 'text-stone-800 hover:bg-[#F3E8E0] font-normal'
               }`}
             >
               <span>Home</span>
@@ -364,10 +395,10 @@ export default function Header({
                 setActiveView('products');
                 setMobileMenuOpen(false);
               }}
-              className={`w-full text-left p-3 rounded-xl font-bold text-sm transition-all flex items-center justify-between ${
+              className={`w-full text-left p-3 rounded-xl text-sm transition-all flex items-center justify-between cursor-pointer ${
                 activeView === 'products'
-                  ? 'bg-[#1F1917] text-white'
-                  : 'text-stone-800 hover:bg-[#F3E8E0]'
+                  ? 'bg-[#211261] text-white font-bold'
+                  : 'text-stone-800 hover:bg-[#F3E8E0] font-normal'
               }`}
             >
               <span>Products</span>
@@ -379,10 +410,10 @@ export default function Header({
                 setActiveView('blogs');
                 setMobileMenuOpen(false);
               }}
-              className={`w-full text-left p-3 rounded-xl font-bold text-sm transition-all flex items-center justify-between ${
+              className={`w-full text-left p-3 rounded-xl text-sm transition-all flex items-center justify-between cursor-pointer ${
                 activeView === 'blogs'
-                  ? 'bg-[#1F1917] text-white'
-                  : 'text-stone-800 hover:bg-[#F3E8E0]'
+                  ? 'bg-[#211261] text-white font-bold'
+                  : 'text-stone-800 hover:bg-[#F3E8E0] font-normal'
               }`}
             >
               <span>Blogs</span>
@@ -394,10 +425,10 @@ export default function Header({
                 setActiveView('about');
                 setMobileMenuOpen(false);
               }}
-              className={`w-full text-left p-3 rounded-xl font-bold text-sm transition-all flex items-center justify-between ${
+              className={`w-full text-left p-3 rounded-xl text-sm transition-all flex items-center justify-between cursor-pointer ${
                 activeView === 'about'
-                  ? 'bg-[#1F1917] text-white'
-                  : 'text-stone-800 hover:bg-[#F3E8E0]'
+                  ? 'bg-[#211261] text-white font-bold'
+                  : 'text-stone-800 hover:bg-[#F3E8E0] font-normal'
               }`}
             >
               <span>About</span>
@@ -409,10 +440,10 @@ export default function Header({
                 setActiveView('contact');
                 setMobileMenuOpen(false);
               }}
-              className={`w-full text-left p-3 rounded-xl font-bold text-sm transition-all flex items-center justify-between ${
+              className={`w-full text-left p-3 rounded-xl text-sm transition-all flex items-center justify-between cursor-pointer ${
                 activeView === 'contact'
-                  ? 'bg-[#1F1917] text-white'
-                  : 'text-stone-800 hover:bg-[#F3E8E0]'
+                  ? 'bg-[#211261] text-white font-bold'
+                  : 'text-stone-800 hover:bg-[#F3E8E0] font-normal'
               }`}
             >
               <span>Contact</span>

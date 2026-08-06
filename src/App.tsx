@@ -231,6 +231,8 @@ export default function App() {
         logoUrl={logoUrl}
         currentUser={currentUser}
         onOpenAuth={() => setUserAuthOpen(true)}
+        isCartOpen={cartOpen}
+        isAuthOpen={userAuthOpen}
       />
 
       {/* Main Content Router */}
@@ -441,6 +443,7 @@ export default function App() {
           setUserAuthOpen(false);
           handleNavigateView('tracker');
         }}
+        logoUrl={logoUrl}
       />
 
       <OrderConfirmationModal

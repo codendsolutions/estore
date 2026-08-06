@@ -2,20 +2,39 @@
 
 @layer base {
   :root {
-    --font-serif: 'Cormorant Garamond', Georgia, serif;
-    --font-sans: 'Plus Jakarta Sans', 'Cabin', sans-serif;
+    --font-serif: 'Fraunces', 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Inter', system-ui, sans-serif;
+    --font-label: 'Jost', sans-serif;
   }
 }
 
 body {
-  font-family: 'Plus Jakarta Sans', 'Cabin', sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
   overflow-x: hidden;
-  background-color: #FAF8F5;
-  color: #1A1615;
+  background-color: #F8F6F2;
+  color: #211D2B;
 }
 
-h1, h2, h3, h4, .font-serif {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+h1, h2, h3, h4, .font-serif, .font-display {
+  font-family: 'Fraunces', 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-label {
+  font-family: 'Jost', sans-serif;
+}
+
+.tracked {
+  letter-spacing: 0.14em;
+}
+
+.interlock-bg {
+  background-image:
+    radial-gradient(circle at 82% 18%, rgba(120, 194, 30, 0.16), transparent 42%),
+    radial-gradient(circle at 15% 85%, rgba(120, 194, 30, 0.10), transparent 38%);
+}
+
+.swatch-shadow {
+  box-shadow: 0 10px 30px -12px rgba(33, 18, 97, 0.35);
 }
 
 /* Hide scrollbar for ALL elements across all browsers */

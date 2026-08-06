@@ -629,5 +629,15 @@ export const INITIAL_USERS = [
     postalCode: '44000',
     createdAt: '2026-01-15T00:00:00.000Z',
   },
+  {
+    id: 'user-demo-store',
+    fullName: 'Store Admin',
+    email: 'store@codendsolutions.com',
+    phone: '+92 300 9876543',
+    address: 'Main Boulevard, Gulberg III',
+    city: 'Lahore',
+    postalCode: '54000',
+    createdAt: '2026-02-01T00:00:00.000Z',
+  },
 ];
 

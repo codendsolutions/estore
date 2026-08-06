@@ -9,13 +9,16 @@ export default function AboutView({ onNavigateView }: AboutViewProps) {
   return (
     <div className="space-y-12 pb-16">
       {/* About Header Hero */}
-      <section className="bg-gradient-to-b from-[#1F1917] via-[#2A221F] to-[#1F1917] text-white py-10 md:py-14 text-center relative overflow-hidden border-b border-amber-900/20">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#A86454_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+      <section className="bg-[#211261] interlock-bg text-white py-12 md:py-16 text-center relative overflow-hidden border-b border-[#150B3F]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 relative z-10">
-          <h1 className="font-serif text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-            Our Story &amp; Philosophy
+          <div className="inline-flex items-center space-x-2 font-label tracked uppercase text-[11px] text-[#78C21E] bg-[#78C21E]/10 border border-[#78C21E]/30 rounded-full px-4 py-1.5 shadow-xs">
+            <Sparkles className="w-3.5 h-3.5 text-[#78C21E]" />
+            <span>Medzar Cosmaceutics Heritage</span>
+          </div>
+          <h1 className="font-display font-light text-[#F8F6F2] text-3xl sm:text-5xl tracking-tight">
+            Our Story &amp; <span className="font-semibold text-white">Philosophy</span>
           </h1>
-          <p className="text-stone-300 text-xs sm:text-base max-w-xl mx-auto leading-relaxed">
+          <p className="text-[#F8F6F2]/75 text-xs sm:text-base max-w-xl mx-auto leading-relaxed">
             Redefining beauty and grooming without gender boundaries. Clean, high-performance skincare and cosmetics formulated with precision.
           </p>
         </div>
@@ -24,8 +27,10 @@ export default function AboutView({ onNavigateView }: AboutViewProps) {
       {/* Narrative Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
         <div className="space-y-6">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#A86454]">Clean Beauty &amp; Grooming Standard</span>
-          <h2 className="font-serif text-3xl sm:text-4xl font-extrabold text-[#2D2421]">
+          <span className="font-label tracked uppercase text-[11px] font-bold text-[#5B9915]">
+            Clean Beauty &amp; Grooming Standard
+          </span>
+          <h2 className="font-display text-3xl sm:text-4xl text-[#211261] font-semibold leading-tight">
             Formulated in Labs, Delivered with Precision
           </h2>
           <p className="text-stone-700 text-sm sm:text-base leading-relaxed">
@@ -36,76 +41,79 @@ export default function AboutView({ onNavigateView }: AboutViewProps) {
           </p>
 
           <div className="grid grid-cols-2 gap-4 pt-2">
-            <div className="bg-[#FAF4F0] p-4 rounded-xl border border-[#E8DCD5]">
-              <div className="text-2xl font-serif font-bold text-[#A86454]">50,000+</div>
-              <div className="text-xs text-stone-600 font-medium">Delivered Orders</div>
+            <div className="bg-white p-5 rounded-2xl border border-[#E8DFD8] swatch-shadow">
+              <div className="text-2xl font-display font-bold text-[#211261]">50,000+</div>
+              <div className="text-xs text-stone-600 font-medium mt-0.5">Delivered Orders</div>
             </div>
-            <div className="bg-[#FAF4F0] p-4 rounded-xl border border-[#E8DCD5]">
-              <div className="text-2xl font-serif font-bold text-[#A86454]">100%</div>
-              <div className="text-xs text-stone-600 font-medium">Cruelty Free &amp; Clean</div>
+            <div className="bg-white p-5 rounded-2xl border border-[#E8DFD8] swatch-shadow">
+              <div className="text-2xl font-display font-bold text-[#5B9915]">100%</div>
+              <div className="text-xs text-stone-600 font-medium mt-0.5">Cruelty Free &amp; Clean</div>
             </div>
           </div>
         </div>
 
         <div className="relative">
-          <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-stone-200">
+          <div className="relative rounded-3xl overflow-hidden swatch-shadow border border-[#E8DFD8]">
             <img
               src="https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&q=80&w=1200"
               alt="Formulation Process"
               className="w-full h-[400px] object-cover"
+              referrerPolicy="no-referrer"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent p-6 flex flex-col justify-end">
-              <span className="text-xs text-amber-300 font-bold uppercase tracking-wider">Our Scientific Standard</span>
-              <p className="text-white text-sm font-serif">Botanical Actives &amp; Clinical Safety Testing</p>
+            <div className="absolute inset-0 bg-gradient-to-t from-[#150B3F]/90 via-transparent to-transparent p-6 flex flex-col justify-end">
+              <span className="font-label tracked uppercase text-[#78C21E] text-[10px] font-bold">Our Scientific Standard</span>
+              <p className="text-[#F8F6F2] text-base font-display font-medium">Botanical Actives &amp; Clinical Safety Testing</p>
             </div>
           </div>
         </div>
       </section>
 
       {/* 4 Pillars Grid */}
-      <section className="bg-[#FAF4F0] py-16 border-y border-[#E8DCD5]">
+      <section className="bg-[#F8F6F2] py-16 border-y border-[#E8DFD8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="text-center max-w-xl mx-auto space-y-2">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#A86454]">The Velvet Commitment</span>
-            <h2 className="font-serif text-3xl font-extrabold text-[#2D2421]">Why Customers Trust Us</h2>
+            <span className="font-label tracked uppercase text-[11px] font-bold text-[#5B9915]">
+              The Medzar Commitment
+            </span>
+            <h2 className="font-display text-3xl text-[#211261] font-semibold">Why Customers Trust Us</h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-white p-6 rounded-2xl border border-[#E8DCD5] space-y-3">
-              <div className="p-3 bg-rose-100 text-[#A86454] rounded-xl w-fit">
+            <div className="bg-white p-6 rounded-2xl border border-[#E8DFD8] swatch-shadow space-y-3">
+              <div className="p-3 bg-[#EAF6D8] text-[#5B9915] rounded-xl w-fit">
                 <Leaf className="w-6 h-6" />
               </div>
-              <h3 className="font-serif font-bold text-lg text-stone-900">Botanical Actives</h3>
+              <h3 className="font-display font-semibold text-lg text-[#211261]">Botanical Actives</h3>
               <p className="text-xs text-stone-600 leading-relaxed">
-                Cold-pressed Argan, Niacinamide, Rosehip oil, and Bakery Bakuchiol sourced from certified ethical farms.
+                Cold-pressed Argan, Niacinamide, Rosehip oil, and Bakuchiol sourced from certified ethical farms.
               </p>
             </div>
 
-            <div className="bg-white p-6 rounded-2xl border border-[#E8DCD5] space-y-3">
-              <div className="p-3 bg-amber-100 text-amber-800 rounded-xl w-fit">
+            <div className="bg-white p-6 rounded-2xl border border-[#E8DFD8] swatch-shadow space-y-3">
+              <div className="p-3 bg-[#211261]/10 text-[#211261] rounded-xl w-fit">
                 <Users className="w-6 h-6" />
               </div>
-              <h3 className="font-serif font-bold text-lg text-stone-900">Men &amp; Women Focused</h3>
+              <h3 className="font-display font-semibold text-lg text-[#211261]">Men &amp; Women Focused</h3>
               <p className="text-xs text-stone-600 leading-relaxed">
-                Tailored skincare solutions specifically calibrated for male beard care and oil control as well as female makeup and silk foundations.
+                Tailored skincare solutions specifically calibrated for male beard care and oil control as well as female cosmetics.
               </p>
             </div>
 
-            <div className="bg-white p-6 rounded-2xl border border-[#E8DCD5] space-y-3">
-              <div className="p-3 bg-stone-100 text-stone-800 rounded-xl w-fit">
-                <Award className="w-6 h-6" />
+            <div className="bg-white p-6 rounded-2xl border border-[#E8DFD8] swatch-shadow space-y-3">
+              <div className="p-3 bg-amber-50 text-amber-800 rounded-xl w-fit">
+                <Award className="w-6 h-6 text-[#B8923F]" />
               </div>
-              <h3 className="font-serif font-bold text-lg text-stone-900">Live Inventory ERP</h3>
+              <h3 className="font-display font-semibold text-lg text-[#211261]">Live Inventory ERP</h3>
               <p className="text-xs text-stone-600 leading-relaxed">
                 Direct API integration with our warehouse software ensuring real-time stock updates and instant order tracking.
               </p>
             </div>
 
-            <div className="bg-white p-6 rounded-2xl border border-[#E8DCD5] space-y-3">
-              <div className="p-3 bg-emerald-100 text-emerald-800 rounded-xl w-fit">
+            <div className="bg-white p-6 rounded-2xl border border-[#E8DFD8] swatch-shadow space-y-3">
+              <div className="p-3 bg-[#EAF6D8] text-[#5B9915] rounded-xl w-fit">
                 <Truck className="w-6 h-6" />
               </div>
-              <h3 className="font-serif font-bold text-lg text-stone-900">Fast Courier Dispatch</h3>
+              <h3 className="font-display font-semibold text-lg text-[#211261]">Fast Courier Dispatch</h3>
               <p className="text-xs text-stone-600 leading-relaxed">
                 Orders assigned software tracking codes (e.g., INV-2026-8942) for transparent real-time courier updates.
               </p>
@@ -116,18 +124,20 @@ export default function AboutView({ onNavigateView }: AboutViewProps) {
 
       {/* CTA Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-        <h2 className="font-serif text-3xl sm:text-4xl font-extrabold text-[#2D2421]">Ready to Experience Velvet &amp; Vow?</h2>
+        <h2 className="font-display text-3xl sm:text-4xl text-[#211261] font-semibold">
+          Ready to Experience Medzar Cosmaceutics?
+        </h2>
         <div className="flex flex-wrap justify-center gap-4">
           <button
             onClick={() => onNavigateView('products')}
-            className="bg-[#A86454] hover:bg-[#8F5244] text-white px-8 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all shadow-md flex items-center space-x-2"
+            className="bg-[#78C21E] hover:bg-[#5B9915] text-[#150B3F] font-label tracked uppercase text-[12px] font-bold px-8 py-3.5 rounded-full transition-all shadow-md flex items-center space-x-2 cursor-pointer"
           >
             <span>Browse Products Catalog</span>
             <ArrowRight className="w-4 h-4" />
           </button>
           <button
             onClick={() => onNavigateView('contact')}
-            className="bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 px-8 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all"
+            className="border border-[#211261]/20 hover:border-[#78C21E] text-[#211261] hover:text-[#5B9915] font-label tracked uppercase text-[12px] font-semibold px-8 py-3.5 rounded-full transition-all cursor-pointer"
           >
             <span>Contact Customer Support</span>
           </button>

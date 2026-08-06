@@ -3,21 +3,15 @@ import { AppView, Category, GenderTarget, Product, CustomerReview } from '../typ
 import {
   Sparkles,
   ArrowRight,
-  ShieldCheck,
-  Truck,
   Star,
-  CheckCircle,
-  UserCheck,
-  Award,
-  Plus,
-  MessageSquare,
   Quote,
   X,
-  Layers,
+  Plus,
+  Award,
   ChevronRight,
-  ChevronLeft,
 } from 'lucide-react';
 import ProductCard from './ProductCard';
+import Hero from './Hero';
 
 interface HomeViewProps {
   categories: Category[];
@@ -81,7 +75,7 @@ export default function HomeView({
           location: newLocation || 'Verified Buyer',
           rating: newRating,
           comment: newComment,
-          productTitle: newProductTitle || 'Velvet & Vow Cosmetics',
+          productTitle: newProductTitle || 'Medzar Cosmaceutics',
           isVerified: true,
         }),
       });
@@ -115,97 +109,87 @@ export default function HomeView({
 
   return (
     <div className="space-y-16 pb-16">
-      {/* Editorial Luxury Hero Section */}
-      <section className="relative bg-[#12100E] text-white overflow-hidden border-b border-amber-900/30">
-        <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-10 w-[400px] h-[400px] bg-rose-900/15 rounded-full blur-3xl pointer-events-none" />
+      {/* Brand Revamp Hero Section */}
+      <Hero
+        onScrollToProducts={(genderFilter) =>
+          onNavigateToProducts('all', (genderFilter as GenderTarget) || 'all')
+        }
+        onOpenTracker={() => onNavigateView('tracker')}
+        onOpenInventoryPortal={() => onNavigateView('inventory')}
+      />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
-          <div className="lg:col-span-7 space-y-7 text-center lg:text-left">
-            <div className="inline-flex items-center space-x-2 bg-stone-900/90 border border-amber-500/30 px-4 py-1.5 rounded-full text-xs font-bold tracking-[0.15em] uppercase text-amber-300 shadow-md">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-              <span>HIGH-PERFORMANCE BOTANICAL FORMULATIONS</span>
-            </div>
-
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12] text-white">
-              Redefining High-Performance Beauty &amp; Grooming. <br />
-              <span className="italic font-normal text-gold-gradient">Crafted for Women &amp; Men.</span>
-            </h1>
-
-            <p className="text-stone-300 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto lg:mx-0 font-sans">
-              Explore pure botanical formulations, velvet cosmetics, and high-performance male grooming essentials. Seamlessly synced live with our inventory warehouse system.
+      {/* Brand Palette & Typography System Card */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white rounded-3xl p-8 lg:p-12 border border-[#E8DFD8] swatch-shadow space-y-8">
+          <div className="text-center max-w-lg mx-auto">
+            <span className="font-label tracked uppercase text-[11px] text-[#5B9915] font-bold">
+              Brand System
+            </span>
+            <h2 className="font-display text-[#211261] text-3xl sm:text-4xl mt-1 font-semibold">
+              Palette &amp; Typography
+            </h2>
+            <p className="text-stone-600 text-xs sm:text-sm mt-2">
+              Inspired by the Medzar mark — indigo, leaf-green, and warm quiet neutrals.
             </p>
+          </div>
 
-            <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3.5">
-              <button
-                onClick={() => onNavigateToProducts('all', 'women')}
-                className="bg-[#A86454] hover:bg-[#915243] text-white px-7 py-3.5 rounded-full text-xs font-bold tracking-widest uppercase transition-all shadow-xl hover:shadow-rose-950/40 flex items-center space-x-2 border border-rose-400/30"
-              >
-                <span>Women's Collection</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={() => onNavigateToProducts('all', 'men')}
-                className="bg-stone-900 hover:bg-stone-800 text-amber-200 border border-amber-500/40 px-7 py-3.5 rounded-full text-xs font-bold tracking-widest uppercase transition-all shadow-lg flex items-center space-x-2"
-              >
-                <span>Men's Grooming</span>
-                <UserCheck className="w-4 h-4 text-amber-400" />
-              </button>
-
-              <button
-                onClick={() => onNavigateToProducts('all', 'all')}
-                className="bg-stone-950 hover:bg-stone-900 text-stone-300 border border-stone-800 px-6 py-3.5 rounded-full text-xs font-bold tracking-widest uppercase transition-all"
-              >
-                Explore All Items
-              </button>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
+            <div className="rounded-2xl overflow-hidden border border-stone-200 shadow-xs">
+              <div className="h-20 bg-[#211261]"></div>
+              <div className="p-3 bg-stone-50">
+                <div className="text-xs font-bold text-[#211261]">Indigo</div>
+                <div className="text-[10px] text-stone-500 font-mono">#211261</div>
+              </div>
             </div>
-
-            <div className="pt-6 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-xs text-stone-400 border-t border-stone-800/80">
-              <div className="flex items-center space-x-2">
-                <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span className="text-stone-300 font-medium">Real-Time Warehouse Sync</span>
+            <div className="rounded-2xl overflow-hidden border border-stone-200 shadow-xs">
+              <div className="h-20 bg-[#150B3F]"></div>
+              <div className="p-3 bg-stone-50">
+                <div className="text-xs font-bold text-[#150B3F]">Indigo Dark</div>
+                <div className="text-[10px] text-stone-500 font-mono">#150B3F</div>
               </div>
-              <div className="flex items-center space-x-2">
-                <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="text-stone-300 font-medium">100% Dermatologist Approved</span>
+            </div>
+            <div className="rounded-2xl overflow-hidden border border-stone-200 shadow-xs">
+              <div className="h-20 bg-[#78C21E]"></div>
+              <div className="p-3 bg-stone-50">
+                <div className="text-xs font-bold text-[#5B9915]">Leaf Green</div>
+                <div className="text-[10px] text-stone-500 font-mono">#78C21E</div>
               </div>
-              <div className="flex items-center space-x-2">
-                <Truck className="w-4 h-4 text-amber-300 shrink-0" />
-                <span className="text-stone-300 font-medium">Express Courier COD</span>
+            </div>
+            <div className="rounded-2xl overflow-hidden border border-stone-200 shadow-xs">
+              <div className="h-20 bg-[#B8923F]"></div>
+              <div className="p-3 bg-stone-50">
+                <div className="text-xs font-bold text-[#B8923F]">Muted Gold</div>
+                <div className="text-[10px] text-stone-500 font-mono">#B8923F</div>
+              </div>
+            </div>
+            <div className="rounded-2xl overflow-hidden border border-stone-200 shadow-xs">
+              <div className="h-20 bg-[#F8F6F2]"></div>
+              <div className="p-3 bg-stone-50">
+                <div className="text-xs font-bold text-stone-800">Cream Neutral</div>
+                <div className="text-[10px] text-stone-500 font-mono">#F8F6F2</div>
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-4">
-                <div className="relative group overflow-hidden rounded-2xl shadow-2xl border border-amber-900/30 aspect-3/4">
-                  <img
-                    src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&q=80&w=800"
-                    alt="Women Beauty"
-                    className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent p-4 flex flex-col justify-end">
-                    <span className="text-[10px] uppercase font-bold text-rose-300 tracking-widest">For Her</span>
-                    <h3 className="text-sm font-serif font-bold text-white">Velvet Satin Lips &amp; Glow</h3>
-                  </div>
-                </div>
+          <div className="grid md:grid-cols-2 gap-8 items-center bg-[#FAF8F5] rounded-2xl p-6 sm:p-8 border border-[#E8DFD8]">
+            <div>
+              <div className="font-label tracked uppercase text-[11px] text-[#5B9915] font-bold mb-1">
+                Display Font — Fraunces
               </div>
-
-              <div className="space-y-4 pt-6">
-                <div className="relative group overflow-hidden rounded-2xl shadow-2xl border border-amber-900/30 aspect-3/4">
-                  <img
-                    src="https://images.unsplash.com/photo-1621607512214-68297480165e?auto=format&fit=crop&q=80&w=800"
-                    alt="Men Grooming"
-                    className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent p-4 flex flex-col justify-end">
-                    <span className="text-[10px] uppercase font-bold text-amber-300 tracking-widest">For Him</span>
-                    <h3 className="text-sm font-serif font-bold text-white">Beard Care &amp; Active Cleansing</h3>
-                  </div>
-                </div>
+              <div className="font-display text-4xl sm:text-5xl text-[#211261] leading-tight">
+                Aa Bb Cc
               </div>
+              <p className="font-display italic text-xl text-[#211261]/70 mt-1">
+                Crafted for Women &amp; Men
+              </p>
+            </div>
+            <div>
+              <div className="font-label tracked uppercase text-[11px] text-[#5B9915] font-bold mb-1">
+                Body &amp; UI — Inter + Jost
+              </div>
+              <p className="text-stone-700 text-xs sm:text-sm leading-relaxed">
+                Pure botanical formulations, velvet cosmetics, and high-performance grooming — set in Inter for readability and Jost for uppercase section labels.
+              </p>
             </div>
           </div>
         </div>
@@ -213,24 +197,24 @@ export default function HomeView({
 
       {/* SECTION 1: TOP RATED PRODUCTS (Top 4 Spotlight Products) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-gradient-to-r from-[#1A1615] via-[#26201D] to-[#1A1615] text-white rounded-3xl p-6 sm:p-10 border border-amber-500/30 shadow-2xl relative overflow-hidden">
-          <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-8 gap-4 border-b border-amber-900/40 pb-6">
+        <div className="bg-[#150B3F] interlock-bg text-white rounded-3xl p-6 sm:p-10 border border-[#211261] swatch-shadow relative overflow-hidden">
+          <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-8 gap-4 border-b border-white/10 pb-6">
             <div>
-              <div className="inline-flex items-center space-x-2 px-3 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-full text-[11px] font-extrabold uppercase tracking-widest mb-2">
-                <Award className="w-3.5 h-3.5 text-amber-400" />
+              <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 bg-[#78C21E]/15 text-[#78C21E] border border-[#78C21E]/30 rounded-full font-label text-[11px] font-bold tracking-widest uppercase mb-2">
+                <Award className="w-3.5 h-3.5 text-[#78C21E]" />
                 <span>TOP 4 TOP RATED SPOTLIGHT</span>
               </div>
-              <h2 className="font-serif text-3xl sm:text-4xl font-extrabold text-white">
+              <h2 className="font-display text-3xl sm:text-4xl font-normal text-[#F8F6F2]">
                 Top Rated Customer Favorites
               </h2>
-              <p className="text-xs sm:text-sm text-amber-200/80 mt-1 max-w-xl">
+              <p className="text-xs sm:text-sm text-[#F8F6F2]/70 mt-1 max-w-xl">
                 Our highest customer-rated 5-star formulations, dermatologically certified and verified by thousands of customers.
               </p>
             </div>
 
             <button
               onClick={() => onNavigateToProducts('all')}
-              className="bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-xs px-5 py-2.5 rounded-full uppercase tracking-wider transition-all shadow-lg flex items-center space-x-1.5 shrink-0"
+              className="bg-[#78C21E] hover:bg-[#5B9915] text-[#150B3F] font-label tracked uppercase text-[12px] font-bold px-6 py-3 rounded-full transition-all shadow-md flex items-center space-x-2 shrink-0 cursor-pointer"
             >
               <span>View All Products</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -241,8 +225,8 @@ export default function HomeView({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {topRatedProducts.map((prod, idx) => (
               <div key={prod.id} className="relative group">
-                <div className="absolute -top-3 left-4 z-20 bg-gradient-to-r from-amber-400 to-amber-500 text-stone-950 font-black text-[10px] uppercase px-3 py-1 rounded-full shadow-lg flex items-center space-x-1 border border-white">
-                  <Star className="w-3 h-3 fill-stone-950 text-stone-950" />
+                <div className="absolute -top-3 left-4 z-20 bg-[#78C21E] text-[#150B3F] font-label font-extrabold text-[10px] uppercase px-3 py-1 rounded-full shadow-lg flex items-center space-x-1 border border-white">
+                  <Star className="w-3 h-3 fill-[#150B3F] text-[#150B3F]" />
                   <span>#{idx + 1} TOP RATED</span>
                 </div>
                 <ProductCard
@@ -257,13 +241,13 @@ export default function HomeView({
 
           {/* Additional Top Selling / Filtered Products Row */}
           {topSellingProducts.length > 0 && (
-            <div className="mt-12 pt-8 border-t border-amber-900/40">
+            <div className="mt-12 pt-8 border-t border-white/10">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="font-serif text-xl font-bold text-amber-100 flex items-center space-x-2">
-                  <Sparkles className="w-4 h-4 text-amber-400" />
+                <h3 className="font-display text-xl font-normal text-[#F8F6F2] flex items-center space-x-2">
+                  <Sparkles className="w-4 h-4 text-[#78C21E]" />
                   <span>More Top Filtered &amp; Best-Selling Items</span>
                 </h3>
-                <span className="text-xs text-stone-400 font-medium">Verified Inventory Live</span>
+                <span className="text-xs text-[#F8F6F2]/60 font-medium">Verified Inventory Live</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -283,12 +267,12 @@ export default function HomeView({
       </section>
 
       {/* SECTION 2: CATEGORIES WISE PRODUCTS SHOWCASE */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="text-xs font-extrabold tracking-[0.2em] text-[#A86454] uppercase">
+          <span className="font-label tracked uppercase text-[11px] text-[#5B9915] font-bold">
             CATEGORIES WISE CATALOG
           </span>
-          <h2 className="font-serif text-3xl sm:text-4xl font-extrabold text-[#1A1615]">
+          <h2 className="font-display text-3xl sm:text-4xl text-[#211261] font-semibold">
             Explore By Category
           </h2>
           <p className="text-xs sm:text-sm text-stone-600">
@@ -301,11 +285,11 @@ export default function HomeView({
           if (categoryProducts.length === 0) return null;
 
           return (
-            <div key={cat.id} className="bg-white rounded-3xl border border-[#E8DFD8] p-6 sm:p-8 shadow-xs hover:shadow-md transition-shadow">
+            <div key={cat.id} className="bg-white rounded-3xl border border-[#E8DFD8] p-6 sm:p-8 swatch-shadow hover:border-[#78C21E]/50 transition-all">
               {/* Category Header Banner */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F0E8E2] pb-5 mb-6">
                 <div className="flex items-center space-x-4">
-                  <div className="w-14 h-14 rounded-2xl overflow-hidden border border-amber-300 shadow-sm shrink-0">
+                  <div className="w-14 h-14 rounded-2xl overflow-hidden border border-[#78C21E]/30 shadow-xs shrink-0">
                     <img
                       src={cat.image || 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&q=80&w=400'}
                       alt={cat.name}
@@ -314,8 +298,8 @@ export default function HomeView({
                   </div>
                   <div>
                     <div className="flex items-center space-x-2">
-                      <h3 className="font-serif text-2xl font-bold text-[#1A1615]">{cat.name}</h3>
-                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
+                      <h3 className="font-display text-2xl text-[#211261] font-semibold">{cat.name}</h3>
+                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#EAF6D8] text-[#5B9915] border border-[#78C21E]/30">
                         {categoryProducts.length} Items
                       </span>
                     </div>
@@ -325,10 +309,10 @@ export default function HomeView({
 
                 <button
                   onClick={() => onNavigateToProducts(cat.id)}
-                  className="inline-flex items-center space-x-1.5 text-xs font-bold text-[#A86454] hover:text-[#884a3b] transition-colors py-2 px-4 rounded-full border border-[#A86454]/30 hover:bg-rose-50/50 shrink-0 self-start sm:self-auto"
+                  className="inline-flex items-center space-x-1.5 font-label tracked uppercase text-[11px] font-bold text-[#211261] hover:text-[#78C21E] transition-colors py-2 px-4 rounded-full border border-[#211261]/20 hover:border-[#78C21E] shrink-0 self-start sm:self-auto cursor-pointer"
                 >
                   <span>Explore {cat.name}</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4 text-[#78C21E]" />
                 </button>
               </div>
 
@@ -349,16 +333,16 @@ export default function HomeView({
         })}
       </section>
 
-      {/* SECTION 3: VERIFIED CUSTOMER WORDS (AUTO LEFT-TO-RIGHT SCROLLING WHEN >= 4 REVIEWS) */}
-      <section className="bg-[#FAF6F0] py-16 border-y border-[#E8DFD8] overflow-hidden">
+      {/* SECTION 3: VERIFIED CUSTOMER WORDS */}
+      <section className="bg-white py-16 border-y border-[#E8DFD8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
           <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
             <div>
-              <div className="inline-flex items-center space-x-2 text-xs font-extrabold uppercase text-[#A86454] tracking-widest mb-1">
-                <Quote className="w-4 h-4 text-[#A86454]" />
+              <div className="inline-flex items-center space-x-2 font-label tracked uppercase text-[11px] font-bold text-[#5B9915] mb-1">
+                <Quote className="w-4 h-4 text-[#78C21E]" />
                 <span>VERIFIED CUSTOMER WORDS</span>
               </div>
-              <h2 className="font-serif text-3xl font-extrabold text-[#1A1615]">
+              <h2 className="font-display text-3xl sm:text-4xl text-[#211261] font-semibold">
                 Real Feedback from Verified Buyers
               </h2>
               <p className="text-xs text-stone-500 mt-1">
@@ -368,10 +352,10 @@ export default function HomeView({
 
             <button
               onClick={() => setShowAddReviewModal(true)}
-              className="bg-[#141110] hover:bg-stone-800 text-amber-200 border border-amber-900/40 text-xs font-bold px-4 py-2.5 rounded-full shadow-md flex items-center space-x-2 transition-all"
+              className="bg-[#211261] hover:bg-[#150B3F] text-white font-label tracked uppercase text-[11px] font-semibold px-5 py-3 rounded-full shadow-md flex items-center space-x-2 transition-all cursor-pointer"
             >
-              <Plus className="w-4 h-4 text-amber-400" />
-              <span>Add Verified Review (Admin)</span>
+              <Plus className="w-4 h-4 text-[#78C21E]" />
+              <span>Add Verified Review</span>
             </button>
           </div>
         </div>
@@ -380,31 +364,30 @@ export default function HomeView({
         {reviews.length >= 4 ? (
           <div className="relative w-full overflow-hidden group py-4">
             <div className="animate-marquee-right flex gap-6 px-4">
-              {/* Duplicate reviews array twice for continuous seamless loop */}
               {[...reviews, ...reviews].map((rev, i) => (
                 <div
                   key={`${rev.id}-${i}`}
-                  className="w-[320px] sm:w-[380px] shrink-0 bg-white p-6 rounded-2xl border border-[#E2D8CF] shadow-xs space-y-4 hover:border-amber-400 transition-colors"
+                  className="w-[320px] sm:w-[380px] shrink-0 bg-[#F8F6F2] p-6 rounded-2xl border border-[#E8DFD8] swatch-shadow space-y-4 hover:border-[#78C21E] transition-colors"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-1 text-amber-500">
+                    <div className="flex items-center space-x-1 text-[#78C21E]">
                       {[...Array(rev.rating || 5)].map((_, idx) => (
-                        <Star key={idx} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                        <Star key={idx} className="w-4 h-4 fill-[#78C21E] text-[#78C21E]" />
                       ))}
                     </div>
                     {rev.isVerified && (
-                      <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      <span className="text-[10px] font-bold uppercase text-[#5B9915] bg-[#EAF6D8] px-2 py-0.5 rounded-full border border-[#78C21E]/30">
                         ✓ Verified Purchase
                       </span>
                     )}
                   </div>
 
-                  <p className="text-xs sm:text-sm text-stone-800 leading-relaxed italic font-serif">
+                  <p className="text-xs sm:text-sm text-stone-800 leading-relaxed italic font-display">
                     "{rev.comment}"
                   </p>
 
-                  <div className="flex items-center space-x-3 pt-3 border-t border-stone-100">
-                    <div className={`w-9 h-9 rounded-full ${rev.avatarBgColor || 'bg-[#A86454] text-white'} font-bold text-xs flex items-center justify-center shrink-0`}>
+                  <div className="flex items-center space-x-3 pt-3 border-t border-stone-200">
+                    <div className={`w-9 h-9 rounded-full ${rev.avatarBgColor || 'bg-[#211261] text-[#78C21E]'} font-bold text-xs flex items-center justify-center shrink-0`}>
                       {rev.avatarInitials}
                     </div>
                     <div>
@@ -420,15 +403,15 @@ export default function HomeView({
           /* Grid fallback if fewer than 4 reviews */
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {reviews.map((rev) => (
-              <div key={rev.id} className="bg-white p-6 rounded-2xl border border-[#E2D8CF] shadow-xs space-y-4">
-                <div className="flex items-center space-x-1 text-amber-500">
+              <div key={rev.id} className="bg-[#F8F6F2] p-6 rounded-2xl border border-[#E8DFD8] swatch-shadow space-y-4">
+                <div className="flex items-center space-x-1 text-[#78C21E]">
                   {[...Array(rev.rating || 5)].map((_, idx) => (
-                    <Star key={idx} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    <Star key={idx} className="w-4 h-4 fill-[#78C21E] text-[#78C21E]" />
                   ))}
                 </div>
-                <p className="text-xs sm:text-sm text-stone-800 leading-relaxed italic font-serif">"{rev.comment}"</p>
-                <div className="flex items-center space-x-3 pt-3 border-t border-stone-100">
-                  <div className={`w-9 h-9 rounded-full ${rev.avatarBgColor || 'bg-[#A86454] text-white'} font-bold text-xs flex items-center justify-center`}>
+                <p className="text-xs sm:text-sm text-stone-800 leading-relaxed italic font-display">"{rev.comment}"</p>
+                <div className="flex items-center space-x-3 pt-3 border-t border-stone-200">
+                  <div className={`w-9 h-9 rounded-full ${rev.avatarBgColor || 'bg-[#211261] text-[#78C21E]'} font-bold text-xs flex items-center justify-center`}>
                     {rev.avatarInitials}
                   </div>
                   <div>
@@ -446,17 +429,17 @@ export default function HomeView({
       {showAddReviewModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-stone-200 overflow-hidden animate-scale-in">
-            <div className="bg-[#141110] text-white p-6 relative">
+            <div className="bg-[#211261] text-white p-6 relative">
               <button
                 onClick={() => setShowAddReviewModal(false)}
-                className="absolute top-5 right-5 text-stone-400 hover:text-white"
+                className="absolute top-5 right-5 text-stone-300 hover:text-white"
               >
                 <X className="w-5 h-5" />
               </button>
-              <h3 className="font-serif text-xl font-bold text-amber-200">
+              <h3 className="font-display text-xl font-bold text-[#F8F6F2]">
                 Add Verified Customer Review
               </h3>
-              <p className="text-xs text-stone-400">
+              <p className="text-xs text-[#F8F6F2]/70">
                 Admin tool: add curated customer feedback to display on storefront.
               </p>
             </div>
@@ -525,7 +508,7 @@ export default function HomeView({
               <button
                 type="submit"
                 disabled={submittingReview}
-                className="w-full bg-[#A86454] hover:bg-[#8F5244] text-white py-3 rounded-full text-xs font-bold uppercase tracking-wider transition-all"
+                className="w-full bg-[#78C21E] hover:bg-[#5B9915] text-[#150B3F] py-3 rounded-full text-xs font-bold uppercase tracking-wider transition-all"
               >
                 {submittingReview ? 'Publishing...' : 'Publish Verified Review'}
               </button>
@@ -534,26 +517,30 @@ export default function HomeView({
         </div>
       )}
 
-      {/* SECTION 4: NEWSLETTER */}
+      {/* SECTION 4: NEWSLETTER - JOIN THE VELVET CLUB */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-gradient-to-r from-[#2D2421] to-[#1F1917] text-white rounded-3xl p-8 sm:p-12 text-center space-y-6 relative overflow-hidden shadow-xl">
+        <div className="bg-[#211261] interlock-bg text-white rounded-3xl p-8 sm:p-14 text-center space-y-6 relative overflow-hidden swatch-shadow">
           <div className="max-w-2xl mx-auto space-y-3 relative z-10">
-            <span className="text-xs font-bold tracking-[0.2em] text-amber-300 uppercase">Join The Velvet Club</span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-extrabold text-white">Enjoy 10% Off Your First Order</h2>
-            <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
+            <span className="font-label tracked uppercase text-[11px] text-[#78C21E] font-bold">
+              Join The Velvet Club
+            </span>
+            <h2 className="font-display text-3xl sm:text-4xl font-normal text-[#F8F6F2]">
+              Enjoy 10% Off Your First Order
+            </h2>
+            <p className="text-xs sm:text-sm text-[#F8F6F2]/70 leading-relaxed">
               Subscribe to receive private sales alerts, new product launches for men &amp; women, and dermatologist skincare tips.
             </p>
 
-            <form onSubmit={(e) => e.preventDefault()} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto pt-2">
+            <form onSubmit={(e) => e.preventDefault()} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto pt-4">
               <input
                 type="email"
                 placeholder="Enter your email address..."
-                className="flex-1 bg-stone-800/90 border border-stone-700 rounded-full px-5 py-3 text-xs text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                className="flex-1 bg-white/10 border border-[#F8F6F2]/20 rounded-full px-5 py-3 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-[#78C21E]"
                 required
               />
               <button
                 type="submit"
-                className="bg-[#A86454] hover:bg-[#8F5244] text-white px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider transition-all"
+                className="bg-[#78C21E] hover:bg-[#5B9915] text-[#150B3F] font-label tracked uppercase text-[12px] font-bold px-7 py-3.5 rounded-full transition-all cursor-pointer shrink-0"
               >
                 Claim Discount
               </button>

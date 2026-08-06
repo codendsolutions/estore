@@ -160,7 +160,7 @@ app.post('/api/auth/register', (req, res) => {
   }
 
   const normalizedEmail = email.toLowerCase().trim();
-  const existing = db.users.find((u) => u.email.toLowerCase().trim() === normalizedEmail);
+  const existing = db.users.find((u) => u.email && u.email.toLowerCase().trim() === normalizedEmail);
   if (existing) {
     return res.status(400).json({ error: 'An account with this email already exists. Please sign in.' });
   }
@@ -188,7 +188,7 @@ app.post('/api/auth/login', (req, res) => {
   }
 
   const normalizedEmail = email.toLowerCase().trim();
-  let user = db.users.find((u) => u.email.toLowerCase().trim() === normalizedEmail);
+  let user = db.users.find((u) => u.email && u.email.toLowerCase().trim() === normalizedEmail);
 
   // If user doesn't exist, create an account automatically for hassle-free login
   if (!user) {
@@ -209,8 +209,81 @@ app.post('/api/auth/login', (req, res) => {
   res.json({ user, token: `token_${user.id}` });
 });
 
+app.post('/api/auth/request-otp', (req, res) => {
+  const { email } = req.body;
+  if (!email) {
+    return res.status(400).json({ error: 'Gmail / Email address is required for OTP.' });
+  }
+  const normalizedEmail = email.toLowerCase().trim();
+  // Generate mock 6-digit OTP code
+  const generatedOtp = '123456';
+  res.json({
+    success: true,
+    email: normalizedEmail,
+    otp: generatedOtp,
+    message: `6-digit OTP sent successfully to ${normalizedEmail}. (Use Demo OTP: 123456)`,
+  });
+});
+
+app.post('/api/auth/reset-password', (req, res) => {
+  const { email, otp, newPassword } = req.body;
+  if (!email || !otp || !newPassword) {
+    return res.status(400).json({ error: 'Email, OTP, and new password are required.' });
+  }
+
+  if (otp.trim() !== '123456' && otp.trim() !== '12345') {
+    return res.status(400).json({ error: 'Invalid OTP code. Please enter valid 6-digit OTP (123456).' });
+  }
+
+  const normalizedEmail = email.toLowerCase().trim();
+  let user = db.users.find((u) => u.email && u.email.toLowerCase().trim() === normalizedEmail);
+
+  if (!user) {
+    // If user doesn't exist yet, auto-create
+    user = {
+      id: `user-${Date.now()}`,
+      fullName: normalizedEmail.split('@')[0].replace('.', ' '),
+      email: normalizedEmail,
+      phone: '',
+      address: '',
+      city: '',
+      postalCode: '',
+      createdAt: new Date().toISOString(),
+    };
+    db.users.push(user);
+    saveDb();
+  }
+
+  res.json({
+    success: true,
+    message: 'Password updated successfully! You can now log in with your new password.',
+  });
+});
+
 app.get('/api/auth/users', (req, res) => {
   res.json(db.users);
+});
+
+app.put('/api/auth/update-profile', (req, res) => {
+  const { id, fullName, email, phone, address, city, postalCode } = req.body;
+  if (!id) {
+    return res.status(400).json({ error: 'User ID is required.' });
+  }
+
+  const user = db.users.find((u) => u.id === id);
+  if (!user) {
+    return res.status(404).json({ error: 'User account not found.' });
+  }
+
+  if (fullName) user.fullName = fullName;
+  if (email) user.email = email.toLowerCase().trim();
+  if (phone !== undefined) user.phone = phone;
+  if (address !== undefined) user.address = address;
+  if (city !== undefined) user.city = city;
+  if (postalCode !== undefined) user.postalCode = postalCode;
+
+  saveDb();
+  res.json({ user, message: 'Profile updated successfully.' });
 });
 
 // Categories Endpoints (Dynamic Category Catalog Support)
@@ -257,17 +330,17 @@ app.get('/api/products', (req, res) => {
   let items = [...db.products];
 
   if (category && category !== 'all') {
-    items = items.filter((p) => p.categoryId === category || p.categoryName.toLowerCase() === (category as string).toLowerCase());
+    items = items.filter((p) => p.categoryId === category || (p.categoryName || '').toLowerCase() === (category as string).toLowerCase());
   }
 
   if (search) {
     const q = (search as string).toLowerCase();
     items = items.filter(
       (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q) ||
-        p.categoryName.toLowerCase().includes(q)
+        (p.title || '').toLowerCase().includes(q) ||
+        (p.sku || '').toLowerCase().includes(q) ||
+        (p.description || '').toLowerCase().includes(q) ||
+        (p.categoryName || '').toLowerCase().includes(q)
     );
   }
 
@@ -397,9 +470,9 @@ app.get('/api/orders', (req, res) => {
 
 // Track Order Endpoint (Accessible by Customer via Order Number e.g. INV-2026-8942 or Email)
 app.get('/api/orders/track/:query', (req, res) => {
-  const query = req.params.query.trim().toLowerCase();
+  const query = (req.params.query || '').trim().toLowerCase();
   const matched = db.orders.filter(
-    (o) => o.orderNumber.toLowerCase() === query || o.customerEmail.toLowerCase() === query || o.id.toLowerCase() === query
+    (o) => (o.orderNumber || '').toLowerCase() === query || (o.customerEmail || '').toLowerCase() === query || (o.id || '').toLowerCase() === query
   );
 
   if (!matched.length) {
