@@ -94,7 +94,7 @@ export default function Header({
           <div className="animate-marquee flex items-center space-x-8 font-semibold tracking-widest uppercase text-[#F8F6F2] whitespace-nowrap text-[11px]">
             <span className="flex items-center space-x-1.5 text-[#F8F6F2]">
               <Sparkles className="w-3.5 h-3.5 text-[#78C21E] fill-[#78C21E] shrink-0" />
-              <span>MEDZAR COSMACEUTICS • QUALITY SKINCARE</span>
+              <span>MEDZAR COSMECEUTICS • QUALITY SKINCARE</span>
             </span>
             <span className="text-[#78C21E] font-bold flex items-center space-x-1.5">
               <Truck className="w-3.5 h-3.5 text-[#78C21E] shrink-0" />
@@ -106,7 +106,7 @@ export default function Header({
             </span>
             <span className="flex items-center space-x-1.5 text-[#F8F6F2]">
               <Sparkles className="w-3.5 h-3.5 text-[#78C21E] fill-[#78C21E] shrink-0" />
-              <span>MEDZAR COSMACEUTICS • QUALITY SKINCARE</span>
+              <span>MEDZAR COSMECEUTICS • QUALITY SKINCARE</span>
             </span>
             <span className="text-[#78C21E] font-bold flex items-center space-x-1.5">
               <Truck className="w-3.5 h-3.5 text-[#78C21E] shrink-0" />
@@ -136,13 +136,13 @@ export default function Header({
           <button
             onClick={() => setActiveView('home')}
             className="flex items-center space-x-2.5 group focus:outline-none py-1"
-            title="Medzar Cosmaceutics Store"
+            title="Medzar Cosmeceutics Store"
           >
             {!imgError ? (
               <div className="relative flex items-center">
                 <img
                   src={displayLogoUrl}
-                  alt="Medzar Cosmaceutics Logo"
+                  alt="Medzar Cosmeceutics Logo"
                   className="h-10 sm:h-12 w-auto max-w-[180px] sm:max-w-[220px] object-contain rounded-lg group-hover:scale-105 transition-transform duration-200"
                   onError={() => setImgError(true)}
                 />
@@ -152,7 +152,7 @@ export default function Header({
                 <Store className="w-5 h-5 text-amber-400 shrink-0" />
                 <div className="flex flex-col text-left">
                   <span className="font-serif text-base font-bold tracking-widest text-amber-200 uppercase">
-                    MEDZAR COSMACEUTICS
+                    MEDZAR COSMECEUTICS
                   </span>
                   <span className="text-[9px] text-stone-400 font-sans tracking-widest uppercase -mt-0.5">
                     QUALITY SKINCARE &amp; BEAUTY
@@ -308,9 +308,17 @@ export default function Header({
             title={currentUser ? `Account: ${currentUser.fullName}` : 'Login / Sign In'}
           >
             {currentUser ? (
-              <span className="w-5 h-5 rounded-full bg-[#211261] text-[#78C21E] font-bold text-xs flex items-center justify-center shrink-0">
-                {currentUser.fullName.charAt(0).toUpperCase()}
-              </span>
+              currentUser.avatarUrl ? (
+                <img
+                  src={currentUser.avatarUrl}
+                  alt={currentUser.fullName}
+                  className="w-6 h-6 rounded-full object-cover border border-[#211261]"
+                />
+              ) : (
+                <span className="w-5 h-5 rounded-full bg-[#211261] text-[#78C21E] font-bold text-xs flex items-center justify-center shrink-0">
+                  {currentUser.fullName.charAt(0).toUpperCase()}
+                </span>
+              )
             ) : (
               <User className="w-4.5 h-4.5 text-[#211261] group-hover:scale-110 transition-transform shrink-0" />
             )}

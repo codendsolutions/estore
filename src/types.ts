@@ -4,8 +4,10 @@ export interface CustomerUser {
   email: string;
   phone?: string;
   address?: string;
+  billingAddress?: string;
   city?: string;
   postalCode?: string;
+  avatarUrl?: string;
   createdAt: string;
 }
 

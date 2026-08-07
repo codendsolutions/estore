@@ -1,27 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 360" width="100%" height="100%">
-  <!-- Symbol MC -->
-  <g transform="translate(40, 20)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 150" width="100%" height="100%">
+  <defs>
+    <style>
+      .brand-medzar {
+        font-family: 'Plus Jakarta Sans', 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+        font-weight: 800;
+        font-size: 64px;
+        fill: #78C21E;
+        letter-spacing: 2px;
+      }
+      .brand-cosmeceutics {
+        font-family: 'Plus Jakarta Sans', 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+        font-weight: 700;
+        font-size: 27px;
+        fill: #211261;
+        letter-spacing: 8.5px;
+      }
+    </style>
+  </defs>
+
+  <!-- Left Monogram (MC) Icon -->
+  <g transform="translate(10, 8)">
     <!-- Lime Green C Curve -->
-    <path d="M 125 155 L 145 110 C 170 60, 215 35, 260 35 C 320 35, 360 80, 355 135 C 350 185, 305 220, 240 220 C 190 220, 155 190, 135 150 L 175 125 C 188 155, 210 175, 245 175 C 285 175, 310 150, 312 122 C 315 90, 290 70, 255 70 C 225 70, 195 90, 175 125 Z" fill="#78C21D"/>
+    <path d="M 92 86 C 104 48, 138 20, 185 20 C 238 20, 275 48, 270 85 C 265 118, 228 138, 178 138 C 138 138, 110 118, 96 92 L 124 76 C 134 94, 152 112, 178 112 C 208 112, 232 96, 235 80 C 238 60, 216 44, 182 44 C 152 44, 128 62, 114 88 Z" fill="#78C21E"/>
     
-    <!-- Dark Purple/Navy M Structure -->
-    <!-- Left diagonal leg of M -->
-    <polygon points="50,220 120,30 162,30 92,220" fill="#211261"/>
-    <!-- Middle v-notch leg of M -->
-    <polygon points="120,30 162,30 225,160 183,160" fill="#211261"/>
-    <!-- Upward right leg of M -->
-    <polygon points="183,160 225,160 162,30 120,30" fill="#211261"/>
-    <!-- Overlapping Right Loop of M connecting to C sweep -->
-    <path d="M 162 30 L 235 180 C 275 225, 325 210, 350 185 L 325 152 C 305 172, 275 180, 248 145 L 195 30 Z" fill="#211261"/>
+    <!-- Dark Indigo M Structure -->
+    <!-- Left diagonal bar 1 -->
+    <polygon points="12,125 52,15 82,15 42,125" fill="#211261"/>
+    <!-- Diagonal bar 2 -->
+    <polygon points="52,125 92,15 122,15 82,125" fill="#211261"/>
+    <!-- Loop/Right leg of M -->
+    <path d="M 92 15 L 146 102 C 172 128, 212 118, 228 98 L 208 76 C 194 92, 172 98, 154 75 L 122 15 Z" fill="#211261"/>
   </g>
 
-  <!-- Typography -->
-  <!-- MED (Green) ZAR (Navy) -->
-  <g font-family="'Plus Jakarta Sans', 'Cabin', 'Helvetica Neue', sans-serif" font-weight="800" font-size="52" letter-spacing="2">
-    <text x="75" y="282" fill="#78C21D">MED</text>
-    <text x="202" y="282" fill="#211261">ZAR</text>
-  </g>
-  
-  <!-- cosmaceutics (Dark Gray/Indigo lowercase) -->
-  <text x="200" y="322" font-family="'Plus Jakarta Sans', 'Cabin', sans-serif" font-weight="500" font-size="25" fill="#353344" letter-spacing="6.5" text-anchor="middle">cosmaceutics</text>
+  <!-- Right Typography Group -->
+  <!-- Top Line: MEDZAR -->
+  <text x="248" y="74" class="brand-medzar">MEDZAR</text>
+  <!-- Bottom Line: COSMECEUTICS -->
+  <text x="250" y="116" class="brand-cosmeceutics">COSMECEUTICS</text>
 </svg>

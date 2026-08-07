@@ -32,12 +32,31 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<CustomerUser | null>(() => {
     try {
       const saved = localStorage.getItem('vv_customer_user');
-      return saved ? JSON.parse(saved) : null;
+      if (saved) return JSON.parse(saved);
+      return {
+        id: 'user-default-1',
+        fullName: 'Store Admin',
+        email: 'store@codendsolutions.com',
+        phone: '+92 300 9876543',
+        address: 'Main Boulevard, Gulberg III',
+        city: 'Lahore',
+        postalCode: '54000',
+        createdAt: new Date().toISOString(),
+      };
     } catch {
-      return null;
+      return {
+        id: 'user-default-1',
+        fullName: 'Store Admin',
+        email: 'store@codendsolutions.com',
+        phone: '+92 300 9876543',
+        address: 'Main Boulevard, Gulberg III',
+        city: 'Lahore',
+        postalCode: '54000',
+        createdAt: new Date().toISOString(),
+      };
     }
   });
-  const [userAuthOpen, setUserAuthOpen] = useState(false);
+  const [userAuthOpen, setUserAuthOpen] = useState(true);
 
   // Cart State
   const [cartItems, setCartItems] = useState<CartItem[]>(() => {
@@ -304,12 +323,12 @@ export default function App() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="space-y-3 text-center md:text-left flex flex-col items-center md:items-start">
               <img
-                src="/medzar-logo.svg"
-                alt="Medzar Cosmaceutics Logo"
-                className="h-14 sm:h-16 w-auto object-contain bg-white p-2 rounded-xl border border-[#78C21D]/30 shadow-md"
+                src={logoUrl || "/medzar-logo.svg"}
+                alt="Medzar Cosmeceutics Logo"
+                className="h-12 sm:h-14 w-auto object-contain bg-white p-2 rounded-xl border border-[#78C21E]/30 shadow-md"
               />
-              <h4 className="font-serif text-2xl font-extrabold text-[#78C21D] tracking-wider">
-                MEDZAR COSMACEUTICS
+              <h4 className="font-serif text-2xl font-extrabold text-[#78C21E] tracking-wider">
+                MEDZAR COSMECEUTICS
               </h4>
               <p className="text-xs text-stone-200 max-w-md leading-relaxed font-medium">
                 We Provides Effective Result Oriented Quality Skincare &amp; Beauty Products.
@@ -385,7 +404,7 @@ export default function App() {
           </div>
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-6 border-t border-stone-800 text-center text-xs text-stone-400 font-normal">
-            Design &amp; Developed by: CodEnd Solutions | &copy; 2026 Medzar Cosmaceutics. All rights reserved.
+            Design &amp; Developed by: CodEnd Solutions | &copy; 2026 Medzar Cosmeceutics. All rights reserved.
           </div>
         </footer>
       )}

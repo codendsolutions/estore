@@ -801,7 +801,7 @@ export default function InventoryPortal({ onBackToStore }: InventoryPortalProps)
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 text-stone-400 hover:text-white"
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -880,7 +880,7 @@ export default function InventoryPortal({ onBackToStore }: InventoryPortalProps)
                 <button
                   type="button"
                   onClick={() => setSelectedOrder(null)}
-                  className="px-4 py-2 text-stone-400 hover:text-white"
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>

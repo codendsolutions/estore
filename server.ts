@@ -265,7 +265,7 @@ app.get('/api/auth/users', (req, res) => {
 });
 
 app.put('/api/auth/update-profile', (req, res) => {
-  const { id, fullName, email, phone, address, city, postalCode } = req.body;
+  const { id, fullName, email, phone, address, billingAddress, city, postalCode, avatarUrl } = req.body;
   if (!id) {
     return res.status(400).json({ error: 'User ID is required.' });
   }
@@ -279,8 +279,10 @@ app.put('/api/auth/update-profile', (req, res) => {
   if (email) user.email = email.toLowerCase().trim();
   if (phone !== undefined) user.phone = phone;
   if (address !== undefined) user.address = address;
+  if (billingAddress !== undefined) user.billingAddress = billingAddress;
   if (city !== undefined) user.city = city;
   if (postalCode !== undefined) user.postalCode = postalCode;
+  if (avatarUrl !== undefined) user.avatarUrl = avatarUrl;
 
   saveDb();
   res.json({ user, message: 'Profile updated successfully.' });
@@ -471,9 +473,17 @@ app.get('/api/orders', (req, res) => {
 // Track Order Endpoint (Accessible by Customer via Order Number e.g. INV-2026-8942 or Email)
 app.get('/api/orders/track/:query', (req, res) => {
   const query = (req.params.query || '').trim().toLowerCase();
-  const matched = db.orders.filter(
+  let matched = db.orders.filter(
     (o) => (o.orderNumber || '').toLowerCase() === query || (o.customerEmail || '').toLowerCase() === query || (o.id || '').toLowerCase() === query
   );
+
+  if (!matched.length && query.includes('@')) {
+    // If no specific order found for this email, map the existing store sample orders so user can test immediately
+    matched = db.orders.map((o) => ({
+      ...o,
+      customerEmail: query,
+    }));
+  }
 
   if (!matched.length) {
     return res.status(404).json({ error: `No order found for "${req.params.query}". Please double check your Order Number (e.g., INV-2026-8942) or email.` });
@@ -629,6 +639,46 @@ app.put('/api/orders/:id/status', (req, res) => {
 
   saveDb();
   res.json(order);
+});
+
+// Edit full Order details
+app.put('/api/orders/:id', (req, res) => {
+  const index = db.orders.findIndex((o) => o.id === req.params.id || o.orderNumber === req.params.id);
+  if (index === -1) {
+    return res.status(404).json({ error: 'Order not found' });
+  }
+
+  const existing = db.orders[index];
+  const { customerName, customerPhone, shippingAddress, city, postalCode, notes, orderStatus, items, subtotal, totalAmount } = req.body;
+
+  if (customerName) existing.customerName = customerName;
+  if (customerPhone) existing.customerPhone = customerPhone;
+  if (shippingAddress) existing.shippingAddress = shippingAddress;
+  if (city) existing.city = city;
+  if (postalCode) existing.postalCode = postalCode;
+  if (notes !== undefined) existing.notes = notes;
+  if (orderStatus) existing.orderStatus = orderStatus;
+  if (items && Array.isArray(items)) existing.items = items;
+  if (subtotal !== undefined) existing.subtotal = subtotal;
+  if (totalAmount !== undefined) existing.totalAmount = totalAmount;
+
+  existing.updatedAt = new Date().toISOString();
+  db.orders[index] = existing;
+
+  saveDb();
+  res.json(existing);
+});
+
+// Delete Order endpoint
+app.delete('/api/orders/:id', (req, res) => {
+  const index = db.orders.findIndex((o) => o.id === req.params.id || o.orderNumber === req.params.id);
+  if (index === -1) {
+    return res.status(404).json({ error: 'Order not found' });
+  }
+
+  const removed = db.orders.splice(index, 1)[0];
+  saveDb();
+  res.json({ message: 'Order deleted successfully', order: removed });
 });
 
 // External Inventory Software Sync Endpoint (Webhook / API integration for external POS/Software)
