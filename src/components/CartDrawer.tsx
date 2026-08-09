@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { CartItem } from '../types';
 import { X, ShoppingBag, Trash2, ArrowRight, Truck, Plus, Minus, Tag, Ticket } from 'lucide-react';
 
@@ -9,6 +9,7 @@ interface CartDrawerProps {
   onUpdateQuantity: (cartItemId: string, newQty: number) => void;
   onRemoveItem: (cartItemId: string) => void;
   onProceedToCheckout: () => void;
+  autoCouponCode?: string | null;
 }
 
 export default function CartDrawer({
@@ -18,10 +19,22 @@ export default function CartDrawer({
   onUpdateQuantity,
   onRemoveItem,
   onProceedToCheckout,
+  autoCouponCode,
 }: CartDrawerProps) {
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; label: string } | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (autoCouponCode) {
+      const cleanCode = autoCouponCode.trim().toUpperCase();
+      if (['WELCOME10', 'VELVET10', 'MEDZAR10', 'CLUB10', 'DISCOUNT10'].includes(cleanCode)) {
+        setAppliedCoupon({ code: cleanCode, label: '10% Off' });
+      } else if (['SAVE500', 'DISCOUNT500'].includes(cleanCode)) {
+        setAppliedCoupon({ code: cleanCode, label: 'Rs. 500 Off' });
+      }
+    }
+  }, [autoCouponCode]);
 
   if (!isOpen) return null;
 
@@ -39,7 +52,7 @@ export default function CartDrawer({
       return;
     }
 
-    if (cleanCode === 'WELCOME10' || cleanCode === 'VELVET10') {
+    if (['WELCOME10', 'VELVET10', 'MEDZAR10', 'CLUB10', 'DISCOUNT10'].includes(cleanCode)) {
       setAppliedCoupon({ code: cleanCode, label: '10% Off' });
       setCouponCode('');
     } else if (cleanCode === 'SAVE500' || cleanCode === 'DISCOUNT500') {

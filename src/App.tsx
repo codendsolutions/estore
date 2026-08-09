@@ -33,30 +33,12 @@ export default function App() {
     try {
       const saved = localStorage.getItem('vv_customer_user');
       if (saved) return JSON.parse(saved);
-      return {
-        id: 'user-default-1',
-        fullName: 'Store Admin',
-        email: 'store@codendsolutions.com',
-        phone: '+92 300 9876543',
-        address: 'Main Boulevard, Gulberg III',
-        city: 'Lahore',
-        postalCode: '54000',
-        createdAt: new Date().toISOString(),
-      };
+      return null;
     } catch {
-      return {
-        id: 'user-default-1',
-        fullName: 'Store Admin',
-        email: 'store@codendsolutions.com',
-        phone: '+92 300 9876543',
-        address: 'Main Boulevard, Gulberg III',
-        city: 'Lahore',
-        postalCode: '54000',
-        createdAt: new Date().toISOString(),
-      };
+      return null;
     }
   });
-  const [userAuthOpen, setUserAuthOpen] = useState(true);
+  const [userAuthOpen, setUserAuthOpen] = useState(false);
 
   // Cart State
   const [cartItems, setCartItems] = useState<CartItem[]>(() => {
@@ -71,6 +53,12 @@ export default function App() {
   // Modal States
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [autoCouponCode, setAutoCouponCode] = useState<string | null>(null);
+
+  const handleApplyCouponAndOpenCart = (code: string) => {
+    setAutoCouponCode(code);
+    setCartOpen(true);
+  };
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [trackOrderNumber, setTrackOrderNumber] = useState<string | undefined>(undefined);
@@ -210,9 +198,15 @@ export default function App() {
     }
   }, [currentUser]);
 
-  const handleLoginSuccess = (user: CustomerUser) => {
+  const handleLoginSuccess = (user: CustomerUser, source?: 'login' | 'register') => {
     setCurrentUser(user);
-    setUserAuthOpen(false);
+    if (source === 'register') {
+      setUserAuthOpen(false);
+      setActiveView('products');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      setUserAuthOpen(true);
+    }
   };
 
   const handleLogout = () => {
@@ -250,6 +244,7 @@ export default function App() {
         logoUrl={logoUrl}
         currentUser={currentUser}
         onOpenAuth={() => setUserAuthOpen(true)}
+        onLogout={handleLogout}
         isCartOpen={cartOpen}
         isAuthOpen={userAuthOpen}
       />
@@ -265,6 +260,7 @@ export default function App() {
             onSelectProduct={(p) => setSelectedProduct(p)}
             addedProductId={addedProductId}
             onNavigateView={handleNavigateView}
+            onApplyCouponAndOpenCart={handleApplyCouponAndOpenCart}
           />
         )}
 
@@ -322,103 +318,103 @@ export default function App() {
         <footer className="bg-[#211261] text-stone-200 border-t border-[#211261] py-10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="space-y-3 text-center md:text-left flex flex-col items-center md:items-start">
-              <img
-                src={logoUrl || "/medzar-logo.svg"}
-                alt="Medzar Cosmeceutics Logo"
-                className="h-12 sm:h-14 w-auto object-contain bg-white p-2 rounded-xl border border-[#78C21E]/30 shadow-md"
-              />
-              <h4 className="font-serif text-2xl font-extrabold text-[#78C21E] tracking-wider">
-                MEDZAR COSMECEUTICS
-              </h4>
-              <p className="text-xs text-stone-200 max-w-md leading-relaxed font-medium">
+              <button
+                onClick={() => handleNavigateView('home')}
+                className="cursor-pointer transition-transform hover:scale-105 focus:outline-none"
+                title="Go to Home"
+              >
+                <img
+                  src={logoUrl || "/medzar-logo.svg"}
+                  alt="Logo"
+                  className="h-12 sm:h-14 w-auto object-contain"
+                />
+              </button>
+              <p className="text-xs text-stone-200 max-w-md leading-relaxed font-normal">
                 We Provides Effective Result Oriented Quality Skincare &amp; Beauty Products.
               </p>
               
-              {/* Call / WhatsApp quick links in Footer */}
-              <div className="pt-2 flex flex-wrap items-center justify-center md:justify-start gap-3">
-                <a
-                  href="https://wa.me/923160047363"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs font-bold transition-all shadow-sm"
-                >
-                  <WhatsAppIcon className="w-4 h-4 text-white" />
-                  <span>WhatsApp: 03160047363</span>
-                </a>
+              {/* CONNECT Section adjusted in place of Call & WhatsApp */}
+              <div className="pt-2 flex flex-col items-center md:items-start space-y-2">
+                <span className="text-xs font-bold tracking-widest text-stone-300 uppercase">
+                  CONNECT WITH US
+                </span>
+                <div className="flex items-center space-x-3 flex-wrap gap-y-2">
+                  {/* Facebook */}
+                  <a
+                    href="https://facebook.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Facebook"
+                    title="Facebook"
+                    className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center shadow-sm hover:scale-105 transition-transform"
+                  >
+                    <svg className="w-5 h-5 text-[#1877F2]" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                    </svg>
+                  </a>
 
-                <a
-                  href="tel:03160047363"
-                  className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white hover:text-[#211261] text-[#78C21D] text-xs font-bold transition-all border border-white/20 group"
-                >
-                  <RedPhoneIcon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
-                  <span>Call: 03160047363</span>
-                </a>
-              </div>
-            </div>
+                  {/* Instagram */}
+                  <a
+                    href="https://instagram.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Instagram"
+                    title="Instagram"
+                    className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center shadow-sm hover:scale-105 transition-transform"
+                  >
+                    <svg className="w-5 h-5 text-[#E4405F]" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                    </svg>
+                  </a>
 
-            {/* CONNECT Section with White Rounded Icon Buttons */}
-            <div className="flex flex-col items-center md:items-end space-y-2.5">
-              <span className="text-xs font-bold tracking-widest text-stone-300 uppercase">
-                CONNECT WITH US
-              </span>
-              <div className="flex items-center space-x-3">
-                {/* WhatsApp Direct Icon */}
-                <a
-                  href="https://wa.me/923160047363"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="WhatsApp 03160047363"
-                  title="WhatsApp: 03160047363"
-                  className="w-10 h-10 bg-[#25D366] hover:bg-[#20ba5a] rounded-2xl flex items-center justify-center shadow-sm hover:scale-105 transition-transform text-white"
-                >
-                  <WhatsAppIcon className="w-5 h-5 text-white" />
-                </a>
+                  {/* YouTube */}
+                  <a
+                    href="https://youtube.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="YouTube"
+                    title="YouTube"
+                    className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center shadow-sm hover:scale-105 transition-transform"
+                  >
+                    <svg className="w-5 h-5 text-[#FF0000]" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                    </svg>
+                  </a>
 
-                {/* Facebook */}
-                <a
-                  href="https://facebook.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Facebook"
-                  className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center shadow-sm hover:scale-105 transition-transform"
-                >
-                  <svg className="w-5 h-5 text-[#1877F2]" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-                  </svg>
-                </a>
-
-                {/* Instagram */}
-                <a
-                  href="https://instagram.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Instagram"
-                  className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center shadow-sm hover:scale-105 transition-transform"
-                >
-                  <svg className="w-5 h-5 text-[#E4405F]" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-                  </svg>
-                </a>
+                  {/* TikTok */}
+                  <a
+                    href="https://tiktok.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="TikTok"
+                    title="TikTok"
+                    className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center shadow-sm hover:scale-105 transition-transform"
+                  >
+                    <svg className="w-5 h-5 text-black" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .56.04.83.1v-3.5a6.34 6.34 0 0 0-.83-.05A6.33 6.33 0 0 0 3 15.65 6.34 6.34 0 0 0 9.34 22a6.33 6.33 0 0 0 6.33-6.33V9.05a8.16 8.16 0 0 0 4.92 1.62V7.22a4.84 4.84 0 0 1-1-.53z"/>
+                    </svg>
+                  </a>
+                </div>
               </div>
             </div>
           </div>
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-6 border-t border-stone-800 text-center text-xs text-stone-400 font-normal">
-            Design &amp; Developed by: CodEnd Solutions | &copy; 2026 Medzar Cosmeceutics. All rights reserved.
+            Design &amp; Developed by: <a href="https://ybsgroup.org" target="_blank" rel="noopener noreferrer" className="text-stone-300 hover:text-white hover:underline transition-colors font-medium">CodEnd's</a> | &copy; | Medzar Cosmeceutics. All rights reserved.
           </div>
         </footer>
       )}
 
-      {/* Floating Sticky WhatsApp Button */}
+      {/* Floating Sticky WhatsApp Button - Icon Only with Up-Down Float Animation */}
       <a
         href="https://wa.me/923160047363"
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-50 bg-[#25D366] hover:bg-[#20ba5a] text-white p-3.5 rounded-full shadow-2xl flex items-center space-x-2 border-2 border-white transition-all hover:scale-110 group"
-        title="Chat on WhatsApp: 03160047363"
+        className="fixed bottom-6 right-6 z-50 bg-[#25D366] hover:bg-[#20ba5a] text-white w-13 h-13 rounded-full shadow-2xl flex items-center justify-center border-2 border-white transition-all hover:scale-110 animate-float"
+        title="Chat on WhatsApp"
+        aria-label="Chat on WhatsApp"
       >
-        <WhatsAppIcon className="w-6 h-6 text-white" />
-        <span className="hidden sm:inline font-bold text-xs pr-1">03160047363</span>
+        <WhatsAppIcon className="w-7 h-7 text-white" />
       </a>
 
       {/* Modals & Slide-Overs */}
@@ -438,6 +434,7 @@ export default function App() {
         cartItems={cartItems}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
+        autoCouponCode={autoCouponCode}
         onProceedToCheckout={() => {
           setCartOpen(false);
           setCheckoutOpen(true);

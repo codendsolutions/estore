@@ -17,6 +17,8 @@ import {
   User,
   UserCheck,
   Phone,
+  LogOut,
+  LayoutDashboard,
 } from 'lucide-react';
 import { CustomerUser } from '../types';
 
@@ -34,6 +36,7 @@ interface HeaderProps {
   logoUrl?: string;
   currentUser?: CustomerUser | null;
   onOpenAuth?: () => void;
+  onLogout?: () => void;
   isCartOpen?: boolean;
   isAuthOpen?: boolean;
 }
@@ -52,22 +55,28 @@ export default function Header({
   logoUrl,
   currentUser,
   onOpenAuth,
+  onLogout,
   isCartOpen = false,
   isAuthOpen = false,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [productsDropdownOpen, setProductsDropdownOpen] = useState(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const [imgError, setImgError] = useState(false);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const profileDropdownRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown on click outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setProductsDropdownOpen(false);
+      }
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target as Node)) {
+        setProfileDropdownOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -89,30 +98,30 @@ export default function Header({
   return (
     <header className="sticky top-0 z-50 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E8DFD8] shadow-xs transition-all">
       {/* Top Announcement Bar - Brand Indigo Marquee Notice with Leaf Green Highlights */}
-      <div className="bg-[#211261] text-[#F8F6F2]/90 text-xs py-2 px-4 border-b border-[#150B3F] overflow-hidden">
+      <div className="bg-[#211261] text-white text-xs py-2 px-4 border-b border-[#150B3F] overflow-hidden">
         <div className="max-w-7xl mx-auto flex items-center justify-center text-center">
-          <div className="animate-marquee flex items-center space-x-8 font-semibold tracking-widest uppercase text-[#F8F6F2] whitespace-nowrap text-[11px]">
-            <span className="flex items-center space-x-1.5 text-[#F8F6F2]">
+          <div className="animate-marquee flex items-center space-x-8 font-normal tracking-widest uppercase text-white whitespace-nowrap text-[11px]">
+            <span className="flex items-center space-x-1.5 text-white font-normal">
               <Sparkles className="w-3.5 h-3.5 text-[#78C21E] fill-[#78C21E] shrink-0" />
               <span>MEDZAR COSMECEUTICS • QUALITY SKINCARE</span>
             </span>
-            <span className="text-[#78C21E] font-bold flex items-center space-x-1.5">
+            <span className="text-white font-normal flex items-center space-x-1.5">
               <Truck className="w-3.5 h-3.5 text-[#78C21E] shrink-0" />
               <span>FREE EXPRESS DELIVERY OVER RS. 3,500</span>
             </span>
-            <span className="flex items-center space-x-1.5 text-[#F8F6F2]">
+            <span className="flex items-center space-x-1.5 text-white font-normal">
               <Sparkles className="w-3.5 h-3.5 text-[#78C21E] fill-[#78C21E] shrink-0" />
               <span>100% DERMATOLOGIST TESTED &amp; CRUELTY FREE</span>
             </span>
-            <span className="flex items-center space-x-1.5 text-[#F8F6F2]">
+            <span className="flex items-center space-x-1.5 text-white font-normal">
               <Sparkles className="w-3.5 h-3.5 text-[#78C21E] fill-[#78C21E] shrink-0" />
               <span>MEDZAR COSMECEUTICS • QUALITY SKINCARE</span>
             </span>
-            <span className="text-[#78C21E] font-bold flex items-center space-x-1.5">
+            <span className="text-white font-normal flex items-center space-x-1.5">
               <Truck className="w-3.5 h-3.5 text-[#78C21E] shrink-0" />
               <span>FREE EXPRESS DELIVERY OVER RS. 3,500</span>
             </span>
-            <span className="flex items-center space-x-1.5 text-[#F8F6F2]">
+            <span className="flex items-center space-x-1.5 text-white font-normal">
               <Sparkles className="w-3.5 h-3.5 text-[#78C21E] fill-[#78C21E] shrink-0" />
               <span>100% DERMATOLOGIST TESTED &amp; CRUELTY FREE</span>
             </span>
@@ -297,37 +306,99 @@ export default function Header({
           </button>
 
           {/* Customer Account / Login Icon Button */}
-          <button
-            onClick={onOpenAuth}
-            className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-xs group focus:outline-none cursor-pointer border ${
-              isAuthOpen
-                ? 'bg-white border-[#211261] text-[#211261] ring-1 ring-[#211261]/20'
-                : 'bg-white border-[#DCD3CB] text-stone-700 hover:bg-white hover:border-[#211261] hover:text-[#211261]'
-            }`}
-            aria-label="Customer Account / Login"
-            title={currentUser ? `Account: ${currentUser.fullName}` : 'Login / Sign In'}
-          >
-            {currentUser ? (
-              currentUser.avatarUrl ? (
-                <img
-                  src={currentUser.avatarUrl}
-                  alt={currentUser.fullName}
-                  className="w-6 h-6 rounded-full object-cover border border-[#211261]"
-                />
+          <div className="relative" ref={profileDropdownRef}>
+            <button
+              onClick={() => {
+                if (currentUser) {
+                  setProfileDropdownOpen(!profileDropdownOpen);
+                } else {
+                  if (onOpenAuth) onOpenAuth();
+                }
+              }}
+              className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-xs group focus:outline-none cursor-pointer border ${
+                isAuthOpen || profileDropdownOpen
+                  ? 'bg-white border-[#211261] text-[#211261] ring-1 ring-[#211261]/20'
+                  : 'bg-white border-[#DCD3CB] text-stone-700 hover:bg-white hover:border-[#211261] hover:text-[#211261]'
+              }`}
+              aria-label="Customer Account / Login"
+              title={currentUser ? `Account: ${currentUser.fullName}` : 'Login / Sign In'}
+            >
+              {currentUser ? (
+                currentUser.avatarUrl ? (
+                  <img
+                    src={currentUser.avatarUrl}
+                    alt={currentUser.fullName}
+                    className="w-6 h-6 rounded-full object-cover border border-[#211261]"
+                  />
+                ) : (
+                  <span className="w-5 h-5 rounded-full bg-[#211261] text-[#78C21E] font-bold text-xs flex items-center justify-center shrink-0">
+                    {currentUser.fullName.charAt(0).toUpperCase()}
+                  </span>
+                )
               ) : (
-                <span className="w-5 h-5 rounded-full bg-[#211261] text-[#78C21E] font-bold text-xs flex items-center justify-center shrink-0">
-                  {currentUser.fullName.charAt(0).toUpperCase()}
+                <User className="w-4.5 h-4.5 text-[#211261] group-hover:scale-110 transition-transform shrink-0" />
+              )}
+              {currentUser && (
+                <span className="absolute -top-1 -right-1 bg-[#78C21E] text-[#150B3F] font-extrabold text-[9px] w-4.5 h-4.5 rounded-full flex items-center justify-center border-2 border-white shadow-md animate-scale-in">
+                  ✓
                 </span>
-              )
-            ) : (
-              <User className="w-4.5 h-4.5 text-[#211261] group-hover:scale-110 transition-transform shrink-0" />
+              )}
+            </button>
+
+            {/* Profile Dropdown Menu for Logged In User */}
+            {currentUser && profileDropdownOpen && (
+              <div className="absolute right-0 top-12 w-64 bg-white rounded-2xl shadow-2xl border border-stone-200 py-2 z-50 animate-scale-in">
+                <div className="px-4 py-3 border-b border-stone-100 bg-[#FAF8F5] rounded-t-2xl">
+                  <div className="flex items-center space-x-2.5">
+                    <div className="w-9 h-9 rounded-full bg-[#211261] text-[#78C21E] font-extrabold text-xs flex items-center justify-center shrink-0">
+                      {currentUser.fullName.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="truncate min-w-0">
+                      <p className="text-xs font-bold text-stone-900 truncate">{currentUser.fullName}</p>
+                      <p className="text-[10px] text-stone-500 truncate">{currentUser.email}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="py-1">
+                  <button
+                    onClick={() => {
+                      setProfileDropdownOpen(false);
+                      if (onOpenAuth) onOpenAuth();
+                    }}
+                    className="w-full text-left px-4 py-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:text-[#211261] flex items-center space-x-2.5 cursor-pointer transition-colors"
+                  >
+                    <LayoutDashboard className="w-4 h-4 text-[#78C21E] shrink-0" />
+                    <span>My Account / Dashboard</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setProfileDropdownOpen(false);
+                      onOpenTracker();
+                    }}
+                    className="w-full text-left px-4 py-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:text-[#211261] flex items-center space-x-2.5 cursor-pointer transition-colors"
+                  >
+                    <PackageCheck className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>Order Tracking</span>
+                  </button>
+                </div>
+
+                <div className="border-t border-stone-100 pt-1">
+                  <button
+                    onClick={() => {
+                      setProfileDropdownOpen(false);
+                      if (onLogout) onLogout();
+                    }}
+                    className="w-full text-left px-4 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center space-x-2.5 cursor-pointer transition-colors"
+                  >
+                    <LogOut className="w-4 h-4 text-rose-600 shrink-0" />
+                    <span>Exit</span>
+                  </button>
+                </div>
+              </div>
             )}
-            {currentUser && (
-              <span className="absolute -top-1 -right-1 bg-[#78C21E] text-[#150B3F] font-extrabold text-[9px] w-4.5 h-4.5 rounded-full flex items-center justify-center border-2 border-white shadow-md animate-scale-in">
-                ✓
-              </span>
-            )}
-          </button>
+          </div>
 
           {/* Shopping Cart Icon Button */}
           <button
@@ -458,8 +529,56 @@ export default function Header({
             </button>
           </div>
 
+          {/* Customer Profile / Login Section for Mobile Drawer */}
+          <div className="pt-2 border-t border-stone-200">
+            {currentUser ? (
+              <div className="p-3 bg-stone-100 rounded-xl space-y-2.5 border border-stone-200">
+                <div className="flex items-center space-x-2.5">
+                  <div className="w-8 h-8 rounded-full bg-[#211261] text-[#78C21E] font-extrabold text-xs flex items-center justify-center shrink-0">
+                    {currentUser.fullName.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="truncate min-w-0">
+                    <p className="text-xs font-bold text-stone-900 truncate">{currentUser.fullName}</p>
+                    <p className="text-[10px] text-stone-500 truncate">{currentUser.email}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      if (onOpenAuth) onOpenAuth();
+                    }}
+                    className="p-2 bg-[#211261] hover:bg-[#150B3F] text-white font-bold text-xs rounded-lg text-center cursor-pointer"
+                  >
+                    My Account
+                  </button>
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      if (onLogout) onLogout();
+                    }}
+                    className="p-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg text-center cursor-pointer"
+                  >
+                    Exit
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  if (onOpenAuth) onOpenAuth();
+                }}
+                className="w-full p-2.5 bg-[#211261] hover:bg-[#150B3F] text-white font-bold text-xs rounded-xl flex items-center justify-center space-x-2 cursor-pointer shadow-xs"
+              >
+                <User className="w-4 h-4 text-[#78C21E]" />
+                <span>Login / Register Account</span>
+              </button>
+            )}
+          </div>
+
           {/* Quick Action Buttons for Mobile */}
-          <div className="pt-2 border-t border-stone-200 grid grid-cols-2 gap-2">
+          <div className="pt-2 grid grid-cols-2 gap-2">
             <button
               onClick={() => {
                 onOpenTracker();

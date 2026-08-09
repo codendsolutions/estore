@@ -172,4 +172,17 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   animation-play-state: paused;
 }
 
+@keyframes floatUpDown {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-float {
+  animation: floatUpDown 2.2s ease-in-out infinite;
+}
+
 

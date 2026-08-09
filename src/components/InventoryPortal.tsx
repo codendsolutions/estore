@@ -1,5 +1,5 @@
 import { useState, useEffect, FormEvent } from 'react';
-import { Product, Order, InventorySyncLog, InventoryConfig, Category, OrderStatus } from '../types';
+import { Product, Order, InventorySyncLog, InventoryConfig, Category, OrderStatus, CustomerReview } from '../types';
 import {
   Boxes,
   PackageCheck,
@@ -18,6 +18,10 @@ import {
   Zap,
   Bot,
   Layers,
+  MessageSquare,
+  Star,
+  X,
+  Quote,
 } from 'lucide-react';
 
 interface InventoryPortalProps {
@@ -25,16 +29,26 @@ interface InventoryPortalProps {
 }
 
 export default function InventoryPortal({ onBackToStore }: InventoryPortalProps) {
-  const [activeTab, setActiveTab] = useState<'inventory' | 'orders' | 'api' | 'ai'>('inventory');
+  const [activeTab, setActiveTab] = useState<'inventory' | 'orders' | 'api' | 'ai' | 'reviews'>('inventory');
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [logs, setLogs] = useState<InventorySyncLog[]>([]);
   const [config, setConfig] = useState<InventoryConfig | null>(null);
+  const [reviews, setReviews] = useState<CustomerReview[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+
+  // Review Form State
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [revCustomerName, setRevCustomerName] = useState('');
+  const [revLocation, setRevLocation] = useState('');
+  const [revRating, setRevRating] = useState(5);
+  const [revComment, setRevComment] = useState('');
+  const [revProductTitle, setRevProductTitle] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   // New Product Form State
   const [newTitle, setNewTitle] = useState('');
@@ -67,12 +81,13 @@ export default function InventoryPortal({ onBackToStore }: InventoryPortalProps)
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [prodRes, ordRes, catRes, logsRes, cfgRes] = await Promise.all([
+      const [prodRes, ordRes, catRes, logsRes, cfgRes, revRes] = await Promise.all([
         fetch('/api/products'),
         fetch('/api/orders'),
         fetch('/api/categories'),
         fetch('/api/inventory/logs'),
         fetch('/api/inventory/config'),
+        fetch('/api/reviews/all'),
       ]);
 
       if (prodRes.ok) setProducts(await prodRes.json());
@@ -80,6 +95,7 @@ export default function InventoryPortal({ onBackToStore }: InventoryPortalProps)
       if (catRes.ok) setCategories(await catRes.json());
       if (logsRes.ok) setLogs(await logsRes.json());
       if (cfgRes.ok) setConfig(await cfgRes.json());
+      if (revRes.ok) setReviews(await revRes.json());
     } catch (err) {
       console.error('Failed to load inventory data:', err);
     } finally {
@@ -316,6 +332,18 @@ export default function InventoryPortal({ onBackToStore }: InventoryPortalProps)
           >
             <Bot className="w-4 h-4 text-[#78C21E]" />
             <span>AI Product &amp; SEO Assistant</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('reviews')}
+            className={`pb-3 px-3 flex items-center space-x-2 border-b-2 transition-all cursor-pointer ${
+              activeTab === 'reviews'
+                ? 'border-[#78C21E] text-[#78C21E]'
+                : 'border-transparent text-stone-400 hover:text-stone-200'
+            }`}
+          >
+            <MessageSquare className="w-4 h-4 text-[#78C21E]" />
+            <span>Customer Feedback ({reviews.length})</span>
           </button>
         </div>
 
@@ -889,6 +917,213 @@ export default function InventoryPortal({ onBackToStore }: InventoryPortalProps)
                   className="bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold px-5 py-2 rounded-xl"
                 >
                   Save &amp; Notify Customer
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: CUSTOMER REVIEWS MANAGEMENT */}
+      {activeTab === 'reviews' && (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-stone-900 border border-stone-800 p-6 rounded-2xl">
+            <div>
+              <h3 className="text-lg font-bold text-white flex items-center space-x-2">
+                <Quote className="w-5 h-5 text-[#78C21E]" />
+                <span>Verified Customer Reviews &amp; Feedback</span>
+              </h3>
+              <p className="text-xs text-stone-400 mt-1">
+                Manage purchaser feedback shown on the public storefront. Add new reviews or delete outdated ones.
+              </p>
+            </div>
+
+            <button
+              onClick={() => setShowReviewModal(true)}
+              className="bg-[#78C21E] hover:bg-[#5B9915] text-[#150B3F] px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-2 shadow-md cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Verified Review</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {reviews.map((rev) => (
+              <div key={rev.id} className="bg-stone-900 border border-stone-800 rounded-2xl p-5 space-y-3 relative group">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-1 text-amber-400">
+                    {[...Array(rev.rating || 5)].map((_, i) => (
+                      <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    ))}
+                  </div>
+                  <button
+                    onClick={async () => {
+                      if (!confirm('Are you sure you want to delete this review?')) return;
+                      try {
+                        const res = await fetch(`/api/reviews/${rev.id}`, { method: 'DELETE' });
+                        if (res.ok) {
+                          setReviews((prev) => prev.filter((r) => r.id !== rev.id));
+                        }
+                      } catch (err) {
+                        console.error('Delete review error:', err);
+                      }
+                    }}
+                    className="text-stone-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-stone-800 transition-colors cursor-pointer"
+                    title="Delete Review"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <p className="text-xs text-stone-300 italic font-display leading-relaxed">
+                  "{rev.comment}"
+                </p>
+
+                <div className="pt-3 border-t border-stone-800 flex items-center justify-between text-xs">
+                  <div>
+                    <span className="font-bold text-white block">{rev.customerName}</span>
+                    <span className="text-[10px] text-stone-400">{rev.location} • {rev.productTitle}</span>
+                  </div>
+                  <span className="text-[10px] font-bold text-[#78C21E] bg-[#78C21E]/10 px-2 py-0.5 rounded-full border border-[#78C21E]/20 flex items-center space-x-1">
+                    <CheckCircle className="w-3 h-3 text-[#78C21E]" />
+                    <span>Verified</span>
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ADD REVIEW MODAL FOR ADMIN */}
+      {showReviewModal && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="relative w-full max-w-md bg-stone-900 rounded-3xl shadow-2xl border border-stone-800 overflow-hidden text-stone-200">
+            <div className="bg-[#211261] text-white p-6 relative">
+              <button
+                onClick={() => setShowReviewModal(false)}
+                className="absolute top-5 right-5 text-stone-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <h3 className="font-display text-xl font-bold text-white flex items-center space-x-2">
+                <Quote className="w-5 h-5 text-[#78C21E]" />
+                <span>Add Verified Customer Review</span>
+              </h3>
+              <p className="text-xs text-stone-300 mt-1">
+                This review will automatically be displayed on the Home page storefront.
+              </p>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!revCustomerName || !revComment) return;
+                setSubmittingReview(true);
+                try {
+                  const res = await fetch('/api/reviews', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      customerName: revCustomerName,
+                      location: revLocation || 'Verified Buyer',
+                      rating: revRating,
+                      comment: revComment,
+                      productTitle: revProductTitle || 'Medzar Cosmeceutics',
+                      isVerified: true,
+                    }),
+                  });
+                  if (res.ok) {
+                    const added = await res.json();
+                    setReviews((prev) => [added, ...prev]);
+                    setShowReviewModal(false);
+                    setRevCustomerName('');
+                    setRevLocation('');
+                    setRevComment('');
+                    setRevProductTitle('');
+                  }
+                } catch (err) {
+                  console.error('Failed to add review:', err);
+                } finally {
+                  setSubmittingReview(false);
+                }
+              }}
+              className="p-6 space-y-4"
+            >
+              <div>
+                <label className="block text-xs font-bold text-stone-400 uppercase mb-1">Customer Name *</label>
+                <input
+                  type="text"
+                  value={revCustomerName}
+                  onChange={(e) => setRevCustomerName(e.target.value)}
+                  placeholder="e.g. Ayesha Khan"
+                  className="w-full bg-stone-950 border border-stone-800 rounded-xl py-2 px-3 text-xs text-stone-200 focus:outline-none focus:ring-1 focus:ring-[#78C21E]"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-stone-400 uppercase mb-1">Location</label>
+                  <input
+                    type="text"
+                    value={revLocation}
+                    onChange={(e) => setRevLocation(e.target.value)}
+                    placeholder="e.g. Islamabad"
+                    className="w-full bg-stone-950 border border-stone-800 rounded-xl py-2 px-3 text-xs text-stone-200 focus:outline-none focus:ring-1 focus:ring-[#78C21E]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-400 uppercase mb-1">Rating</label>
+                  <select
+                    value={revRating}
+                    onChange={(e) => setRevRating(Number(e.target.value))}
+                    className="w-full bg-stone-950 border border-stone-800 rounded-xl py-2 px-3 text-xs text-stone-200 focus:outline-none focus:ring-1 focus:ring-[#78C21E]"
+                  >
+                    <option value={5}>5 Stars ⭐⭐⭐⭐⭐</option>
+                    <option value={4}>4 Stars ⭐⭐⭐⭐</option>
+                    <option value={3}>3 Stars ⭐⭐⭐</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-400 uppercase mb-1">Product Title</label>
+                <input
+                  type="text"
+                  value={revProductTitle}
+                  onChange={(e) => setRevProductTitle(e.target.value)}
+                  placeholder="e.g. Velvet Rose Satin Lipstick"
+                  className="w-full bg-stone-950 border border-stone-800 rounded-xl py-2 px-3 text-xs text-stone-200 focus:outline-none focus:ring-1 focus:ring-[#78C21E]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-400 uppercase mb-1">Review Comment *</label>
+                <textarea
+                  value={revComment}
+                  onChange={(e) => setRevComment(e.target.value)}
+                  rows={3}
+                  placeholder="Customer feedback..."
+                  className="w-full bg-stone-950 border border-stone-800 rounded-xl p-3 text-xs text-stone-200 focus:outline-none focus:ring-1 focus:ring-[#78C21E]"
+                  required
+                />
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowReviewModal(false)}
+                  className="px-4 py-2.5 bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold rounded-xl text-xs"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingReview}
+                  className="bg-[#78C21E] hover:bg-[#5B9915] text-[#150B3F] px-5 py-2.5 rounded-xl text-xs font-bold uppercase transition-all"
+                >
+                  {submittingReview ? 'Saving...' : 'Publish Review'}
                 </button>
               </div>
             </form>

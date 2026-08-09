@@ -34,7 +34,7 @@ export default function AboutView({ onNavigateView }: AboutViewProps) {
             Formulated in Labs, Delivered with Precision
           </h2>
           <p className="text-stone-700 text-sm sm:text-base leading-relaxed">
-            Every product in our collection—from our Rosehip-infused Velvet Lipstick for women to our Charcoal &amp; Caffeine Facial Wash for men—undergoes 12 months of rigorous dermatologist testing.
+            Every product in our collection-from our Rosehip-infused Velvet Lipstick for women to our Charcoal &amp; Caffeine Facial Wash for men-undergoes 12 months of rigorous dermatologist testing.
           </p>
           <p className="text-stone-600 text-sm leading-relaxed">
             We believe that cosmetic products should be accessible, transparently tracked from warehouse shelves to your doorstep, and formulated without harsh sulfates, artificial fillers, or parabens.

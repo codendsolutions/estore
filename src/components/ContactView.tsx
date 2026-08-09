@@ -65,25 +65,25 @@ export default function ContactView() {
                 </div>
 
                 {/* Quick Response Badge & Icon-Only White Buttons */}
-                <div className="flex items-center space-x-2 shrink-0">
-                  <span className="px-3 py-1 bg-[#EAF6D8] text-[#5B9915] border border-[#78C21E]/30 rounded-full text-xs font-label font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="px-2.5 py-1 bg-[#EAF6D8] text-[#5B9915] border border-[#78C21E]/30 rounded-full text-[11px] font-label font-bold uppercase tracking-wider">
                     Quick Response
                   </span>
                   <a
                     href="tel:03160047363"
                     title="Call Us: 03160047363"
-                    className="w-9 h-9 bg-white border border-[#E8DFD8] rounded-full flex items-center justify-center shadow-xs transition-all hover:scale-110"
+                    className="w-8 h-8 bg-white border border-[#E8DFD8] rounded-full flex items-center justify-center shadow-xs transition-all hover:scale-105 shrink-0"
                   >
-                    <RedPhoneIcon className="w-5 h-5" />
+                    <RedPhoneIcon className="w-4 h-4" />
                   </a>
                   <a
                     href="https://wa.me/923160047363"
                     target="_blank"
                     rel="noopener noreferrer"
                     title="WhatsApp Us: 03160047363"
-                    className="w-9 h-9 bg-[#25D366] text-white hover:bg-[#20ba5a] rounded-full flex items-center justify-center shadow-xs transition-all hover:scale-110"
+                    className="w-8 h-8 bg-[#25D366] text-white hover:bg-[#20ba5a] rounded-full flex items-center justify-center shadow-xs transition-all hover:scale-105 shrink-0"
                   >
-                    <WhatsAppIcon className="w-5 h-5 text-white" />
+                    <WhatsAppIcon className="w-4 h-4 text-white" />
                   </a>
                 </div>
               </div>

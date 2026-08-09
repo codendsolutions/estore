@@ -45,7 +45,7 @@ interface UserAuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: CustomerUser | null;
-  onLoginSuccess: (user: CustomerUser) => void;
+  onLoginSuccess: (user: CustomerUser, source?: 'login' | 'register') => void;
   onLogout: () => void;
   onViewOrders: () => void;
   logoUrl?: string;
@@ -64,7 +64,7 @@ export default function UserAuthModal({
   const [viewMode, setViewMode] = useState<'auth' | 'forgot'>('auth');
 
   // Sidebar navigation for Large Page view
-  const [activeSidebarTab, setActiveSidebarTab] = useState<'dashboard' | 'orders' | 'tracking' | 'setting' | 'recycle'>('setting');
+  const [activeSidebarTab, setActiveSidebarTab] = useState<'dashboard' | 'orders' | 'tracking' | 'setting' | 'recycle'>('dashboard');
 
   // Login fields
   const [email, setEmail] = useState('store@codendsolutions.com');
@@ -127,6 +127,7 @@ export default function UserAuthModal({
   useEffect(() => {
     if (currentUser) {
       setIsEditing(true);
+      setActiveSidebarTab('dashboard');
       setFullName(currentUser.fullName || '');
       setEmail(currentUser.email || '');
       setPhone(currentUser.phone || '');
@@ -218,8 +219,9 @@ export default function UserAuthModal({
       });
       const data = await res.json();
       if (res.ok && data.user) {
-        onLoginSuccess(data.user);
-        onClose();
+        setIsEditing(true);
+        setActiveSidebarTab('dashboard');
+        onLoginSuccess(data.user, 'login');
       } else {
         setErrorMsg(data.error || 'Login failed. Please check your credentials.');
       }
@@ -253,7 +255,7 @@ export default function UserAuthModal({
       });
       const data = await res.json();
       if (res.ok && data.user) {
-        onLoginSuccess(data.user);
+        onLoginSuccess(data.user, 'register');
         onClose();
       } else {
         setErrorMsg(data.error || 'Registration failed.');
@@ -787,18 +789,18 @@ export default function UserAuthModal({
               </nav>
             </div>
 
-            {/* LAST ITEM: EXIT BUTTON */}
+            {/* LAST ITEM: LOGOUT BUTTON */}
             <div className="pt-3 border-t border-white/10 mt-auto">
               <button
                 type="button"
                 onClick={() => {
                   setIsEditing(false);
-                  onClose();
+                  onLogout();
                 }}
-                className="w-full flex items-center justify-center space-x-2 px-3.5 py-2.5 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+                className="w-full flex items-center justify-center space-x-2 px-3.5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-sm"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Exit</span>
+                <span>Sign Out</span>
               </button>
             </div>
           </div>

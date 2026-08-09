@@ -9,6 +9,10 @@ import {
   Plus,
   Award,
   ChevronRight,
+  CheckCircle2,
+  Mail,
+  Gift,
+  ShoppingBag,
 } from 'lucide-react';
 import ProductCard from './ProductCard';
 import Hero from './Hero';
@@ -21,6 +25,7 @@ interface HomeViewProps {
   onSelectProduct: (product: Product) => void;
   addedProductId: string | null;
   onNavigateView: (view: AppView) => void;
+  onApplyCouponAndOpenCart?: (code: string) => void;
 }
 
 export default function HomeView({
@@ -31,10 +36,26 @@ export default function HomeView({
   onSelectProduct,
   addedProductId,
   onNavigateView,
+  onApplyCouponAndOpenCart,
 }: HomeViewProps) {
   // Verified Customer Reviews state
   const [reviews, setReviews] = useState<CustomerReview[]>([]);
   const [showAddReviewModal, setShowAddReviewModal] = useState(false);
+
+  // Club Newsletter State
+  const [clubEmail, setClubEmail] = useState('');
+  const [sentClubEmail, setSentClubEmail] = useState('');
+  const [showClubEmailModal, setShowClubEmailModal] = useState(false);
+
+  // Auto-dismiss club join popup after 4 seconds
+  useEffect(() => {
+    if (showClubEmailModal) {
+      const timer = setTimeout(() => {
+        setShowClubEmailModal(false);
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [showClubEmailModal]);
 
   // New review form fields
   const [newCustomerName, setNewCustomerName] = useState('');
@@ -117,83 +138,6 @@ export default function HomeView({
         onOpenTracker={() => onNavigateView('tracker')}
         onOpenInventoryPortal={() => onNavigateView('inventory')}
       />
-
-      {/* Brand Palette & Typography System Card */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-3xl p-8 lg:p-12 border border-[#E8DFD8] swatch-shadow space-y-8">
-          <div className="text-center max-w-lg mx-auto">
-            <span className="font-label tracked uppercase text-[11px] text-[#5B9915] font-bold">
-              Brand System
-            </span>
-            <h2 className="font-display text-[#211261] text-3xl sm:text-4xl mt-1 font-semibold">
-              Palette &amp; Typography
-            </h2>
-            <p className="text-stone-600 text-xs sm:text-sm mt-2">
-              Inspired by the Medzar mark — indigo, leaf-green, and warm quiet neutrals.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
-            <div className="rounded-2xl overflow-hidden border border-stone-200 shadow-xs">
-              <div className="h-20 bg-[#211261]"></div>
-              <div className="p-3 bg-stone-50">
-                <div className="text-xs font-bold text-[#211261]">Indigo</div>
-                <div className="text-[10px] text-stone-500 font-mono">#211261</div>
-              </div>
-            </div>
-            <div className="rounded-2xl overflow-hidden border border-stone-200 shadow-xs">
-              <div className="h-20 bg-[#150B3F]"></div>
-              <div className="p-3 bg-stone-50">
-                <div className="text-xs font-bold text-[#150B3F]">Indigo Dark</div>
-                <div className="text-[10px] text-stone-500 font-mono">#150B3F</div>
-              </div>
-            </div>
-            <div className="rounded-2xl overflow-hidden border border-stone-200 shadow-xs">
-              <div className="h-20 bg-[#78C21E]"></div>
-              <div className="p-3 bg-stone-50">
-                <div className="text-xs font-bold text-[#5B9915]">Leaf Green</div>
-                <div className="text-[10px] text-stone-500 font-mono">#78C21E</div>
-              </div>
-            </div>
-            <div className="rounded-2xl overflow-hidden border border-stone-200 shadow-xs">
-              <div className="h-20 bg-[#B8923F]"></div>
-              <div className="p-3 bg-stone-50">
-                <div className="text-xs font-bold text-[#B8923F]">Muted Gold</div>
-                <div className="text-[10px] text-stone-500 font-mono">#B8923F</div>
-              </div>
-            </div>
-            <div className="rounded-2xl overflow-hidden border border-stone-200 shadow-xs">
-              <div className="h-20 bg-[#F8F6F2]"></div>
-              <div className="p-3 bg-stone-50">
-                <div className="text-xs font-bold text-stone-800">Cream Neutral</div>
-                <div className="text-[10px] text-stone-500 font-mono">#F8F6F2</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-8 items-center bg-[#FAF8F5] rounded-2xl p-6 sm:p-8 border border-[#E8DFD8]">
-            <div>
-              <div className="font-label tracked uppercase text-[11px] text-[#5B9915] font-bold mb-1">
-                Display Font — Fraunces
-              </div>
-              <div className="font-display text-4xl sm:text-5xl text-[#211261] leading-tight">
-                Aa Bb Cc
-              </div>
-              <p className="font-display italic text-xl text-[#211261]/70 mt-1">
-                Crafted for Women &amp; Men
-              </p>
-            </div>
-            <div>
-              <div className="font-label tracked uppercase text-[11px] text-[#5B9915] font-bold mb-1">
-                Body &amp; UI — Inter + Jost
-              </div>
-              <p className="text-stone-700 text-xs sm:text-sm leading-relaxed">
-                Pure botanical formulations, velvet cosmetics, and high-performance grooming — set in Inter for readability and Jost for uppercase section labels.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* SECTION 1: TOP RATED PRODUCTS (Top 4 Spotlight Products) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -336,27 +280,14 @@ export default function HomeView({
       {/* SECTION 3: VERIFIED CUSTOMER WORDS */}
       <section className="bg-white py-16 border-y border-[#E8DFD8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center space-x-2 font-label tracked uppercase text-[11px] font-bold text-[#5B9915] mb-1">
-                <Quote className="w-4 h-4 text-[#78C21E]" />
-                <span>VERIFIED CUSTOMER WORDS</span>
-              </div>
-              <h2 className="font-display text-3xl sm:text-4xl text-[#211261] font-semibold">
-                Real Feedback from Verified Buyers
-              </h2>
-              <p className="text-xs text-stone-500 mt-1">
-                Only admin-verified &amp; confirmed purchaser feedback is displayed below.
-              </p>
+          <div>
+            <div className="inline-flex items-center space-x-2 font-label tracked uppercase text-[11px] font-bold text-[#5B9915] mb-1">
+              <Quote className="w-4 h-4 text-[#78C21E]" />
+              <span>VERIFIED CUSTOMER WORDS</span>
             </div>
-
-            <button
-              onClick={() => setShowAddReviewModal(true)}
-              className="bg-[#211261] hover:bg-[#150B3F] text-white font-label tracked uppercase text-[11px] font-semibold px-5 py-3 rounded-full shadow-md flex items-center space-x-2 transition-all cursor-pointer"
-            >
-              <Plus className="w-4 h-4 text-[#78C21E]" />
-              <span>Add Verified Review</span>
-            </button>
+            <h2 className="font-display text-3xl sm:text-4xl text-[#211261] font-semibold">
+              Real Feedback from Verified Buyers
+            </h2>
           </div>
         </div>
 
@@ -370,14 +301,15 @@ export default function HomeView({
                   className="w-[320px] sm:w-[380px] shrink-0 bg-[#F8F6F2] p-6 rounded-2xl border border-[#E8DFD8] swatch-shadow space-y-4 hover:border-[#78C21E] transition-colors"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-1 text-[#78C21E]">
+                    <div className="flex items-center space-x-1 text-amber-400">
                       {[...Array(rev.rating || 5)].map((_, idx) => (
-                        <Star key={idx} className="w-4 h-4 fill-[#78C21E] text-[#78C21E]" />
+                        <Star key={idx} className="w-4 h-4 fill-amber-400 text-amber-400" />
                       ))}
                     </div>
                     {rev.isVerified && (
-                      <span className="text-[10px] font-bold uppercase text-[#5B9915] bg-[#EAF6D8] px-2 py-0.5 rounded-full border border-[#78C21E]/30">
-                        ✓ Verified Purchase
+                      <span className="text-[10px] font-bold uppercase text-[#5B9915] bg-[#EAF6D8] px-2.5 py-0.5 rounded-full border border-[#78C21E]/30 flex items-center space-x-1 shrink-0">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#5B9915] shrink-0" />
+                        <span>Verified</span>
                       </span>
                     )}
                   </div>
@@ -404,10 +336,18 @@ export default function HomeView({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {reviews.map((rev) => (
               <div key={rev.id} className="bg-[#F8F6F2] p-6 rounded-2xl border border-[#E8DFD8] swatch-shadow space-y-4">
-                <div className="flex items-center space-x-1 text-[#78C21E]">
-                  {[...Array(rev.rating || 5)].map((_, idx) => (
-                    <Star key={idx} className="w-4 h-4 fill-[#78C21E] text-[#78C21E]" />
-                  ))}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-1 text-amber-400">
+                    {[...Array(rev.rating || 5)].map((_, idx) => (
+                      <Star key={idx} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    ))}
+                  </div>
+                  {rev.isVerified && (
+                    <span className="text-[10px] font-bold uppercase text-[#5B9915] bg-[#EAF6D8] px-2.5 py-0.5 rounded-full border border-[#78C21E]/30 flex items-center space-x-1 shrink-0">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#5B9915] shrink-0" />
+                      <span>Verified</span>
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs sm:text-sm text-stone-800 leading-relaxed italic font-display">"{rev.comment}"</p>
                 <div className="flex items-center space-x-3 pt-3 border-t border-stone-200">
@@ -517,37 +457,78 @@ export default function HomeView({
         </div>
       )}
 
-      {/* SECTION 4: NEWSLETTER - JOIN THE VELVET CLUB */}
+      {/* SECTION 4: NEWSLETTER - JOIN THE MEDZAR CLUB */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-[#211261] interlock-bg text-white rounded-3xl p-8 sm:p-14 text-center space-y-6 relative overflow-hidden swatch-shadow">
           <div className="max-w-2xl mx-auto space-y-3 relative z-10">
             <span className="font-label tracked uppercase text-[11px] text-[#78C21E] font-bold">
-              Join The Velvet Club
+              Join The Medzar Club
             </span>
             <h2 className="font-display text-3xl sm:text-4xl font-normal text-[#F8F6F2]">
-              Enjoy 10% Off Your First Order
+              Enjoy Special Discount on Your First Order
             </h2>
             <p className="text-xs sm:text-sm text-[#F8F6F2]/70 leading-relaxed">
               Subscribe to receive private sales alerts, new product launches for men &amp; women, and dermatologist skincare tips.
             </p>
 
-            <form onSubmit={(e) => e.preventDefault()} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto pt-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!clubEmail.trim()) return;
+                setSentClubEmail(clubEmail);
+                setShowClubEmailModal(true);
+                setClubEmail('');
+              }}
+              className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto pt-4"
+            >
               <input
                 type="email"
+                value={clubEmail}
+                onChange={(e) => setClubEmail(e.target.value)}
                 placeholder="Enter your email address..."
                 className="flex-1 bg-white/10 border border-[#F8F6F2]/20 rounded-full px-5 py-3 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-[#78C21E]"
                 required
               />
               <button
                 type="submit"
-                className="bg-[#78C21E] hover:bg-[#5B9915] text-[#150B3F] font-label tracked uppercase text-[12px] font-bold px-7 py-3.5 rounded-full transition-all cursor-pointer shrink-0"
+                className="bg-white hover:bg-stone-100 text-black font-label tracked uppercase text-[12px] font-extrabold px-7 py-3.5 rounded-full transition-all cursor-pointer shrink-0 shadow-md flex items-center justify-center space-x-2"
               >
-                Claim Discount
+                <Sparkles className="w-4 h-4 text-[#78C21E]" />
+                <span>Get</span>
               </button>
             </form>
           </div>
         </div>
       </section>
+
+      {/* CLUB JOINED - AUTO-DISMISSING POPUP TOAST */}
+      {showClubEmailModal && (
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-full max-w-md px-4 transition-all">
+          <div className="bg-[#150B3F] text-white p-5 rounded-2xl shadow-2xl border-2 border-[#78C21E] space-y-2 relative">
+            <button
+              onClick={() => setShowClubEmailModal(false)}
+              className="absolute top-3 right-3 p-1.5 text-stone-400 hover:text-white rounded-lg transition-colors cursor-pointer shrink-0"
+              title="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-start space-x-3.5">
+              <div className="p-3 bg-[#78C21E]/20 text-[#78C21E] rounded-2xl border border-[#78C21E]/40 shrink-0 mt-0.5">
+                <CheckCircle2 className="w-6 h-6 text-[#78C21E]" />
+              </div>
+              <div className="text-left space-y-1 pr-6">
+                <h4 className="font-display text-base sm:text-lg font-bold text-white">
+                  Thank You for Joining Medzar Club! 🎉
+                </h4>
+                <p className="text-xs text-stone-200 leading-relaxed">
+                  Welcome to the VIP family! Your membership is active. Enjoy exclusive perks, private sale alerts, and special discounts on your purchases.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

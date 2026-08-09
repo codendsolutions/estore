@@ -111,9 +111,9 @@ export default function OrderTracker({ initialOrderNumber, onBackToStore }: Orde
             <button
               type="submit"
               disabled={loading}
-              className="bg-[#211261] hover:bg-[#150B3F] text-[#78C21E] px-8 py-3 rounded-2xl text-xs font-label font-bold tracking-wider uppercase transition-all shadow-md shrink-0 flex items-center justify-center space-x-2 cursor-pointer"
+              className="bg-[#78C21E] hover:bg-[#5B9915] text-[#150B3F] px-8 py-3 rounded-2xl text-xs font-label font-bold tracking-wider uppercase transition-all shadow-md shrink-0 flex items-center justify-center space-x-2 cursor-pointer"
             >
-              {loading ? <span>Searching...</span> : <span>Find Order</span>}
+              {loading ? <span>Searching...</span> : <span>Find</span>}
             </button>
           </form>
         </div>
