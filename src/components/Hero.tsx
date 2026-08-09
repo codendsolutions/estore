@@ -86,7 +86,7 @@ export default function Hero({ onScrollToProducts, onOpenTracker, onOpenInventor
               </span>
               <span className="flex items-center space-x-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#78C21E]" />
-                <span>Express Courier COD</span>
+                <span>Cash on Delivery</span>
               </span>
             </div>
           </div>

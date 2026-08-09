@@ -182,7 +182,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 }
 
 .animate-float {
-  animation: floatUpDown 2.2s ease-in-out infinite;
+  animation: floatUpDown 1.8s ease-in-out infinite;
 }
 
 

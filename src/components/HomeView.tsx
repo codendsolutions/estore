@@ -166,7 +166,7 @@ export default function HomeView({
           </div>
 
           {/* Top Rated 4 Products Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
             {topRatedProducts.map((prod, idx) => (
               <div key={prod.id} className="relative group">
                 <div className="absolute -top-3 left-4 z-20 bg-[#78C21E] text-[#150B3F] font-label font-extrabold text-[10px] uppercase px-3 py-1 rounded-full shadow-lg flex items-center space-x-1 border border-white">
@@ -194,7 +194,7 @@ export default function HomeView({
                 <span className="text-xs text-[#F8F6F2]/60 font-medium">Verified Inventory Live</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
                 {topSellingProducts.map((prod) => (
                   <ProductCard
                     key={prod.id}
