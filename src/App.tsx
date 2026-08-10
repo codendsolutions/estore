@@ -17,10 +17,13 @@ import InventoryPortal from './components/InventoryPortal';
 import UserAuthModal from './components/UserAuthModal';
 import WhatsAppIcon from './components/WhatsAppIcon';
 import RedPhoneIcon from './components/RedPhoneIcon';
+import { useToast } from './context/ToastContext';
 import { ShieldCheck, PackageCheck, Mail, Phone, MapPin, Sparkles, Truck } from 'lucide-react';
 
 export default function App() {
+  const { showToast } = useToast();
   const [activeView, setActiveView] = useState<AppView>('home');
+
   const [selectedGender, setSelectedGender] = useState<GenderTarget>('all');
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -142,6 +145,13 @@ export default function App() {
 
     setAddedProductId(product.id);
     setTimeout(() => setAddedProductId(null), 1800);
+
+    const variantText = variant ? ` (${variant.name})` : '';
+    showToast({
+      type: 'cart',
+      title: 'Added to Bag',
+      message: `${product.title}${variantText} has been added to your shopping bag.`,
+    });
   };
 
   // Cart Quantity Controls
@@ -156,7 +166,15 @@ export default function App() {
   };
 
   const handleRemoveItem = (cartItemId: string) => {
+    const removedItem = cartItems.find((i) => i.id === cartItemId);
     setCartItems((prev) => prev.filter((item) => item.id !== cartItemId));
+    if (removedItem) {
+      showToast({
+        type: 'warning',
+        title: 'Item Removed',
+        message: `${removedItem.product.title} removed from bag.`,
+      });
+    }
   };
 
   // Add Dynamic Category
@@ -172,9 +190,19 @@ export default function App() {
         const createdCat: Category = await res.json();
         setCategories((prev) => [...prev, createdCat]);
         setSelectedCategory(createdCat.id);
+        showToast({
+          type: 'success',
+          title: 'Category Created',
+          message: `Category "${newCatData.name}" has been added.`,
+        });
       }
     } catch (err) {
       console.error('Failed to create category:', err);
+      showToast({
+        type: 'error',
+        title: 'Error',
+        message: 'Failed to create category.',
+      });
     }
   };
 
@@ -183,6 +211,12 @@ export default function App() {
     setCartItems([]);
     setConfirmedOrder(order);
     fetchProductsAndCategories(); // refresh catalog stock counts
+    showToast({
+      type: 'success',
+      title: 'Order Confirmed! 🎉',
+      message: `Your order #${order.orderNumber} has been placed successfully.`,
+      duration: 4000,
+    });
   };
 
   // Save currentUser to localStorage
@@ -204,15 +238,31 @@ export default function App() {
       setUserAuthOpen(false);
       setActiveView('products');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast({
+        type: 'success',
+        title: 'Account Created',
+        message: `Welcome to Medzar, ${user.fullName}!`,
+      });
     } else {
       setUserAuthOpen(true);
+      showToast({
+        type: 'success',
+        title: 'Welcome Back',
+        message: `Signed in as ${user.fullName}`,
+      });
     }
   };
 
   const handleLogout = () => {
     setCurrentUser(null);
     setUserAuthOpen(false);
+    showToast({
+      type: 'info',
+      title: 'Signed Out',
+      message: 'You have been logged out successfully.',
+    });
   };
+
 
   const cartTotalCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 

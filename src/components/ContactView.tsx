@@ -2,8 +2,10 @@ import { useState, FormEvent } from 'react';
 import { Send, CheckCircle } from 'lucide-react';
 import WhatsAppIcon from './WhatsAppIcon';
 import RedPhoneIcon from './RedPhoneIcon';
+import { useToast } from '../context/ToastContext';
 
 export default function ContactView() {
+  const { showToast } = useToast();
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -17,7 +19,13 @@ export default function ContactView() {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
+    showToast({
+      type: 'success',
+      title: 'Message Sent! ✉️',
+      message: `Thank you ${formData.name || 'customer'}, your message has been sent successfully.`,
+    });
   };
+
 
   return (
     <div className="space-y-12 pb-16">

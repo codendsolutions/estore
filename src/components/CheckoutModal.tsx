@@ -1,5 +1,6 @@
 import { useState, FormEvent, useEffect } from 'react';
 import { CartItem, Order, CustomerUser } from '../types';
+import { useToast } from '../context/ToastContext';
 import {
   X,
   ShieldCheck,
@@ -30,8 +31,10 @@ export default function CheckoutModal({
   onOrderSuccess,
   currentUser,
 }: CheckoutModalProps) {
+  const { showToast } = useToast();
   // Step state: 1 = Shipping Address, 2 = Payment Page
   const [step, setStep] = useState<1 | 2>(1);
+
 
   // Step 1: Shipping Address Fields
   const [fullName, setFullName] = useState(currentUser?.fullName || '');
@@ -79,7 +82,13 @@ export default function CheckoutModal({
   const handleProceedToPayment = (e: FormEvent) => {
     e.preventDefault();
     if (!fullName.trim() || !contactNumber.trim() || !email.trim() || !deliveryAddress.trim()) {
-      setError('Please fill in all required shipping address fields.');
+      const errMsg = 'Please fill in all required shipping address fields.';
+      setError(errMsg);
+      showToast({
+        type: 'error',
+        title: 'Missing Information',
+        message: errMsg,
+      });
       return;
     }
     setError(null);
@@ -89,7 +98,13 @@ export default function CheckoutModal({
   // Request OTP for Mobile Wallet
   const handleRequestOtp = () => {
     if (!mobileWalletNumber.trim() || mobileWalletNumber.length < 10) {
-      setError('Please enter a valid mobile number (e.g. 03001234567)');
+      const errMsg = 'Please enter a valid mobile number (e.g. 03001234567)';
+      setError(errMsg);
+      showToast({
+        type: 'error',
+        title: 'Invalid Mobile Number',
+        message: errMsg,
+      });
       return;
     }
     setError(null);
@@ -99,6 +114,11 @@ export default function CheckoutModal({
       setSendingOtp(false);
       setOtpSent(true);
       setOtpCode('8842'); // Simulated OTP auto-generated
+      showToast({
+        type: 'info',
+        title: 'OTP Sent',
+        message: `OTP Code sent to ${mobileWalletNumber}. (Auto-filled: 8842)`,
+      });
     }, 800);
   };
 
@@ -109,11 +129,23 @@ export default function CheckoutModal({
     // Validation per payment method
     if (paymentMethod === 'jazzcash' || paymentMethod === 'easypaisa') {
       if (!otpSent) {
-        setError(`Please request and verify the OTP for ${paymentMethod === 'jazzcash' ? 'JazzCash' : 'EasyPaisa'}.`);
+        const errMsg = `Please request and verify the OTP for ${paymentMethod === 'jazzcash' ? 'JazzCash' : 'EasyPaisa'}.`;
+        setError(errMsg);
+        showToast({
+          type: 'error',
+          title: 'OTP Required',
+          message: errMsg,
+        });
         return;
       }
       if (!otpCode.trim()) {
-        setError('Please enter the OTP sent to your mobile number.');
+        const errMsg = 'Please enter the OTP sent to your mobile number.';
+        setError(errMsg);
+        showToast({
+          type: 'error',
+          title: 'Missing OTP',
+          message: errMsg,
+        });
         return;
       }
       setOtpVerified(true);
@@ -121,7 +153,13 @@ export default function CheckoutModal({
 
     if (paymentMethod === 'online') {
       if (!cardHolder.trim() || !cardNumber.trim() || !cardExpiry.trim() || !cardCvv.trim()) {
-        setError('Please enter complete Credit / Debit Card details.');
+        const errMsg = 'Please enter complete Credit / Debit Card details.';
+        setError(errMsg);
+        showToast({
+          type: 'error',
+          title: 'Incomplete Payment Details',
+          message: errMsg,
+        });
         return;
       }
     }
@@ -163,9 +201,16 @@ export default function CheckoutModal({
       onOrderSuccess(placedOrder);
     } catch (err: any) {
       setLoading(false);
-      setError(err.message || 'An error occurred while placing your order.');
+      const errMsg = err.message || 'An error occurred while placing your order.';
+      setError(errMsg);
+      showToast({
+        type: 'error',
+        title: 'Order Failed',
+        message: errMsg,
+      });
     }
   };
+
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">

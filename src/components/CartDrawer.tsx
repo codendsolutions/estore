@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { CartItem } from '../types';
 import { X, ShoppingBag, Trash2, ArrowRight, Truck, Plus, Minus, Tag, Ticket } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ export default function CartDrawer({
   onProceedToCheckout,
   autoCouponCode,
 }: CartDrawerProps) {
+  const { showToast } = useToast();
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; label: string } | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
@@ -49,27 +51,61 @@ export default function CartDrawer({
     const cleanCode = couponCode.trim().toUpperCase();
     if (!cleanCode) {
       setCouponError('Please enter a coupon code.');
+      showToast({
+        type: 'error',
+        title: 'Coupon Error',
+        message: 'Please enter a coupon code first.',
+      });
       return;
     }
 
     if (['WELCOME10', 'VELVET10', 'MEDZAR10', 'CLUB10', 'DISCOUNT10'].includes(cleanCode)) {
       setAppliedCoupon({ code: cleanCode, label: '10% Off' });
       setCouponCode('');
+      showToast({
+        type: 'success',
+        title: 'Coupon Applied!',
+        message: `Code ${cleanCode} applied successfully for 10% discount.`,
+      });
     } else if (cleanCode === 'SAVE500' || cleanCode === 'DISCOUNT500') {
       setAppliedCoupon({ code: cleanCode, label: 'Rs. 500 Off' });
       setCouponCode('');
+      showToast({
+        type: 'success',
+        title: 'Coupon Applied!',
+        message: `Code ${cleanCode} applied for Rs. 500 off.`,
+      });
     } else if (cleanCode === 'SALE20' || cleanCode === 'FLAT20') {
       setAppliedCoupon({ code: cleanCode, label: '20% Off' });
       setCouponCode('');
+      showToast({
+        type: 'success',
+        title: 'Coupon Applied!',
+        message: `Code ${cleanCode} applied for 20% discount.`,
+      });
     } else {
-      setCouponError('Invalid coupon code. Try WELCOME10 or SAVE500.');
+      const errMsg = 'Invalid coupon code. Try WELCOME10 or SAVE500.';
+      setCouponError(errMsg);
+      showToast({
+        type: 'error',
+        title: 'Invalid Coupon',
+        message: errMsg,
+      });
     }
   };
 
   const handleRemoveCoupon = () => {
+    if (appliedCoupon) {
+      showToast({
+        type: 'info',
+        title: 'Coupon Removed',
+        message: `Coupon ${appliedCoupon.code} has been removed.`,
+      });
+    }
     setAppliedCoupon(null);
     setCouponError(null);
   };
+
 
   // Calculate discount based on applied coupon & total amount
   let discountValue = 0;

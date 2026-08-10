@@ -295,7 +295,7 @@ export default function Header({
           {/* Trace Order Button */}
           <button
             onClick={onOpenTracker}
-            className={`hidden sm:flex items-center justify-center space-x-1.5 px-3.5 py-1.5 rounded-full text-xs font-normal transition-all border shadow-xs min-w-[110px] cursor-pointer ${
+            className={`hidden sm:flex items-center justify-center space-x-1.5 px-3.5 py-1.5 rounded-full text-xs font-normal transition-all border shadow-xs cursor-pointer ${
               activeView === 'tracker'
                 ? 'bg-white border-[#211261] text-[#211261] ring-1 ring-[#211261]/20'
                 : 'bg-white border-[#DCD3CB] text-stone-700 hover:bg-white hover:border-[#211261] hover:text-[#211261]'

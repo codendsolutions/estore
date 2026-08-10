@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Order, OrderStatus } from '../types';
 import { Search, PackageCheck, Truck, CheckCircle2, Clock, AlertCircle, Copy, Check, ArrowLeft, Mail, MapPin } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 interface OrderTrackerProps {
   initialOrderNumber?: string;
@@ -8,6 +9,7 @@ interface OrderTrackerProps {
 }
 
 export default function OrderTracker({ initialOrderNumber, onBackToStore }: OrderTrackerProps) {
+  const { showToast } = useToast();
   const [searchQuery, setSearchQuery] = useState(initialOrderNumber || '');
   const [loading, setLoading] = useState(false);
   const [orders, setOrders] = useState<Order[] | null>(null);
@@ -24,7 +26,13 @@ export default function OrderTracker({ initialOrderNumber, onBackToStore }: Orde
   const handleSearch = async (queryToUse?: string) => {
     const query = (queryToUse || searchQuery).trim();
     if (!query) {
-      setError('Please enter your Order # (e.g. INV-2026-8942).');
+      const errMsg = 'Please enter your Order # (e.g. INV-2026-8942).';
+      setError(errMsg);
+      showToast({
+        type: 'error',
+        title: 'Missing Order Number',
+        message: errMsg,
+      });
       return;
     }
 
@@ -41,12 +49,24 @@ export default function OrderTracker({ initialOrderNumber, onBackToStore }: Orde
       const data: Order[] = await res.json();
       setOrders(data);
       setLoading(false);
+      showToast({
+        type: 'success',
+        title: 'Order Found 📦',
+        message: `Found ${data.length} order(s) matching "${query}".`,
+      });
     } catch (err: any) {
       setOrders(null);
       setLoading(false);
-      setError(err.message || 'Order not found. Please enter your Order # (e.g. INV-2026-8942).');
+      const errMsg = err.message || 'Order not found. Please enter your Order # (e.g. INV-2026-8942).';
+      setError(errMsg);
+      showToast({
+        type: 'error',
+        title: 'Order Not Found',
+        message: errMsg,
+      });
     }
   };
+
 
   const statusSteps: OrderStatus[] = [
     'Order Received',

@@ -1,5 +1,6 @@
 import { useState, FormEvent, ChangeEvent, useEffect, useRef } from 'react';
 import { CustomerUser, Order, OrderStatus } from '../types';
+import { useToast } from '../context/ToastContext';
 import {
   X,
   CheckCircle,
@@ -60,7 +61,9 @@ export default function UserAuthModal({
   onViewOrders,
   logoUrl,
 }: UserAuthModalProps) {
+  const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
+
   const [viewMode, setViewMode] = useState<'auth' | 'forgot'>('auth');
 
   // Sidebar navigation for Large Page view
@@ -223,10 +226,22 @@ export default function UserAuthModal({
         setActiveSidebarTab('dashboard');
         onLoginSuccess(data.user, 'login');
       } else {
-        setErrorMsg(data.error || 'Login failed. Please check your credentials.');
+        const err = data.error || 'Login failed. Please check your credentials.';
+        setErrorMsg(err);
+        showToast({
+          type: 'error',
+          title: 'Login Error',
+          message: err,
+        });
       }
     } catch (err) {
-      setErrorMsg('Server connection error. Please try again.');
+      const msg = 'Server connection error. Please try again.';
+      setErrorMsg(msg);
+      showToast({
+        type: 'error',
+        title: 'Network Error',
+        message: msg,
+      });
     } finally {
       setLoading(false);
     }
@@ -258,10 +273,22 @@ export default function UserAuthModal({
         onLoginSuccess(data.user, 'register');
         onClose();
       } else {
-        setErrorMsg(data.error || 'Registration failed.');
+        const err = data.error || 'Registration failed.';
+        setErrorMsg(err);
+        showToast({
+          type: 'error',
+          title: 'Registration Error',
+          message: err,
+        });
       }
     } catch (err) {
-      setErrorMsg('Server connection error. Please try again.');
+      const msg = 'Server connection error. Please try again.';
+      setErrorMsg(msg);
+      showToast({
+        type: 'error',
+        title: 'Network Error',
+        message: msg,
+      });
     } finally {
       setLoading(false);
     }
@@ -283,12 +310,30 @@ export default function UserAuthModal({
       const data = await res.json();
       if (res.ok) {
         setForgotStep(2);
-        setSuccessMsg(data.message || 'OTP code sent!');
+        const msg = data.message || 'OTP code sent to your email!';
+        setSuccessMsg(msg);
+        showToast({
+          type: 'info',
+          title: 'OTP Sent 🔑',
+          message: msg,
+        });
       } else {
-        setErrorMsg(data.error || 'Failed to send OTP. Please check email address.');
+        const err = data.error || 'Failed to send OTP. Please check email address.';
+        setErrorMsg(err);
+        showToast({
+          type: 'error',
+          title: 'Error',
+          message: err,
+        });
       }
     } catch (err) {
-      setErrorMsg('Server connection error. Please try again.');
+      const msg = 'Server connection error. Please try again.';
+      setErrorMsg(msg);
+      showToast({
+        type: 'error',
+        title: 'Network Error',
+        message: msg,
+      });
     } finally {
       setLoading(false);
     }
@@ -320,18 +365,35 @@ export default function UserAuthModal({
         setForgotStep(1);
         setOtpCode('');
         setNewPassword('');
-        setSuccessMsg('Password updated successfully! Please log in with your new password.');
+        showToast({
+          type: 'success',
+          title: 'Password Reset Successful',
+          message: 'Your password has been reset. Please sign in with your new password.',
+        });
       } else {
-        setErrorMsg(data.error || 'Password reset failed. Please check your OTP.');
+        const err = data.error || 'Invalid OTP code or reset failed.';
+        setErrorMsg(err);
+        showToast({
+          type: 'error',
+          title: 'Reset Failed',
+          message: err,
+        });
       }
     } catch (err) {
-      setErrorMsg('Server connection error. Please try again.');
+      const msg = 'Server connection error. Please try again.';
+      setErrorMsg(msg);
+      showToast({
+        type: 'error',
+        title: 'Network Error',
+        message: msg,
+      });
     } finally {
       setLoading(false);
     }
   };
 
   const handleUpdateProfileSubmit = async (e: FormEvent) => {
+
     e.preventDefault();
     if (!currentUser) return;
     setLoading(true);
@@ -359,9 +421,21 @@ export default function UserAuthModal({
         onLoginSuccess(data.user);
         setSuccessMsg('Profile updated successfully!');
         setIsProfileEditing(false);
+        showToast({
+          type: 'success',
+          title: 'Profile Updated',
+          message: 'Your profile details have been saved.',
+        });
       } else {
-        setErrorMsg(data.error || 'Failed to update profile.');
+        const err = data.error || 'Failed to update profile.';
+        setErrorMsg(err);
+        showToast({
+          type: 'error',
+          title: 'Update Error',
+          message: err,
+        });
       }
+
     } catch (err) {
       setErrorMsg('Server connection error. Please try again.');
     } finally {

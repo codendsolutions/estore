@@ -326,6 +326,30 @@ app.post('/api/categories', (req, res) => {
   res.status(201).json(newCat);
 });
 
+app.put('/api/categories/:id', (req, res) => {
+  const cat = db.categories.find((c) => c.id === req.params.id);
+  if (!cat) {
+    return res.status(404).json({ error: 'Category not found' });
+  }
+  const { name, description, iconName } = req.body;
+  if (name) cat.name = name;
+  if (description !== undefined) cat.description = description;
+  if (iconName !== undefined) cat.iconName = iconName;
+
+  saveDb();
+  res.json(cat);
+});
+
+app.delete('/api/categories/:id', (req, res) => {
+  const index = db.categories.findIndex((c) => c.id === req.params.id);
+  if (index === -1) {
+    return res.status(404).json({ error: 'Category not found' });
+  }
+  const removed = db.categories.splice(index, 1)[0];
+  saveDb();
+  res.json({ message: 'Category deleted', category: removed });
+});
+
 // Products API
 app.get('/api/products', (req, res) => {
   const { category, search, status, inStock } = req.query;
