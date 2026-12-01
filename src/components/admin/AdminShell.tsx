@@ -32,9 +32,11 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
 
+  const storeHref = isCustomDomain ? "/" : `/store/${tenant.slug}`;
+
   async function handleLogout() {
     await fetch("/api/admin/auth", { method: "DELETE" });
-    router.push("/admin/login");
+    router.push(storeHref);
     router.refresh();
   }
 
@@ -46,8 +48,6 @@ export function AdminShell({
     { href: "/admin/analytics", label: "ROI & Ads", icon: BarChart3 },
     { href: "/admin/settings", label: "Settings", icon: Settings },
   ];
-
-  const storeHref = isCustomDomain ? "/" : `/store/${tenant.slug}`;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">

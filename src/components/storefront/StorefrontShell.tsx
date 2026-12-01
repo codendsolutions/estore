@@ -262,7 +262,7 @@ export function StorefrontShell({
               }}
               className="transition hover:opacity-70"
             >
-              Login
+              LOGIN
             </button>
             <button
               type="button"
