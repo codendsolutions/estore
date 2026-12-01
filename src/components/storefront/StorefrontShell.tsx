@@ -21,7 +21,6 @@ export function StorefrontShell({
   tenant,
   theme,
   basePath,
-  categories,
   lockedMessage,
   children,
 }: StorefrontShellProps) {
@@ -80,20 +79,15 @@ export function StorefrontShell({
               headerStyle === "centered" ? "hidden md:flex md:flex-1" : "hidden md:flex"
             }`}
           >
-            <Link href={shopHref} className="transition hover:opacity-70">
-              Shop
+            <Link href={homeHref} className="transition hover:opacity-70">
+              Home
             </Link>
             <Link href={`${basePath}/pages/about`} className="transition hover:opacity-70">
-              Our Story
+              About
             </Link>
-            {categories[0] && (
-              <Link
-                href={`${basePath}/collections/${encodeURIComponent(categories[0].toLowerCase())}`}
-                className="transition hover:opacity-70"
-              >
-                {categories[0]}
-              </Link>
-            )}
+            <Link href={shopHref} className="transition hover:opacity-70">
+              Products
+            </Link>
             <Link href={`${basePath}/pages/contact`} className="transition hover:opacity-70">
               Contact
             </Link>
@@ -219,24 +213,28 @@ export function StorefrontShell({
         className="mt-12 text-[#f6f2ea]"
         style={{ backgroundColor: primaryColor }}
       >
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-6 text-[11px] tracking-[0.14em] uppercase sm:flex-row sm:px-6">
-          <div className="flex flex-wrap items-center justify-center gap-6 opacity-90">
-            <Link href={`${basePath}/pages/contact`} className="hover:opacity-75">
-              Contact Us
+        <div className="mx-auto flex max-w-6xl items-center justify-center px-4 py-6 text-center text-[11px] tracking-[0.12em] sm:px-6">
+          <div className="flex flex-wrap items-center justify-center gap-3 opacity-95">
+            <Link
+              href={`${basePath}/pages/privacy`}
+              className="uppercase transition hover:opacity-75"
+            >
+              Privacy
             </Link>
-            <Link href={shopHref} className="hover:opacity-75">
-              Shop Catalog
-            </Link>
-            <Link href={`${basePath}/pages/about`} className="hover:opacity-75">
-              Our Story
-            </Link>
-            <Link href={`${basePath}/checkout`} className="hover:opacity-75">
-              Checkout
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-4 text-[10px] tracking-[0.1em] opacity-80">
-            <span>{theme?.footer_text || tenant.name}</span>
+            <span aria-hidden="true" className="opacity-50">
+              |
+            </span>
+            <span>
+              All rights reserved.{" "}
+              <a
+                href="https://codendsolutions.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold underline underline-offset-4 transition hover:opacity-80"
+              >
+                CodEnd Solutions
+              </a>
+            </span>
           </div>
         </div>
       </footer>

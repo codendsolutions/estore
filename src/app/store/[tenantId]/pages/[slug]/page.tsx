@@ -37,11 +37,35 @@ export default async function StorefrontCmsPage({
     getTenantThemeSettings(tenant.id),
   ]);
 
+  const lock = getTenantLockState(tenant);
+
+  if ((!page || !page.is_published) && slug.toLowerCase() === "privacy") {
+    return (
+      <div className="py-4">
+        <PageBlockRenderer
+          blocks={[
+            {
+              id: "default-privacy",
+              type: "rich_text",
+              data: {
+                title: `Privacy Policy — ${tenant.name}`,
+                body: `${tenant.name} respects your privacy and protects your personal order and shipping information. Customer details collected at checkout are used solely for order fulfillment, delivery tracking, and customer support.`,
+              },
+            },
+          ]}
+          products={productsResult.items}
+          tenant={tenant}
+          theme={theme}
+          basePath={basePath}
+          locked={lock.locked}
+        />
+      </div>
+    );
+  }
+
   if (!page || !page.is_published) {
     notFound();
   }
-
-  const lock = getTenantLockState(tenant);
 
   return (
     <div className="py-4">
