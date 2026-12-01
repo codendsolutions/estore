@@ -51,3 +51,17 @@
 .animate-truck-glide {
   animation: truck-glide 1.6s ease-in-out infinite;
 }
+
+@keyframes whatsapp-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.animate-whatsapp-float {
+  animation: whatsapp-float 3s ease-in-out infinite;
+}
