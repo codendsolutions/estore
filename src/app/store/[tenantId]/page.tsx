@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageBlockRenderer } from "@/components/storefront/PageBlockRenderer";
-import { getPaginatedProducts, getTenantPageBySlug } from "@/lib/data-service";
+import { getPaginatedProducts, getTenantPageBySlug, getTenantThemeSettings } from "@/lib/data-service";
 import { getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
@@ -30,9 +30,10 @@ export default async function StorefrontHomePage({
   const { tenant, basePath } = await getStorefrontRoutingContext(tenantId);
   if (!tenant) notFound();
 
-  const [homePage, productsResult] = await Promise.all([
+  const [homePage, productsResult, theme] = await Promise.all([
     getTenantPageBySlug(tenant.id, "home"),
     getPaginatedProducts({ tenantId: tenant.id, page: 1, limit: 12, onlyActive: true }),
+    getTenantThemeSettings(tenant.id),
   ]);
 
   const lock = getTenantLockState(tenant);
@@ -41,12 +42,12 @@ export default async function StorefrontHomePage({
       id: "default-hero",
       type: "hero_banner" as const,
       data: {
-        badge: "Official Storefront",
-        headline: tenant.name,
-        subheadline: tenant.tagline,
-        ctaLabel: "Browse Catalog",
+        badge: tenant.name,
+        headline: "The Art of Botanical Glow",
+        subheadline: "Authentic | Natural | Clinical",
+        ctaLabel: "Shop The Collection",
         ctaHref: "/shop",
-        imageUrl: "/images/cosmetics-collection.jpg",
+        imageUrl: "/images/editorial-botanical-hero.jpg",
       },
     },
     {
@@ -66,6 +67,7 @@ export default async function StorefrontHomePage({
       blocks={blocks}
       products={productsResult.items}
       tenant={tenant}
+      theme={theme}
       basePath={basePath}
       locked={lock.locked}
     />

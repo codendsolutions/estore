@@ -1,69 +1,139 @@
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { Check, Flower2, Leaf, Sparkles, Truck } from "lucide-react";
 import { ProductCard } from "@/components/storefront/ProductCard";
-import type { PageBlock, Product, Tenant } from "@/types/store";
+import type { FeatureHighlightItem, PageBlock, Product, Tenant, TenantThemeSettings } from "@/types/store";
+
+function renderPromiseIcon(icon: FeatureHighlightItem["icon"], primary: string, accent: string) {
+  if (icon === "natural") return <Leaf className="h-7 w-7 stroke-[1.5]" style={{ color: accent }} />;
+  if (icon === "botanical") return <Sparkles className="h-7 w-7 stroke-[1.5]" style={{ color: accent }} />;
+  if (icon === "cruelty_free") return <Flower2 className="h-7 w-7 stroke-[1.5]" style={{ color: primary }} />;
+  if (icon === "shipping") return <Truck className="h-7 w-7 stroke-[1.5]" style={{ color: primary }} />;
+  return <Check className="h-6 w-6 stroke-[1.75]" style={{ color: primary }} />;
+}
 
 export function PageBlockRenderer({
   blocks,
   products,
   tenant,
+  theme,
   basePath,
   locked,
 }: {
   blocks: PageBlock[];
   products: Product[];
   tenant: Tenant;
+  theme?: TenantThemeSettings | null;
   basePath: string;
   locked: boolean;
 }) {
+  const primaryColor = theme?.theme_color || tenant.theme_color || "#1d4332";
+  const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
+
   return (
-    <div className="space-y-10">
+    <div>
       {blocks.map((block) => {
         if (block.type === "hero_banner") {
           const href = block.data.ctaHref.startsWith("/")
             ? `${basePath}${block.data.ctaHref}`
             : block.data.ctaHref;
+
           return (
             <section
               key={block.id}
-              className="mx-auto max-w-6xl px-4 pt-6 sm:px-6"
+              className="border-b"
+              style={{ backgroundColor: "#e9e3d8", borderColor: "#dfd7c6" }}
             >
-              <div className="grid items-center gap-6 overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-xs md:grid-cols-2 md:p-10">
-                <div>
+              <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 md:grid-cols-12 md:py-14">
+                <div className="md:col-span-6">
                   {block.data.badge && (
-                    <span className="inline-block rounded-full bg-blue-50 px-3 py-1 text-[11px] font-semibold text-blue-700">
+                    <p
+                      className="text-xs font-semibold tracking-[0.2em] uppercase"
+                      style={{ color: accentColor }}
+                    >
                       {block.data.badge}
-                    </span>
+                    </p>
                   )}
-                  <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                  <h1
+                    className="font-editorial mt-2 text-3xl leading-[1.12] font-normal tracking-tight uppercase sm:text-5xl"
+                    style={{ color: primaryColor }}
+                  >
                     {block.data.headline}
                   </h1>
-                  <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-4 text-xs font-medium tracking-[0.18em] uppercase text-[#3f4a42] sm:text-sm">
                     {block.data.subheadline}
                   </p>
-                  <div className="mt-6 flex flex-wrap gap-3">
+                  <div className="mt-7 flex flex-wrap gap-3">
                     <Link
                       href={href}
-                      className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white hover:bg-slate-800"
+                      style={{ backgroundColor: primaryColor }}
+                      className="inline-flex items-center justify-center rounded-sm px-6 py-3 text-[11px] font-semibold tracking-[0.16em] uppercase text-white transition hover:opacity-90"
                     >
                       {block.data.ctaLabel}
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                    <Link
-                      href={`${basePath}/shop`}
-                      className="inline-flex items-center rounded-lg border border-slate-200 px-5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      View All Products
                     </Link>
                   </div>
                 </div>
-                <div className="aspect-[16/10] overflow-hidden rounded-xl bg-slate-100">
-                  <img
-                    src={block.data.imageUrl}
-                    alt={block.data.headline}
-                    className="h-full w-full object-cover"
-                  />
+
+                <div className="md:col-span-6">
+                  <div className="overflow-hidden rounded-sm shadow-sm">
+                    <img
+                      src={block.data.imageUrl}
+                      alt={block.data.headline}
+                      className="aspect-[4/3] w-full object-cover"
+                    />
+                  </div>
                 </div>
+              </div>
+            </section>
+          );
+        }
+
+        if (block.type === "editorial_cards") {
+          return (
+            <section key={block.id} className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+              {block.data.title && (
+                <h2
+                  className="font-editorial mb-6 text-center text-xl tracking-[0.14em] uppercase"
+                  style={{ color: primaryColor }}
+                >
+                  {block.data.title}
+                </h2>
+              )}
+              <div className="grid gap-5 md:grid-cols-3">
+                {block.data.items.map((card, idx) => {
+                  const cardHref = card.ctaHref.startsWith("/")
+                    ? `${basePath}${card.ctaHref}`
+                    : card.ctaHref;
+                  return (
+                    <div
+                      key={idx}
+                      className="flex flex-col border bg-white p-3 shadow-xs transition hover:shadow-md"
+                      style={{ borderColor: accentColor }}
+                    >
+                      <div className="aspect-[4/3] overflow-hidden bg-[#f2ece0]">
+                        <img
+                          src={card.imageUrl}
+                          alt={card.title}
+                          className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                        />
+                      </div>
+                      <div className="flex flex-1 flex-col items-center px-3 pb-3 pt-4 text-center">
+                        <h3 className="text-sm font-semibold tracking-[0.1em] uppercase text-slate-900">
+                          {card.title}
+                        </h3>
+                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                          {card.description}
+                        </p>
+                        <Link
+                          href={cardHref}
+                          style={{ backgroundColor: primaryColor }}
+                          className="mt-4 inline-flex items-center justify-center rounded-sm px-5 py-2 text-[10px] font-semibold tracking-[0.15em] uppercase text-white transition hover:opacity-90"
+                        >
+                          {card.ctaLabel || "View Product"}
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </section>
           );
@@ -71,25 +141,35 @@ export function PageBlockRenderer({
 
         if (block.type === "feature_highlights") {
           return (
-            <section key={block.id} className="mx-auto max-w-6xl px-4 sm:px-6">
-              <h2 className="text-base font-bold text-slate-900 sm:text-lg">{block.data.title}</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                {block.data.items.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
-                        <Check className="h-3.5 w-3.5" />
-                      </span>
-                      <h3 className="text-xs font-semibold text-slate-900">{item.title}</h3>
+            <section
+              key={block.id}
+              className="border-y bg-white py-10"
+              style={{ borderColor: "#e6decb" }}
+            >
+              <div className="mx-auto max-w-5xl px-4 sm:px-6">
+                <h2
+                  className="text-center text-lg font-medium tracking-[0.16em] uppercase"
+                  style={{ color: primaryColor }}
+                >
+                  {block.data.title}
+                </h2>
+                <div className="mt-8 grid gap-8 sm:grid-cols-3">
+                  {block.data.items.map((item, idx) => (
+                    <div key={idx} className="flex flex-col items-center text-center">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#e6decb] bg-[#faf7f2]">
+                        {renderPromiseIcon(item.icon, primaryColor, accentColor)}
+                      </div>
+                      <h3 className="mt-3 text-xs font-semibold tracking-[0.14em] uppercase text-slate-800">
+                        {item.title}
+                      </h3>
+                      {item.description && (
+                        <p className="mt-1.5 max-w-xs text-[11px] leading-relaxed text-slate-500">
+                          {item.description}
+                        </p>
+                      )}
                     </div>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                      {item.description}
-                    </p>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </section>
           );
@@ -108,22 +188,28 @@ export function PageBlockRenderer({
           const visible = filtered.slice(0, block.data.limit || 8);
 
           return (
-            <section id="catalog" key={block.id} className="mx-auto max-w-6xl px-4 sm:px-6">
-              <div className="flex items-end justify-between gap-4">
+            <section id="catalog" key={block.id} className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+              <div className="flex flex-col items-center justify-between gap-2 text-center sm:flex-row sm:text-left">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">{block.data.title}</h2>
+                  <h2
+                    className="font-editorial text-xl font-normal tracking-wide uppercase"
+                    style={{ color: primaryColor }}
+                  >
+                    {block.data.title}
+                  </h2>
                   {block.data.subtitle && (
-                    <p className="text-xs text-slate-500">{block.data.subtitle}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{block.data.subtitle}</p>
                   )}
                 </div>
                 <Link
                   href={`${basePath}/shop`}
-                  className="text-xs font-semibold text-blue-600 hover:underline"
+                  className="text-[11px] font-semibold tracking-[0.14em] uppercase hover:underline"
+                  style={{ color: primaryColor }}
                 >
                   Browse Full Catalog →
                 </Link>
               </div>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {visible.map((product) => (
                   <ProductCard
                     key={product.id}
@@ -131,6 +217,8 @@ export function PageBlockRenderer({
                     currency={tenant.currency}
                     basePath={basePath}
                     disabled={locked}
+                    primaryColor={primaryColor}
+                    accentColor={accentColor}
                   />
                 ))}
               </div>
@@ -140,10 +228,18 @@ export function PageBlockRenderer({
 
         if (block.type === "rich_text") {
           return (
-            <section key={block.id} className="mx-auto max-w-4xl px-4 sm:px-6">
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-                <h2 className="text-lg font-bold text-slate-900">{block.data.title}</h2>
-                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">
+            <section key={block.id} className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
+              <div
+                className="border bg-white p-7 shadow-xs"
+                style={{ borderColor: accentColor }}
+              >
+                <h2
+                  className="font-editorial text-xl font-normal tracking-wide"
+                  style={{ color: primaryColor }}
+                >
+                  {block.data.title}
+                </h2>
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">
                   {block.data.body}
                 </p>
               </div>
@@ -153,9 +249,17 @@ export function PageBlockRenderer({
 
         if (block.type === "faq") {
           return (
-            <section key={block.id} className="mx-auto max-w-4xl px-4 sm:px-6">
-              <h2 className="text-lg font-bold text-slate-900">{block.data.title}</h2>
-              <div className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+            <section key={block.id} className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+              <h2
+                className="font-editorial text-center text-xl font-normal tracking-wide uppercase"
+                style={{ color: primaryColor }}
+              >
+                {block.data.title}
+              </h2>
+              <div
+                className="mt-4 divide-y border bg-white"
+                style={{ borderColor: "#e6decb" }}
+              >
                 {block.data.items.map((item, idx) => (
                   <div key={idx} className="p-4">
                     <h3 className="text-xs font-semibold text-slate-900">{item.question}</h3>

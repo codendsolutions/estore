@@ -38,8 +38,8 @@ function createInitialState(): DemoStoreState {
       name: "Medzar Botanicals",
       tagline: "Clinical Skincare, Velvet Cosmetics & Modern Grooming",
       logo_url: "/medzar-logo.svg",
-      theme_color: "#0f172a",
-      accent_color: "#2563eb",
+      theme_color: "#1d4332",
+      accent_color: "#c5a869",
       currency: "PKR",
       support_email: "support@medzar-demo.local",
       support_phone: "+92 316 0047363",
@@ -118,13 +118,13 @@ function createInitialState(): DemoStoreState {
     tenant_id: t.id,
     theme_color: t.theme_color,
     accent_color: t.accent_color,
-    background_color: "#f8fafc",
+    background_color: "#f6f2ea",
     font_family: "Inter",
     announcement_bar:
       t.id === DEMO_TENANT_ID
         ? "Complimentary same-day dispatch on orders above Rs 4,500"
         : `Welcome to ${t.name} — Fast tracked shipping`,
-    header_style: "clean",
+    header_style: "centered",
     footer_text: `${t.name} — ${t.tagline}`,
     logo_url: t.logo_url,
     created_at: t.created_at,
@@ -145,33 +145,66 @@ function createInitialState(): DemoStoreState {
           id: "blk_hero_1",
           type: "hero_banner",
           data: {
-            badge: "Botanical Lab Formulations",
-            headline: "High-Performance Skincare & Modern Grooming",
-            subheadline:
-              "Clean, dermatologist-tested actives crafted for radiant skin, effortless color, and daily confidence.",
-            ctaLabel: "Shop Full Catalog",
+            badge: "Medzar Botanicals",
+            headline: "The Art of Botanical Glow",
+            subheadline: "Authentic | Natural | Clinical",
+            ctaLabel: "Shop The Collection",
             ctaHref: "/shop",
-            imageUrl: "/images/cosmetics-collection.jpg",
+            imageUrl: "/images/editorial-botanical-hero.jpg",
+          },
+        },
+        {
+          id: "blk_editorial_cards_1",
+          type: "editorial_cards",
+          data: {
+            items: [
+              {
+                title: "Radiance Serum Ritual",
+                description:
+                  "10% Niacinamide & triple-weight Hyaluronic Acid formulated for visible glass-skin clarity.",
+                imageUrl: "/images/cat-skincare-serum.jpg",
+                ctaLabel: "View Product",
+                ctaHref: "/products/radiance-elixir-niacinamide-serum",
+              },
+              {
+                title: "Botanical Night Care",
+                description:
+                  "Ceramide NP, Squalane, and Bakuchiol overnight recovery cream for deep barrier repair.",
+                imageUrl: "/images/prod-night-cream.jpg",
+                ctaLabel: "View Product",
+                ctaHref: "/products/hydra-surge-botanical-night-cream",
+              },
+              {
+                title: "Herbal Hair & Grooming",
+                description:
+                  "Cold-pressed Moroccan Argan and Rosemary elixirs crafted to nourish and restore shine.",
+                imageUrl: "/images/cat-haircare-oil.jpg",
+                ctaLabel: "View Product",
+                ctaHref: "/collections/haircare",
+              },
+            ],
           },
         },
         {
           id: "blk_highlights_1",
           type: "feature_highlights",
           data: {
-            title: "Why Customers Choose Us",
+            title: "Our Ingredient Promise",
             items: [
               {
-                title: "Lab-Tested Actives",
-                description:
-                  "Formulated with Niacinamide, Hyaluronic Acid, and cold-pressed botanicals.",
+                title: "100% Natural Actives",
+                description: "Cold-pressed botanical extracts paired with proven clinical actives.",
+                icon: "natural",
               },
               {
-                title: "Same-Day Dispatch",
-                description: "Orders confirmed before 3 PM ship out the same business day.",
+                title: "Botanical Formulas",
+                description: "Small-batch stability tested blends free from harsh parabens.",
+                icon: "botanical",
               },
               {
-                title: "Cash on Delivery",
-                description: "Pay conveniently at your doorstep across major cities.",
+                title: "Cruelty-Free",
+                description: "Ethically sourced, vegan-friendly formulations crafted with care.",
+                icon: "cruelty_free",
               },
             ],
           },

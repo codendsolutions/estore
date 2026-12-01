@@ -10,3 +10,7 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+.font-editorial {
+  font-family: "Georgia", "Palatino Linotype", "Book Antiqua", "Cambria", serif;
+}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PaginationControls } from "@/components/PaginationControls";
 import { ProductCard } from "@/components/storefront/ProductCard";
-import { getPaginatedProducts } from "@/lib/data-service";
+import { getPaginatedProducts, getTenantThemeSettings } from "@/lib/data-service";
 import { buildPaginatedSeoMetadata } from "@/lib/seo-pagination";
 import { getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
@@ -60,27 +60,41 @@ export default async function CollectionPage({
   const page = Math.max(1, Number(sp.page || 1) || 1);
   const limit = Math.min(48, Math.max(1, Number(sp.limit || 12) || 12));
 
-  const paginated = await getPaginatedProducts({
-    tenantId: tenant.id,
-    page,
-    limit,
-    category: decodedCategory,
-    onlyActive: true,
-  });
+  const [paginated, theme] = await Promise.all([
+    getPaginatedProducts({
+      tenantId: tenant.id,
+      page,
+      limit,
+      category: decodedCategory,
+      onlyActive: true,
+    }),
+    getTenantThemeSettings(tenant.id),
+  ]);
 
+  const primaryColor = theme?.theme_color || tenant.theme_color || "#1d4332";
+  const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
   const lock = getTenantLockState(tenant);
   const collectionPath = `${basePath}/collections/${category}`;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="flex items-end justify-between border-b border-slate-200 pb-4">
+      <div className="flex items-end justify-between border-b border-[#dfd7c6] pb-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Collection</p>
-          <h1 className="text-2xl font-bold capitalize tracking-tight text-slate-900">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em]" style={{ color: accentColor }}>
+            Collection
+          </p>
+          <h1
+            className="font-editorial text-2xl font-normal capitalize tracking-wide sm:text-3xl"
+            style={{ color: primaryColor }}
+          >
             {decodedCategory}
           </h1>
         </div>
-        <Link href={`${basePath}/shop`} className="text-xs font-semibold text-blue-600 hover:underline">
+        <Link
+          href={`${basePath}/shop`}
+          className="text-xs font-semibold uppercase tracking-[0.12em] hover:underline"
+          style={{ color: primaryColor }}
+        >
           View All Products →
         </Link>
       </div>
@@ -98,6 +112,8 @@ export default async function CollectionPage({
               currency={tenant.currency}
               basePath={basePath}
               disabled={lock.locked}
+              primaryColor={primaryColor}
+              accentColor={accentColor}
             />
           ))}
         </div>

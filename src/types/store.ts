@@ -60,10 +60,24 @@ export interface TenantThemeSettings {
 
 export type PageBlockType =
   | "hero_banner"
+  | "editorial_cards"
   | "product_grid"
   | "feature_highlights"
   | "rich_text"
   | "faq";
+
+export interface EditorialCardItem {
+  title: string;
+  description: string;
+  imageUrl: string;
+  ctaLabel: string;
+  ctaHref: string;
+}
+
+export interface EditorialCardsBlockData {
+  title?: string;
+  items: EditorialCardItem[];
+}
 
 export interface HeroBannerBlockData {
   badge?: string;
@@ -84,7 +98,8 @@ export interface ProductGridBlockData {
 
 export interface FeatureHighlightItem {
   title: string;
-  description: string;
+  description?: string;
+  icon?: "natural" | "botanical" | "cruelty_free" | "shipping" | "check";
 }
 
 export interface FeatureHighlightsBlockData {
@@ -109,6 +124,7 @@ export interface FaqBlockData {
 
 export type PageBlock =
   | { id: string; type: "hero_banner"; data: HeroBannerBlockData }
+  | { id: string; type: "editorial_cards"; data: EditorialCardsBlockData }
   | { id: string; type: "product_grid"; data: ProductGridBlockData }
   | { id: string; type: "feature_highlights"; data: FeatureHighlightsBlockData }
   | { id: string; type: "rich_text"; data: RichTextBlockData }

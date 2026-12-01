@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageBlockRenderer } from "@/components/storefront/PageBlockRenderer";
-import { getPaginatedProducts, getTenantPageBySlug } from "@/lib/data-service";
+import { getPaginatedProducts, getTenantPageBySlug, getTenantThemeSettings } from "@/lib/data-service";
 import { getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
@@ -31,9 +31,10 @@ export default async function StorefrontCmsPage({
   const { tenant, basePath } = await getStorefrontRoutingContext(tenantId);
   if (!tenant) notFound();
 
-  const [page, productsResult] = await Promise.all([
+  const [page, productsResult, theme] = await Promise.all([
     getTenantPageBySlug(tenant.id, slug),
     getPaginatedProducts({ tenantId: tenant.id, page: 1, limit: 8, onlyActive: true }),
+    getTenantThemeSettings(tenant.id),
   ]);
 
   if (!page || !page.is_published) {
@@ -48,6 +49,7 @@ export default async function StorefrontCmsPage({
         blocks={page.blocks}
         products={productsResult.items}
         tenant={tenant}
+        theme={theme}
         basePath={basePath}
         locked={lock.locked}
       />

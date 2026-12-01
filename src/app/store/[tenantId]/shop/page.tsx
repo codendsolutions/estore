@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Search } from "lucide-react";
 import { PaginationControls } from "@/components/PaginationControls";
 import { ProductCard } from "@/components/storefront/ProductCard";
-import { getPaginatedProducts, getProductCategories } from "@/lib/data-service";
+import { getPaginatedProducts, getProductCategories, getTenantThemeSettings } from "@/lib/data-service";
 import { buildPaginatedSeoMetadata } from "@/lib/seo-pagination";
 import { getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
@@ -70,7 +70,7 @@ export default async function StorefrontShopPage({
   const category = typeof sp.category === "string" ? sp.category : "all";
   const sort = (typeof sp.sort === "string" ? sp.sort : "newest") as SortKey;
 
-  const [paginated, categories] = await Promise.all([
+  const [paginated, categories, theme] = await Promise.all([
     getPaginatedProducts({
       tenantId: tenant.id,
       page,
@@ -81,16 +81,22 @@ export default async function StorefrontShopPage({
       sort,
     }),
     getProductCategories(tenant.id),
+    getTenantThemeSettings(tenant.id),
   ]);
 
+  const primaryColor = theme?.theme_color || tenant.theme_color || "#1d4332";
+  const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
   const lock = getTenantLockState(tenant);
   const shopPath = `${basePath}/shop`;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#dfd7c6] pb-5 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1
+            className="font-editorial text-2xl font-normal tracking-wide uppercase sm:text-3xl"
+            style={{ color: primaryColor }}
+          >
             {category !== "all" ? `${category} Collection` : "All Products"}
           </h1>
           <p className="mt-1 text-xs text-slate-500">
@@ -169,6 +175,8 @@ export default async function StorefrontShopPage({
               currency={tenant.currency}
               basePath={basePath}
               disabled={lock.locked}
+              primaryColor={primaryColor}
+              accentColor={accentColor}
             />
           ))}
         </div>
