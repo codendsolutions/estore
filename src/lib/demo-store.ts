@@ -127,6 +127,7 @@ function createInitialState(): DemoStoreState {
     header_style: "centered",
     footer_text: `${t.name} — ${t.tagline}`,
     logo_url: t.logo_url,
+    whatsapp_number: t.id === DEMO_TENANT_ID ? "+923160047363" : null,
     created_at: t.created_at,
     updated_at: nowIso,
   }));

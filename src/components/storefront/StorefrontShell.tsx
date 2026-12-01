@@ -101,6 +101,13 @@ export function StorefrontShell({
   const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
   const pageBg = theme?.background_color || "#f6f2ea";
   const headerStyle = theme?.header_style || "centered";
+  const whatsappDigits = (theme?.whatsapp_number || "").replace(/[^0-9]/g, "");
+  const whatsappHref =
+    whatsappDigits.length >= 7
+      ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+          `Hi ${tenant.name}, I need help.`
+        )}`
+      : null;
 
   const freeShippingThreshold = tenant.currency === "PKR" ? 4500 : 75;
   const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
@@ -1125,6 +1132,27 @@ export function StorefrontShell({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Floating WhatsApp Help Button (Only when admin configured whatsapp_number) */}
+      {whatsappHref && (
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Chat on WhatsApp with ${tenant.name} Help`}
+          title={`Help on WhatsApp (${tenant.name})`}
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-xs font-semibold text-white shadow-lg transition hover:scale-105 hover:bg-[#1ebe5d]"
+        >
+          <svg
+            viewBox="0 0 32 32"
+            className="h-5 w-5 fill-current"
+            aria-hidden="true"
+          >
+            <path d="M16.04 2.67c-7.36 0-13.33 5.97-13.33 13.33 0 2.35.61 4.64 1.77 6.66L2.67 29.33l6.85-1.79a13.28 13.28 0 0 0 6.52 1.71c7.36 0 13.33-5.97 13.33-13.33S23.4 2.67 16.04 2.67Zm7.77 18.88c-.33.92-1.91 1.76-2.64 1.87-.68.1-1.54.14-2.49-.16-.58-.18-1.32-.43-2.27-.84-3.99-1.72-6.6-5.73-6.8-6-.2-.26-1.62-2.16-1.62-4.12 0-1.96 1.03-2.92 1.39-3.32.36-.4.79-.5 1.05-.5.26 0 .53 0 .76.01.24.01.57-.09.89.68.33.79 1.12 2.74 1.22 2.94.1.2.17.43.03.69-.13.26-.2.43-.4.66-.2.23-.42.51-.6.69-.2.2-.41.42-.18.82.23.4 1.04 1.71 2.23 2.77 1.53 1.36 2.82 1.78 3.22 1.98.4.2.63.17.86-.1.23-.26.99-1.15 1.25-1.55.26-.4.53-.33.89-.2.36.13 2.31 1.09 2.7 1.29.4.2.66.3.76.46.1.17.1.96-.23 1.88Z" />
+          </svg>
+          <span className="hidden sm:inline">Help</span>
+        </a>
       )}
     </div>
   );

@@ -28,6 +28,7 @@ export function AdminSettingsClient({
   const [footerText, setFooterText] = useState(theme?.footer_text || tenant.name);
   const [supportEmail, setSupportEmail] = useState(tenant.support_email);
   const [supportPhone, setSupportPhone] = useState(tenant.support_phone);
+  const [whatsappNumber, setWhatsappNumber] = useState(theme?.whatsapp_number || "");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -68,6 +69,7 @@ export function AdminSettingsClient({
           footer_text: footerText,
           support_email: supportEmail,
           support_phone: supportPhone,
+          whatsapp_number: whatsappNumber.trim() || null,
         }),
       });
       const json = (await res.json()) as { error?: string };
@@ -242,6 +244,22 @@ export function AdminSettingsClient({
               className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
             />
           </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-slate-700">
+            WhatsApp Help Number (Floating Storefront Chat Icon)
+          </label>
+          <input
+            value={whatsappNumber}
+            disabled={locked}
+            onChange={(e) => setWhatsappNumber(e.target.value)}
+            placeholder="+923160047363 (leave blank to hide WhatsApp icon)"
+            className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
+          />
+          <p className="mt-1 text-[11px] text-slate-500">
+            Include country code (e.g. +923001234567). When set, a floating WhatsApp Help icon appears on every storefront page.
+          </p>
         </div>
 
         {error && (

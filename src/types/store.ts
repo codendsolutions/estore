@@ -54,6 +54,7 @@ export interface TenantThemeSettings {
   header_style: "clean" | "centered" | "minimal";
   footer_text: string;
   logo_url: string | null;
+  whatsapp_number?: string | null;
   created_at: string;
   updated_at: string;
 }

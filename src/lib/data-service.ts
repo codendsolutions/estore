@@ -144,7 +144,12 @@ export async function updateTenantAndTheme(
     Partial<
       Pick<
         TenantThemeSettings,
-        "announcement_bar" | "header_style" | "footer_text" | "background_color" | "font_family"
+        | "announcement_bar"
+        | "header_style"
+        | "footer_text"
+        | "background_color"
+        | "font_family"
+        | "whatsapp_number"
       >
     >
 ): Promise<Tenant> {
@@ -188,6 +193,9 @@ export async function updateTenantAndTheme(
           ? { background_color: updates.background_color }
           : {}),
         ...(updates.font_family !== undefined ? { font_family: updates.font_family } : {}),
+        ...(updates.whatsapp_number !== undefined
+          ? { whatsapp_number: updates.whatsapp_number?.trim() || null }
+          : {}),
         updated_at: now,
       });
     }
@@ -230,6 +238,7 @@ export async function updateTenantAndTheme(
     "footer_text",
     "background_color",
     "font_family",
+    "whatsapp_number",
   ] as const) {
     if (updates[key] !== undefined) themePayload[key] = updates[key];
   }
