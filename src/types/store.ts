@@ -55,6 +55,9 @@ export interface TenantThemeSettings {
   footer_text: string;
   logo_url: string | null;
   whatsapp_number?: string | null;
+  twitter_url?: string | null;
+  instagram_url?: string | null;
+  facebook_url?: string | null;
   created_at: string;
   updated_at: string;
 }

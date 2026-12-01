@@ -128,6 +128,9 @@ function createInitialState(): DemoStoreState {
     footer_text: `${t.name} — ${t.tagline}`,
     logo_url: t.logo_url,
     whatsapp_number: t.id === DEMO_TENANT_ID ? "+923160047363" : null,
+    twitter_url: t.id === DEMO_TENANT_ID ? "https://x.com/codendsolutions" : null,
+    instagram_url: t.id === DEMO_TENANT_ID ? "https://instagram.com/codendsolutions" : null,
+    facebook_url: t.id === DEMO_TENANT_ID ? "https://facebook.com/codendsolutions" : null,
     created_at: t.created_at,
     updated_at: nowIso,
   }));

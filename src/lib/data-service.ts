@@ -150,6 +150,9 @@ export async function updateTenantAndTheme(
         | "background_color"
         | "font_family"
         | "whatsapp_number"
+        | "twitter_url"
+        | "instagram_url"
+        | "facebook_url"
       >
     >
 ): Promise<Tenant> {
@@ -196,6 +199,15 @@ export async function updateTenantAndTheme(
         ...(updates.whatsapp_number !== undefined
           ? { whatsapp_number: updates.whatsapp_number?.trim() || null }
           : {}),
+        ...(updates.twitter_url !== undefined
+          ? { twitter_url: updates.twitter_url?.trim() || null }
+          : {}),
+        ...(updates.instagram_url !== undefined
+          ? { instagram_url: updates.instagram_url?.trim() || null }
+          : {}),
+        ...(updates.facebook_url !== undefined
+          ? { facebook_url: updates.facebook_url?.trim() || null }
+          : {}),
         updated_at: now,
       });
     }
@@ -239,6 +251,9 @@ export async function updateTenantAndTheme(
     "background_color",
     "font_family",
     "whatsapp_number",
+    "twitter_url",
+    "instagram_url",
+    "facebook_url",
   ] as const) {
     if (updates[key] !== undefined) themePayload[key] = updates[key];
   }

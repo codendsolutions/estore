@@ -29,6 +29,9 @@ export function AdminSettingsClient({
   const [supportEmail, setSupportEmail] = useState(tenant.support_email);
   const [supportPhone, setSupportPhone] = useState(tenant.support_phone);
   const [whatsappNumber, setWhatsappNumber] = useState(theme?.whatsapp_number || "");
+  const [twitterUrl, setTwitterUrl] = useState(theme?.twitter_url || "");
+  const [instagramUrl, setInstagramUrl] = useState(theme?.instagram_url || "");
+  const [facebookUrl, setFacebookUrl] = useState(theme?.facebook_url || "");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -70,6 +73,9 @@ export function AdminSettingsClient({
           support_email: supportEmail,
           support_phone: supportPhone,
           whatsapp_number: whatsappNumber.trim() || null,
+          twitter_url: twitterUrl.trim() || null,
+          instagram_url: instagramUrl.trim() || null,
+          facebook_url: facebookUrl.trim() || null,
         }),
       });
       const json = (await res.json()) as { error?: string };
@@ -258,8 +264,44 @@ export function AdminSettingsClient({
             className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
           />
           <p className="mt-1 text-[11px] text-slate-500">
-            Include country code (e.g. +923001234567). When set, a floating WhatsApp Help icon appears on every storefront page.
+            Include country code (e.g. +923001234567). When set, a floating WhatsApp icon appears on every storefront page.
           </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div>
+            <label className="block text-xs font-medium text-slate-700">Twitter / X URL</label>
+            <input
+              type="url"
+              value={twitterUrl}
+              disabled={locked}
+              onChange={(e) => setTwitterUrl(e.target.value)}
+              placeholder="https://x.com/yourbrand"
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700">Instagram URL</label>
+            <input
+              type="url"
+              value={instagramUrl}
+              disabled={locked}
+              onChange={(e) => setInstagramUrl(e.target.value)}
+              placeholder="https://instagram.com/yourbrand"
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700">Facebook URL</label>
+            <input
+              type="url"
+              value={facebookUrl}
+              disabled={locked}
+              onChange={(e) => setFacebookUrl(e.target.value)}
+              placeholder="https://facebook.com/yourbrand"
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
+            />
+          </div>
         </div>
 
         {error && (
