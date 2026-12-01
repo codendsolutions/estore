@@ -353,7 +353,8 @@ export function StorefrontShell({
           {/* Brand Emblem & Wordmark */}
           <Link
             href={homeHref}
-            className={`mr-auto flex min-w-0 flex-row items-center gap-1.5 text-left md:mr-0 md:flex-col md:justify-center md:gap-0 md:text-center ${headerStyle === "centered" ? "md:flex-none" : ""
+            aria-label={tenant.name}
+            className={`mr-auto flex shrink-0 items-center text-left md:mr-0 md:flex-col md:justify-center md:text-center ${headerStyle === "centered" ? "md:flex-none" : ""
               }`}
           >
             {tenant.logo_url && headerStyle !== "centered" ? (
@@ -363,13 +364,13 @@ export function StorefrontShell({
                 className="h-7 w-7 shrink-0 rounded-lg border border-slate-200 object-contain p-0.5 md:h-8 md:w-8"
               />
             ) : (
-              <svg viewBox="0 0 40 22" className="h-3.5 w-6 shrink-0 md:h-4 md:w-8" aria-hidden="true">
+              <svg viewBox="0 0 40 22" className="h-5 w-9 shrink-0 md:h-4 md:w-8" aria-hidden="true">
                 <path d="M20 19C16 11 9 6 2 7c3 7 10 12 18 12Z" fill={primaryColor} />
                 <path d="M20 19C24 11 31 6 38 7c-3 7-10 12-18 12Z" fill={accentColor} />
               </svg>
             )}
             <span
-              className="font-editorial max-w-[130px] truncate text-sm font-normal tracking-tight sm:max-w-[190px] sm:text-base md:max-w-none md:text-xl"
+              className="font-editorial hidden text-xl font-normal tracking-tight md:inline"
               style={{ color: primaryColor }}
             >
               {tenant.name}
