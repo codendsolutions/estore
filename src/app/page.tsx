@@ -15,11 +15,11 @@ export default function PlatformLandingPage() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">
-              SC
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1d4332] text-xs font-bold text-white">
+              CE
             </div>
             <span className="text-sm font-semibold tracking-tight text-slate-900">
-              StoreCloud Multi-Tenant SaaS
+              CodEnd E-Commerce
             </span>
           </div>
           <nav className="flex items-center gap-2 text-xs font-medium sm:gap-3 sm:text-sm">

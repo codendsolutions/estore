@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Multi-Tenant SaaS Commerce Platform",
+  title: "CodEnd E-Commerce | Multi-Tenant SaaS Platform",
   description:
-    "Multi-tenant e-commerce SaaS with Super Admin control, automated Vercel custom domains, strict Supabase RLS isolation, and SEO pagination.",
+    "CodEnd E-Commerce multi-tenant SaaS platform with Super Admin control, automated Vercel custom domains, strict Supabase RLS isolation, and SEO pagination.",
 };
 
 export default function RootLayout({

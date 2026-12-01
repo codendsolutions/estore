@@ -77,7 +77,7 @@ export async function getTenantByHostEdge(rawHost: string | null): Promise<EdgeT
         ? {
             id: "11111111-1111-4111-8111-111111111111",
             slug: "demo",
-            name: "Medzar Botanicals",
+            name: "CodEnd E-Commerce",
             subdomain: "demo.platform.local",
             custom_domain: null,
             is_suspended: false,

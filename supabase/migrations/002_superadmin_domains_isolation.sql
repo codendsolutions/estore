@@ -290,8 +290,8 @@ insert into public.tenant_theme_settings (
   '#0f172a', '#2563eb', '#f8fafc', 'Inter',
   'Complimentary same-day dispatch on orders above Rs 4,500',
   'clean',
-  'Medzar Botanicals — Clinical Skincare & Modern Grooming',
-  '/medzar-logo.svg'
+  'CodEnd E-Commerce — Clinical Skincare & Modern Grooming',
+  '/codend-logo.svg'
 )
 on conflict (tenant_id) do nothing;
 

@@ -313,19 +313,19 @@ insert into public.tenants (
 ) values (
   '11111111-1111-4111-8111-111111111111',
   'demo',
-  'Medzar Botanicals',
+  'CodEnd E-Commerce',
   'Clinical Skincare, Velvet Cosmetics & Modern Grooming',
-  '/medzar-logo.svg',
+  '/codend-logo.svg',
   '#0f172a',
   '#2563eb',
   'PKR',
-  'support@medzar-demo.local',
+  'support@codendecommerce.local',
   '+92 316 0047363',
   'Main Commercial Zone, Gulberg III, Lahore',
   'Growth',
   'active',
   now() + interval '30 days',
-  'Medzar Botanicals | Skincare, Cosmetics & Grooming Store',
+  'CodEnd E-Commerce | Skincare, Cosmetics & Grooming Store',
   'Shop dermatologist-tested botanical serums, satin lipsticks, and grooming essentials with fast tracked delivery.'
 )
 on conflict (slug) do nothing;
@@ -338,7 +338,7 @@ values
   'home',
   'Home',
   true,
-  'Medzar Botanicals | Botanical Skincare & Beauty Store',
+  'CodEnd E-Commerce | Botanical Skincare & Beauty Store',
   'High-performance botanical formulations for everyday skincare and grooming.',
   '[
     {
@@ -394,7 +394,7 @@ values
   'about',
   'About Us',
   true,
-  'About Medzar Botanicals | Clean Formulation Standard',
+  'About CodEnd E-Commerce | Clean Formulation Standard',
   'Learn about our clean botanical active sourcing and dermatological safety standards.',
   '[
     {
@@ -424,7 +424,7 @@ values
   'contact',
   'Contact Us',
   true,
-  'Contact Medzar Botanicals | Customer Support',
+  'Contact CodEnd E-Commerce | Customer Support',
   'Reach our customer support team for order tracking, wholesale inquiries, and skincare guidance.',
   '[
     {
@@ -432,7 +432,7 @@ values
       "type": "rich_text",
       "data": {
         "title": "Get in Touch",
-        "body": "Our skincare specialists and fulfillment support desk operate Monday to Saturday, 9:00 AM – 7:00 PM PKT. Reach us at support@medzar-demo.local or call +92 316 0047363 for order updates and product consultations."
+        "body": "Our skincare specialists and fulfillment support desk operate Monday to Saturday, 9:00 AM – 7:00 PM PKT. Reach us at support@codendecommerce.local or call +92 316 0047363 for order updates and product consultations."
       }
     },
     {
@@ -466,7 +466,7 @@ insert into public.products (
   '/images/cat-skincare-serum.jpg',
   '[{"id":"v1","name":"30ml Bottle","sku":"MZ-SKN-201-30","stock":18,"priceDelta":0},{"id":"v2","name":"50ml Value Size","sku":"MZ-SKN-201-50","stock":10,"priceDelta":1100}]'::jsonb,
   true, true,
-  'Radiance Elixir 10% Niacinamide Serum | Medzar Botanicals',
+  'Radiance Elixir 10% Niacinamide Serum | CodEnd E-Commerce',
   'Pore-refining 10% Niacinamide and Hyaluronic Acid serum for glass-skin hydration.'
 ),
 (
@@ -481,7 +481,7 @@ insert into public.products (
   '/images/cat-lips-tint.jpg',
   '[{"id":"v3","name":"01 Rose Petal","sku":"MZ-LIP-101-01","stock":16,"priceDelta":0},{"id":"v4","name":"02 Royal Crimson","sku":"MZ-LIP-101-02","stock":14,"priceDelta":0},{"id":"v5","name":"03 Mocha Charm","sku":"MZ-LIP-101-03","stock":12,"priceDelta":0}]'::jsonb,
   true, true,
-  'Velvet Rose Satin Matte Lipstick | Medzar Botanicals',
+  'Velvet Rose Satin Matte Lipstick | CodEnd E-Commerce',
   'Creamy long-wearing satin lipstick with Rosehip oil and Vitamin E.'
 ),
 (
@@ -526,7 +526,7 @@ insert into public.products (
   '/images/prod-night-cream.jpg',
   '[{"id":"v10","name":"50g Jar","sku":"MZ-SKN-202-50","stock":22,"priceDelta":0}]'::jsonb,
   true, true,
-  'Hydra-Surge Botanical Night Cream | Medzar Botanicals',
+  'Hydra-Surge Botanical Night Cream | CodEnd E-Commerce',
   'Ceramide and Bakuchiol night cream for supple barrier repair.'
 ),
 (
@@ -541,7 +541,7 @@ insert into public.products (
   '/images/cat-mens-grooming.jpg',
   '[{"id":"v11","name":"50ml Dropper","sku":"MZ-MEN-102-50","stock":25,"priceDelta":0}]'::jsonb,
   true, false,
-  'Beard Growth & Post-Shave Serum | Medzar Botanicals',
+  'Beard Growth & Post-Shave Serum | CodEnd E-Commerce',
   'Lightweight Rosemary & Argan beard growth and post-shave serum.'
 ),
 (
@@ -556,7 +556,7 @@ insert into public.products (
   '/images/prod-lip-gloss.jpg',
   '[{"id":"v12","name":"Clear Crystal","sku":"MZ-LIP-102-CL","stock":24,"priceDelta":0},{"id":"v13","name":"Cherry Glaze","sku":"MZ-LIP-102-CH","stock":24,"priceDelta":0}]'::jsonb,
   true, false,
-  'Glass Gloss Peptide Lip Oil Tint | Medzar Botanicals',
+  'Glass Gloss Peptide Lip Oil Tint | CodEnd E-Commerce',
   'Non-sticky high-shine peptide lip oil tint.'
 ),
 (
@@ -571,7 +571,7 @@ insert into public.products (
   '/images/cat-makeup-foundation.jpg',
   '[{"id":"v14","name":"110 Fair Warm","sku":"MZ-MKP-301-110","stock":6,"priceDelta":0},{"id":"v15","name":"220 Medium Neutral","sku":"MZ-MKP-301-220","stock":8,"priceDelta":0},{"id":"v16","name":"330 Deep Bronze","sku":"MZ-MKP-301-330","stock":5,"priceDelta":0}]'::jsonb,
   true, true,
-  'Luminous Silk Foundation SPF 25 | Medzar Botanicals',
+  'Luminous Silk Foundation SPF 25 | CodEnd E-Commerce',
   'Weightless silk finish hydrating liquid foundation.'
 )
 on conflict (tenant_id, slug) do nothing;

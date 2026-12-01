@@ -1671,7 +1671,8 @@ export async function authenticateTenantOwner(
     const tenant = store.tenants.find((t) => t.id === tenantId);
     if (
       tenant &&
-      (cleanEmail === tenant.support_email.toLowerCase() || cleanEmail === "demo@medzar.local") &&
+      (cleanEmail === tenant.support_email.toLowerCase() ||
+        cleanEmail === "demo@codendecommerce.local") &&
       password === "password123"
     ) {
       return { userId: `demo-${tenantId}`, email: cleanEmail, role: "owner" };

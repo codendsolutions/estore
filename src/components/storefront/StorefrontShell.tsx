@@ -65,7 +65,7 @@ export function StorefrontShell({
 
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginEmail, setLoginEmail] = useState(
-    tenant.slug === "demo" ? "demo@medzar.local" : tenant.support_email || ""
+    tenant.slug === "demo" ? "demo@codendecommerce.local" : tenant.support_email || ""
   );
   const [loginPassword, setLoginPassword] = useState("password123");
   const [loginError, setLoginError] = useState("");
@@ -890,7 +890,7 @@ export function StorefrontShell({
                 <div className="rounded-sm border border-[#e6decb] bg-[#faf7f2] p-3 text-[11px] text-slate-600">
                   <p className="font-semibold text-slate-800">Demo Store Access</p>
                   <p className="mt-0.5">
-                    Email: <code>demo@medzar.local</code> · Password: <code>password123</code>
+                    Email: <code>demo@codendecommerce.local</code> · Password: <code>password123</code>
                   </p>
                 </div>
               )}

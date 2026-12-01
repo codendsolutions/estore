@@ -35,13 +35,13 @@ function createInitialState(): DemoStoreState {
     {
       id: DEMO_TENANT_ID,
       slug: "demo",
-      name: "Medzar Botanicals",
+      name: "CodEnd E-Commerce",
       tagline: "Clinical Skincare, Velvet Cosmetics & Modern Grooming",
-      logo_url: "/medzar-logo.svg",
+      logo_url: "/codend-logo.svg",
       theme_color: "#1d4332",
       accent_color: "#c5a869",
       currency: "PKR",
-      support_email: "support@medzar-demo.local",
+      support_email: "support@codendecommerce.local",
       support_phone: "+92 316 0047363",
       address: "Main Commercial Zone, Gulberg III, Lahore",
       subdomain: "demo.platform.local",
@@ -53,7 +53,7 @@ function createInitialState(): DemoStoreState {
       subscription_plan: "Growth",
       subscription_status: "active",
       subscription_expires_at: daysFromNow(28),
-      seo_title: "Medzar Botanicals | Skincare, Cosmetics & Grooming Store",
+      seo_title: "CodEnd E-Commerce | Skincare, Cosmetics & Grooming Store",
       seo_description:
         "Shop dermatologist-tested botanical serums, satin lipsticks, and grooming essentials.",
       created_at: daysAgo(45),
@@ -138,14 +138,14 @@ function createInitialState(): DemoStoreState {
       slug: "home",
       title: "Home",
       is_published: true,
-      seo_title: "Medzar Botanicals | Botanical Skincare & Beauty Store",
+      seo_title: "CodEnd E-Commerce | Botanical Skincare & Beauty Store",
       seo_description: "High-performance botanical formulations for everyday skincare and grooming.",
       blocks: [
         {
           id: "blk_hero_1",
           type: "hero_banner",
           data: {
-            badge: "Medzar Botanicals",
+            badge: "CodEnd E-Commerce",
             headline: "The Art of Botanical Glow",
             subheadline: "Authentic | Natural | Clinical",
             ctaLabel: "Shop The Collection",
@@ -251,7 +251,7 @@ function createInitialState(): DemoStoreState {
       slug: "about",
       title: "About Us",
       is_published: true,
-      seo_title: "About Medzar Botanicals | Clean Formulation Standard",
+      seo_title: "About CodEnd E-Commerce | Clean Formulation Standard",
       seo_description: "Learn about our clean botanical active sourcing and dermatological standards.",
       blocks: [
         {
@@ -285,7 +285,7 @@ function createInitialState(): DemoStoreState {
       slug: "contact",
       title: "Contact Us",
       is_published: true,
-      seo_title: "Contact Medzar Botanicals | Customer Support",
+      seo_title: "Contact CodEnd E-Commerce | Customer Support",
       seo_description: "Reach our customer support team for order tracking and skincare guidance.",
       blocks: [
         {
@@ -293,7 +293,7 @@ function createInitialState(): DemoStoreState {
           type: "rich_text",
           data: {
             title: "Get in Touch",
-            body: "Our skincare specialists and fulfillment support desk operate Monday to Saturday, 9:00 AM – 7:00 PM PKT. Reach us at support@medzar-demo.local or call +92 316 0047363 for order updates and consultations.",
+            body: "Our skincare specialists and fulfillment support desk operate Monday to Saturday, 9:00 AM – 7:00 PM PKT. Reach us at support@codendecommerce.local or call +92 316 0047363 for order updates and consultations.",
           },
         },
         {
@@ -412,7 +412,7 @@ function createInitialState(): DemoStoreState {
       ],
       is_active: true,
       is_featured: true,
-      seo_title: "Radiance Elixir 10% Niacinamide Serum | Medzar Botanicals",
+      seo_title: "Radiance Elixir 10% Niacinamide Serum | CodEnd E-Commerce",
       seo_description: "Pore-refining 10% Niacinamide and Hyaluronic Acid serum.",
       created_at: daysAgo(20),
       updated_at: nowIso,
@@ -438,7 +438,7 @@ function createInitialState(): DemoStoreState {
       ],
       is_active: true,
       is_featured: true,
-      seo_title: "Velvet Rose Satin Matte Lipstick | Medzar Botanicals",
+      seo_title: "Velvet Rose Satin Matte Lipstick | CodEnd E-Commerce",
       seo_description: "Creamy long-wearing satin lipstick with Rosehip oil.",
       created_at: daysAgo(19),
       updated_at: nowIso,
@@ -510,7 +510,7 @@ function createInitialState(): DemoStoreState {
       variants: [{ id: "v10", name: "50g Jar", sku: "MZ-SKN-202-50", stock: 22, priceDelta: 0 }],
       is_active: true,
       is_featured: true,
-      seo_title: "Hydra-Surge Botanical Night Cream | Medzar Botanicals",
+      seo_title: "Hydra-Surge Botanical Night Cream | CodEnd E-Commerce",
       seo_description: "Ceramide and Bakuchiol night cream for supple barrier repair.",
       created_at: daysAgo(16),
       updated_at: nowIso,
@@ -532,7 +532,7 @@ function createInitialState(): DemoStoreState {
       variants: [{ id: "v11", name: "50ml Dropper", sku: "MZ-MEN-102-50", stock: 25, priceDelta: 0 }],
       is_active: true,
       is_featured: false,
-      seo_title: "Beard Growth & Post-Shave Serum | Medzar Botanicals",
+      seo_title: "Beard Growth & Post-Shave Serum | CodEnd E-Commerce",
       seo_description: "Lightweight Rosemary & Argan beard serum.",
       created_at: daysAgo(15),
       updated_at: nowIso,
@@ -556,7 +556,7 @@ function createInitialState(): DemoStoreState {
       ],
       is_active: true,
       is_featured: false,
-      seo_title: "Glass Gloss Peptide Lip Oil Tint | Medzar Botanicals",
+      seo_title: "Glass Gloss Peptide Lip Oil Tint | CodEnd E-Commerce",
       seo_description: "Non-sticky high-shine peptide lip oil tint.",
       created_at: daysAgo(14),
       updated_at: nowIso,
@@ -581,7 +581,7 @@ function createInitialState(): DemoStoreState {
       ],
       is_active: true,
       is_featured: true,
-      seo_title: "Luminous Silk Foundation SPF 25 | Medzar Botanicals",
+      seo_title: "Luminous Silk Foundation SPF 25 | CodEnd E-Commerce",
       seo_description: "Weightless silk finish hydrating liquid foundation.",
       created_at: daysAgo(13),
       updated_at: nowIso,
@@ -1067,8 +1067,8 @@ function createInitialState(): DemoStoreState {
     marketingExpenses,
     subscriptions,
     ownerCredentials: {
-      "demo@medzar.local": {
-        email: "demo@medzar.local",
+      "demo@codendecommerce.local": {
+        email: "demo@codendecommerce.local",
         password: "password123",
         tenantId: DEMO_TENANT_ID,
       },

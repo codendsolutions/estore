@@ -19,8 +19,8 @@ export function AdminLoginClient({
   const [tenantIdentifier, setTenantIdentifier] = useState(initialTenant?.slug || "demo");
   const [email, setEmail] = useState(
     initialTenant?.slug === "demo"
-      ? "demo@medzar.local"
-      : initialTenant?.support_email || "demo@medzar.local"
+      ? "demo@codendecommerce.local"
+      : initialTenant?.support_email || "demo@codendecommerce.local"
   );
   const [password, setPassword] = useState("password123");
   const [error, setError] = useState("");
@@ -29,7 +29,7 @@ export function AdminLoginClient({
   const primaryColor = theme?.theme_color || initialTenant?.theme_color || "#1d4332";
   const accentColor = theme?.accent_color || initialTenant?.accent_color || "#c5a869";
   const pageBg = theme?.background_color || "#f6f2ea";
-  const brandName = initialTenant?.name || "Medzar Botanicals";
+  const brandName = initialTenant?.name || "CodEnd E-Commerce";
   const tagline =
     initialTenant?.tagline || "Clinical Skincare, Velvet Cosmetics & Modern Grooming";
   const logoUrl = theme?.logo_url || initialTenant?.logo_url;
@@ -156,7 +156,7 @@ export function AdminLoginClient({
           <div className="rounded-sm border border-[#e6decb] bg-[#faf7f2] p-3 text-[11px] text-slate-600">
             <p className="font-semibold text-slate-800">Demo Store Access</p>
             <p className="mt-0.5">
-              Slug: <code>demo</code> · Email: <code>demo@medzar.local</code> · Pass:{" "}
+              Slug: <code>demo</code> · Email: <code>demo@codendecommerce.local</code> · Pass:{" "}
               <code>password123</code>
             </p>
           </div>
