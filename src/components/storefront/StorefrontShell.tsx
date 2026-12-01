@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AlertTriangle, Minus, Plus, Search, ShoppingBag, Trash2, X } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
 import { formatCurrency } from "@/lib/utils";
@@ -23,11 +25,21 @@ export function StorefrontShell({
   lockedMessage,
   children,
 }: StorefrontShellProps) {
+  const router = useRouter();
   const { items, drawerOpen, setDrawerOpen, updateQty, removeItem, totalCount, subtotal } =
     useCart();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const homeHref = basePath || "/";
   const shopHref = `${basePath}/shop`;
+
+  function handleSearchSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    setSearchOpen(false);
+    router.push(q ? `${shopHref}?page=1&limit=12&q=${encodeURIComponent(q)}` : shopHref);
+  }
   const primaryColor = theme?.theme_color || tenant.theme_color || "#1d4332";
   const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
   const pageBg = theme?.background_color || "#f6f2ea";
@@ -126,31 +138,79 @@ export function StorefrontShell({
 
           {/* Right Utility Actions */}
           <div
-            className={`flex items-center justify-end gap-5 text-[11px] font-medium tracking-[0.15em] uppercase text-[#2d3b32] ${
+            className={`flex items-center justify-end gap-4 text-[11px] font-medium tracking-[0.15em] uppercase text-[#2d3b32] ${
               headerStyle === "centered" ? "flex-1" : ""
             }`}
           >
-            <Link
-              href={shopHref}
-              className="inline-flex items-center gap-1 transition hover:opacity-70"
-            >
-              <Search className="h-3.5 w-3.5 md:hidden" />
-              <span className="hidden sm:inline">Search</span>
-            </Link>
-            <Link href="/admin" className="hidden transition hover:opacity-70 sm:inline">
-              Account
+            <Link href="/admin/login" className="transition hover:opacity-70">
+              Login
             </Link>
             <button
               type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 font-semibold transition hover:opacity-75"
+              onClick={() => setSearchOpen((prev) => !prev)}
+              aria-label="Toggle search"
+              className="inline-flex items-center justify-center rounded-md p-1.5 transition hover:bg-black/5"
               style={{ color: primaryColor }}
             >
-              <ShoppingBag className="h-3.5 w-3.5" />
-              <span>Bag ({totalCount})</span>
+              <Search className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label={`Shopping bag with ${totalCount} items`}
+              className="relative inline-flex items-center justify-center rounded-md p-1.5 transition hover:bg-black/5"
+              style={{ color: primaryColor }}
+            >
+              <ShoppingBag className="h-4.5 w-4.5" />
+              <span
+                className="absolute -right-1 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-bold leading-none text-white"
+                style={{ backgroundColor: primaryColor }}
+              >
+                {totalCount}
+              </span>
             </button>
           </div>
         </div>
+
+        {searchOpen && (
+          <div
+            className="border-t bg-[#faf7f2] px-4 py-3 sm:px-6"
+            style={{ borderColor: "#e6decb" }}
+          >
+            <form
+              onSubmit={handleSearchSubmit}
+              className="mx-auto flex max-w-2xl items-center gap-2"
+            >
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  type="search"
+                  autoFocus
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search products, serums, fragrances..."
+                  className="w-full rounded-sm border bg-white py-2 pl-9 pr-3 text-xs text-slate-900 outline-none focus:border-slate-700"
+                  style={{ borderColor: accentColor }}
+                />
+              </div>
+              <button
+                type="submit"
+                style={{ backgroundColor: primaryColor }}
+                className="rounded-sm px-4 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase text-white transition hover:opacity-90"
+              >
+                Search
+              </button>
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                aria-label="Close search bar"
+                className="rounded-sm p-2 text-slate-500 hover:bg-black/5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
+        )}
       </header>
 
       <main className="flex-1">{children}</main>
