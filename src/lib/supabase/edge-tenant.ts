@@ -1,0 +1,139 @@
+export interface EdgeTenantMatch {
+  id: string;
+  slug: string;
+  name: string;
+  subdomain: string | null;
+  custom_domain: string | null;
+  is_suspended: boolean;
+  subscription_status: string;
+  subscription_expires_at: string;
+}
+
+interface CacheEntry {
+  tenant: EdgeTenantMatch | null;
+  expiresAt: number;
+}
+
+const CACHE_TTL_MS = 30_000;
+const hostCache = new Map<string, CacheEntry>();
+
+export function normalizeHost(rawHost: string | null): string {
+  if (!rawHost) return "";
+  return rawHost.split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
+}
+
+export function isPlatformRootHost(host: string): boolean {
+  if (!host) return true;
+  const configuredRoot = normalizeHost(process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000");
+  if (host === "localhost" || host === "127.0.0.1") return true;
+  if (configuredRoot && (host === configuredRoot || host === `www.${configuredRoot}`)) {
+    return true;
+  }
+  if (host.endsWith(".vercel.app") && !host.includes("--")) {
+    // Allow direct platform preview domain unless a tenant explicitly claimed it
+    return true;
+  }
+  return false;
+}
+
+export function extractSubdomainSlug(host: string): string | null {
+  const configuredRoot = normalizeHost(process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000");
+  if (host.endsWith(".localhost")) {
+    const sub = host.slice(0, -".localhost".length);
+    return sub && sub !== "www" ? sub : null;
+  }
+  if (configuredRoot && configuredRoot !== "localhost" && host.endsWith(`.${configuredRoot}`)) {
+    const sub = host.slice(0, -(`.${configuredRoot}`.length));
+    return sub && sub !== "www" ? sub : null;
+  }
+  return null;
+}
+
+export function invalidateEdgeTenantCache(host?: string): void {
+  if (!host) {
+    hostCache.clear();
+    return;
+  }
+  hostCache.delete(normalizeHost(host));
+}
+
+export async function getTenantByHostEdge(rawHost: string | null): Promise<EdgeTenantMatch | null> {
+  const host = normalizeHost(rawHost);
+  if (!host) return null;
+
+  const cached = hostCache.get(host);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.tenant;
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseKey || supabaseUrl.includes("your-project-id")) {
+    const slugFromSub = extractSubdomainSlug(host);
+    const demoTenant: EdgeTenantMatch | null =
+      slugFromSub === "demo" || host === "demo.platform.local" || host === "demo.platform.com"
+        ? {
+            id: "11111111-1111-4111-8111-111111111111",
+            slug: "demo",
+            name: "Medzar Botanicals",
+            subdomain: "demo.platform.local",
+            custom_domain: null,
+            is_suspended: false,
+            subscription_status: "active",
+            subscription_expires_at: new Date(Date.now() + 30 * 86400_000).toISOString(),
+          }
+        : slugFromSub
+          ? {
+              id: slugFromSub,
+              slug: slugFromSub,
+              name: slugFromSub,
+              subdomain: host,
+              custom_domain: null,
+              is_suspended: false,
+              subscription_status: "active",
+              subscription_expires_at: new Date(Date.now() + 30 * 86400_000).toISOString(),
+            }
+          : null;
+
+    hostCache.set(host, { tenant: demoTenant, expiresAt: Date.now() + 5_000 });
+    return demoTenant;
+  }
+
+  try {
+    const subSlug = extractSubdomainSlug(host);
+    const orFilters = [
+      `custom_domain.eq.${host}`,
+      `subdomain.eq.${host}`,
+      ...(subSlug ? [`slug.eq.${subSlug}`] : []),
+    ].join(",");
+
+    const endpoint = new URL(`${supabaseUrl}/rest/v1/tenants`);
+    endpoint.searchParams.set(
+      "select",
+      "id,slug,name,subdomain,custom_domain,is_suspended,subscription_status,subscription_expires_at"
+    );
+    endpoint.searchParams.set("or", `(${orFilters})`);
+    endpoint.searchParams.set("limit", "1");
+
+    const res = await fetch(endpoint.toString(), {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
+      },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      return null;
+    }
+
+    const rows = (await res.json()) as EdgeTenantMatch[];
+    const match = rows[0] ?? null;
+    hostCache.set(host, { tenant: match, expiresAt: Date.now() + CACHE_TTL_MS });
+    return match;
+  } catch {
+    return null;
+  }
+}

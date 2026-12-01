@@ -1,0 +1,73 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { PageBlockRenderer } from "@/components/storefront/PageBlockRenderer";
+import { getPaginatedProducts, getTenantPageBySlug } from "@/lib/data-service";
+import { getStorefrontRoutingContext } from "@/lib/tenant-context";
+import { getTenantLockState } from "@/lib/tenant-lock";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ tenantId: string }>;
+}): Promise<Metadata> {
+  const { tenantId } = await params;
+  const { tenant } = await getStorefrontRoutingContext(tenantId);
+  if (!tenant) return { title: "Store Not Found" };
+  return {
+    title: tenant.seo_title || tenant.name,
+    description: tenant.seo_description || tenant.tagline,
+  };
+}
+
+export default async function StorefrontHomePage({
+  params,
+}: {
+  params: Promise<{ tenantId: string }>;
+}) {
+  const { tenantId } = await params;
+  const { tenant, basePath } = await getStorefrontRoutingContext(tenantId);
+  if (!tenant) notFound();
+
+  const [homePage, productsResult] = await Promise.all([
+    getTenantPageBySlug(tenant.id, "home"),
+    getPaginatedProducts({ tenantId: tenant.id, page: 1, limit: 12, onlyActive: true }),
+  ]);
+
+  const lock = getTenantLockState(tenant);
+  const blocks = homePage?.blocks ?? [
+    {
+      id: "default-hero",
+      type: "hero_banner" as const,
+      data: {
+        badge: "Official Storefront",
+        headline: tenant.name,
+        subheadline: tenant.tagline,
+        ctaLabel: "Browse Catalog",
+        ctaHref: "/shop",
+        imageUrl: "/images/cosmetics-collection.jpg",
+      },
+    },
+    {
+      id: "default-grid",
+      type: "product_grid" as const,
+      data: {
+        title: "Featured Collection",
+        subtitle: "Explore our curated lineup",
+        limit: 8,
+        onlyFeatured: false,
+      },
+    },
+  ];
+
+  return (
+    <PageBlockRenderer
+      blocks={blocks}
+      products={productsResult.items}
+      tenant={tenant}
+      basePath={basePath}
+      locked={lock.locked}
+    />
+  );
+}

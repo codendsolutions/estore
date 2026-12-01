@@ -1,0 +1,1553 @@
+import crypto from "crypto";
+import { getDemoStore } from "@/lib/demo-store";
+import {
+  createSupabaseAdminClient,
+  isServiceRoleConfigured,
+  isSupabaseServerConfigured,
+} from "@/lib/supabase/server";
+import { invalidateEdgeTenantCache, normalizeHost } from "@/lib/supabase/edge-tenant";
+import { getTenantLockState } from "@/lib/tenant-lock";
+import { computeRoiSummary, slugify } from "@/lib/utils";
+import type {
+  AdSpend,
+  Order,
+  OrderItem,
+  OrderStatus,
+  PaginatedResult,
+  PaymentMethod,
+  Product,
+  RoiSummary,
+  StorePage,
+  SubscriptionPlan,
+  SubscriptionStatus,
+  SuperadminMetrics,
+  Tenant,
+  TenantThemeSettings,
+} from "@/types/store";
+
+function hasLiveSupabase(): boolean {
+  return isSupabaseServerConfigured() && isServiceRoleConfigured();
+}
+
+function getClient() {
+  return createSupabaseAdminClient();
+}
+
+export function normalizePagination(page?: number, limit?: number, defaultLimit = 12) {
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || defaultLimit));
+  const safePage = Math.max(1, Number(page) || 1);
+  const from = (safePage - 1) * safeLimit;
+  const to = from + safeLimit - 1;
+  return { page: safePage, limit: safeLimit, from, to };
+}
+
+function isUuid(val: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+}
+
+// ============================================================================
+// Tenant Resolution & Theme
+// ============================================================================
+export async function resolveTenantByIdentifier(identifier: string): Promise<Tenant | null> {
+  const clean = identifier.trim();
+  if (!clean) return null;
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    return (
+      store.tenants.find(
+        (t) => t.id === clean || t.slug.toLowerCase() === clean.toLowerCase()
+      ) ?? null
+    );
+  }
+
+  const supabase = getClient();
+  const query = supabase.from("tenants").select("*");
+  const { data } = isUuid(clean)
+    ? await query.eq("id", clean).maybeSingle()
+    : await query.eq("slug", clean.toLowerCase()).maybeSingle();
+  return (data as Tenant | null) ?? null;
+}
+
+export async function resolveTenantByHost(rawHost: string | null): Promise<Tenant | null> {
+  const host = normalizeHost(rawHost);
+  if (!host) return null;
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    const match = store.tenants.find(
+      (t) =>
+        t.custom_domain?.toLowerCase() === host ||
+        t.subdomain?.toLowerCase() === host ||
+        host.startsWith(`${t.slug.toLowerCase()}.`)
+    );
+    return match ?? null;
+  }
+
+  const supabase = getClient();
+  const { data } = await supabase
+    .from("tenants")
+    .select("*")
+    .or(`custom_domain.eq.${host},subdomain.eq.${host}`)
+    .limit(1)
+    .maybeSingle();
+
+  if (data) return data as Tenant;
+
+  const subSlug = host.split(".")[0];
+  if (subSlug && subSlug !== "www" && subSlug !== "localhost") {
+    const { data: bySlug } = await supabase
+      .from("tenants")
+      .select("*")
+      .eq("slug", subSlug)
+      .maybeSingle();
+    return (bySlug as Tenant | null) ?? null;
+  }
+
+  return null;
+}
+
+export async function getTenantThemeSettings(tenantId: string): Promise<TenantThemeSettings | null> {
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    return store.themeSettings.find((s) => s.tenant_id === tenantId) ?? null;
+  }
+
+  const supabase = getClient();
+  const { data } = await supabase
+    .from("tenant_theme_settings")
+    .select("*")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  return (data as TenantThemeSettings | null) ?? null;
+}
+
+export async function updateTenantAndTheme(
+  tenantId: string,
+  updates: Partial<
+    Pick<
+      Tenant,
+      | "name"
+      | "tagline"
+      | "logo_url"
+      | "theme_color"
+      | "accent_color"
+      | "currency"
+      | "support_email"
+      | "support_phone"
+      | "address"
+      | "seo_title"
+      | "seo_description"
+    >
+  > &
+    Partial<
+      Pick<
+        TenantThemeSettings,
+        "announcement_bar" | "header_style" | "footer_text" | "background_color" | "font_family"
+      >
+    >
+): Promise<Tenant> {
+  const tenant = await resolveTenantByIdentifier(tenantId);
+  if (!tenant) throw new Error("Tenant not found.");
+  const lock = getTenantLockState(tenant);
+  if (lock.locked) throw new Error(lock.message || "Tenant account is locked.");
+
+  const now = new Date().toISOString();
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    const target = store.tenants.find((t) => t.id === tenantId);
+    if (!target) throw new Error("Tenant not found.");
+    Object.assign(target, {
+      ...(updates.name !== undefined ? { name: updates.name } : {}),
+      ...(updates.tagline !== undefined ? { tagline: updates.tagline } : {}),
+      ...(updates.logo_url !== undefined ? { logo_url: updates.logo_url } : {}),
+      ...(updates.theme_color !== undefined ? { theme_color: updates.theme_color } : {}),
+      ...(updates.accent_color !== undefined ? { accent_color: updates.accent_color } : {}),
+      ...(updates.currency !== undefined ? { currency: updates.currency } : {}),
+      ...(updates.support_email !== undefined ? { support_email: updates.support_email } : {}),
+      ...(updates.support_phone !== undefined ? { support_phone: updates.support_phone } : {}),
+      ...(updates.address !== undefined ? { address: updates.address } : {}),
+      ...(updates.seo_title !== undefined ? { seo_title: updates.seo_title } : {}),
+      ...(updates.seo_description !== undefined ? { seo_description: updates.seo_description } : {}),
+      updated_at: now,
+    });
+    const theme = store.themeSettings.find((s) => s.tenant_id === tenantId);
+    if (theme) {
+      Object.assign(theme, {
+        ...(updates.theme_color !== undefined ? { theme_color: updates.theme_color } : {}),
+        ...(updates.accent_color !== undefined ? { accent_color: updates.accent_color } : {}),
+        ...(updates.logo_url !== undefined ? { logo_url: updates.logo_url } : {}),
+        ...(updates.announcement_bar !== undefined
+          ? { announcement_bar: updates.announcement_bar }
+          : {}),
+        ...(updates.header_style !== undefined ? { header_style: updates.header_style } : {}),
+        ...(updates.footer_text !== undefined ? { footer_text: updates.footer_text } : {}),
+        ...(updates.background_color !== undefined
+          ? { background_color: updates.background_color }
+          : {}),
+        ...(updates.font_family !== undefined ? { font_family: updates.font_family } : {}),
+        updated_at: now,
+      });
+    }
+    return target;
+  }
+
+  const supabase = getClient();
+  const tenantPayload: Record<string, unknown> = { updated_at: now };
+  for (const key of [
+    "name",
+    "tagline",
+    "logo_url",
+    "theme_color",
+    "accent_color",
+    "currency",
+    "support_email",
+    "support_phone",
+    "address",
+    "seo_title",
+    "seo_description",
+  ] as const) {
+    if (updates[key] !== undefined) tenantPayload[key] = updates[key];
+  }
+
+  const { data: updatedTenant, error } = await supabase
+    .from("tenants")
+    .update(tenantPayload)
+    .eq("id", tenantId)
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+
+  const themePayload: Record<string, unknown> = { tenant_id: tenantId, updated_at: now };
+  for (const key of [
+    "theme_color",
+    "accent_color",
+    "logo_url",
+    "announcement_bar",
+    "header_style",
+    "footer_text",
+    "background_color",
+    "font_family",
+  ] as const) {
+    if (updates[key] !== undefined) themePayload[key] = updates[key];
+  }
+  await supabase.from("tenant_theme_settings").upsert(themePayload, { onConflict: "tenant_id" });
+
+  return updatedTenant as Tenant;
+}
+
+// ============================================================================
+// Storefront & Admin Products (Server-Side Pagination)
+// ============================================================================
+export interface ProductQueryOptions {
+  tenantId: string;
+  page?: number;
+  limit?: number;
+  q?: string;
+  category?: string;
+  onlyActive?: boolean;
+  onlyFeatured?: boolean;
+  statusFilter?: "all" | "active" | "inactive" | "low_stock";
+  sort?: "newest" | "price_asc" | "price_desc" | "title_asc";
+}
+
+export async function getPaginatedProducts(
+  opts: ProductQueryOptions
+): Promise<PaginatedResult<Product>> {
+  const { page, limit, from, to } = normalizePagination(opts.page, opts.limit, 12);
+  const q = opts.q?.trim().toLowerCase() || "";
+  const category = opts.category?.trim() || "";
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    let list = store.products.filter((p) => p.tenant_id === opts.tenantId);
+
+    if (opts.onlyActive) {
+      list = list.filter((p) => p.is_active);
+    }
+    if (opts.onlyFeatured) {
+      list = list.filter((p) => p.is_featured);
+    }
+    if (opts.statusFilter === "active") list = list.filter((p) => p.is_active);
+    if (opts.statusFilter === "inactive") list = list.filter((p) => !p.is_active);
+    if (opts.statusFilter === "low_stock") list = list.filter((p) => p.stock <= 10);
+
+    if (category && category.toLowerCase() !== "all") {
+      list = list.filter((p) => p.category.toLowerCase() === category.toLowerCase());
+    }
+    if (q) {
+      list = list.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q)
+      );
+    }
+
+    list = [...list].sort((a, b) => {
+      if (opts.sort === "price_asc") return a.price - b.price;
+      if (opts.sort === "price_desc") return b.price - a.price;
+      if (opts.sort === "title_asc") return a.title.localeCompare(b.title);
+      return b.created_at.localeCompare(a.created_at);
+    });
+
+    const total = list.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * limit;
+    return {
+      items: list.slice(start, start + limit),
+      total,
+      page: safePage,
+      limit,
+      totalPages,
+    };
+  }
+
+  const supabase = getClient();
+  let query = supabase
+    .from("products")
+    .select("*", { count: "exact" })
+    .eq("tenant_id", opts.tenantId);
+
+  if (opts.onlyActive) query = query.eq("is_active", true);
+  if (opts.onlyFeatured) query = query.eq("is_featured", true);
+  if (opts.statusFilter === "active") query = query.eq("is_active", true);
+  if (opts.statusFilter === "inactive") query = query.eq("is_active", false);
+  if (opts.statusFilter === "low_stock") query = query.lte("stock", 10);
+
+  if (category && category.toLowerCase() !== "all") {
+    query = query.ilike("category", category);
+  }
+  if (q) {
+    query = query.or(`title.ilike.%${q}%,sku.ilike.%${q}%,category.ilike.%${q}%`);
+  }
+
+  if (opts.sort === "price_asc") query = query.order("price", { ascending: true });
+  else if (opts.sort === "price_desc") query = query.order("price", { ascending: false });
+  else if (opts.sort === "title_asc") query = query.order("title", { ascending: true });
+  else query = query.order("created_at", { ascending: false });
+
+  const { data, count, error } = await query.range(from, to);
+  if (error) throw new Error(error.message);
+
+  const total = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  return {
+    items: (data as Product[]) ?? [],
+    total,
+    page,
+    limit,
+    totalPages,
+  };
+}
+
+export async function getProductCategories(tenantId: string): Promise<string[]> {
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    return Array.from(
+      new Set(
+        store.products
+          .filter((p) => p.tenant_id === tenantId && p.is_active)
+          .map((p) => p.category)
+      )
+    ).sort();
+  }
+
+  const supabase = getClient();
+  const { data } = await supabase
+    .from("products")
+    .select("category")
+    .eq("tenant_id", tenantId)
+    .eq("is_active", true);
+
+  return Array.from(new Set(((data as { category: string }[]) ?? []).map((r) => r.category))).sort();
+}
+
+export async function getProductBySlug(tenantId: string, slug: string): Promise<Product | null> {
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    return (
+      store.products.find(
+        (p) => p.tenant_id === tenantId && p.slug.toLowerCase() === slug.toLowerCase()
+      ) ?? null
+    );
+  }
+
+  const supabase = getClient();
+  const { data } = await supabase
+    .from("products")
+    .select("*")
+    .eq("tenant_id", tenantId)
+    .eq("slug", slug)
+    .maybeSingle();
+  return (data as Product | null) ?? null;
+}
+
+export async function createTenantProduct(
+  tenantId: string,
+  payload: Partial<Product> & { title: string; price: number }
+): Promise<Product> {
+  const tenant = await resolveTenantByIdentifier(tenantId);
+  if (!tenant) throw new Error("Tenant not found.");
+  const lock = getTenantLockState(tenant);
+  if (lock.locked) throw new Error(lock.message || "Tenant account is locked.");
+
+  const now = new Date().toISOString();
+  const slug = payload.slug ? slugify(payload.slug) : `${slugify(payload.title)}-${Date.now().toString().slice(-4)}`;
+  const record: Product = {
+    id: crypto.randomUUID(),
+    tenant_id: tenantId,
+    title: payload.title.trim(),
+    slug,
+    sku: payload.sku?.trim() || `SKU-${Date.now().toString().slice(-6)}`,
+    category: payload.category?.trim() || "Skincare",
+    description: payload.description?.trim() || "",
+    price: Number(payload.price) || 0,
+    compare_at_price: payload.compare_at_price ? Number(payload.compare_at_price) : null,
+    cost_price: Number(payload.cost_price) || 0,
+    stock: Math.max(0, Number(payload.stock) || 0),
+    image_url: payload.image_url?.trim() || "/images/cosmetics-collection.jpg",
+    variants: Array.isArray(payload.variants) ? payload.variants : [],
+    is_active: payload.is_active ?? true,
+    is_featured: payload.is_featured ?? false,
+    seo_title: payload.seo_title?.trim() || payload.title.trim(),
+    seo_description: payload.seo_description?.trim() || payload.description?.trim() || "",
+    created_at: now,
+    updated_at: now,
+  };
+
+  if (!hasLiveSupabase()) {
+    getDemoStore().products.unshift(record);
+    return record;
+  }
+
+  const supabase = getClient();
+  const { data, error } = await supabase.from("products").insert(record).select("*").single();
+  if (error) throw new Error(error.message);
+  return data as Product;
+}
+
+export async function updateTenantProduct(
+  tenantId: string,
+  productId: string,
+  updates: Partial<Product>
+): Promise<Product> {
+  const tenant = await resolveTenantByIdentifier(tenantId);
+  if (!tenant) throw new Error("Tenant not found.");
+  const lock = getTenantLockState(tenant);
+  if (lock.locked) throw new Error(lock.message || "Tenant account is locked.");
+
+  const now = new Date().toISOString();
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    const idx = store.products.findIndex((p) => p.id === productId && p.tenant_id === tenantId);
+    if (idx === -1) throw new Error("Product not found.");
+    const updated = { ...store.products[idx], ...updates, tenant_id: tenantId, updated_at: now };
+    store.products[idx] = updated;
+    return updated;
+  }
+
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("products")
+    .update({ ...updates, updated_at: now })
+    .eq("id", productId)
+    .eq("tenant_id", tenantId)
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return data as Product;
+}
+
+export async function deleteTenantProduct(tenantId: string, productId: string): Promise<void> {
+  const tenant = await resolveTenantByIdentifier(tenantId);
+  if (!tenant) throw new Error("Tenant not found.");
+  const lock = getTenantLockState(tenant);
+  if (lock.locked) throw new Error(lock.message || "Tenant account is locked.");
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    store.products = store.products.filter(
+      (p) => !(p.id === productId && p.tenant_id === tenantId)
+    );
+    return;
+  }
+
+  const supabase = getClient();
+  const { error } = await supabase
+    .from("products")
+    .delete()
+    .eq("id", productId)
+    .eq("tenant_id", tenantId);
+  if (error) throw new Error(error.message);
+}
+
+// ============================================================================
+// Pages (CMS Builder: tenant_pages with fallback to pages)
+// ============================================================================
+export async function getTenantPages(tenantId: string): Promise<StorePage[]> {
+  if (!hasLiveSupabase()) {
+    return getDemoStore().pages.filter((p) => p.tenant_id === tenantId);
+  }
+
+  const supabase = getClient();
+  const { data } = await supabase
+    .from("tenant_pages")
+    .select("*")
+    .eq("tenant_id", tenantId)
+    .order("created_at", { ascending: true });
+
+  if (data && data.length > 0) return data as StorePage[];
+
+  const { data: legacy } = await supabase
+    .from("pages")
+    .select("*")
+    .eq("tenant_id", tenantId)
+    .order("created_at", { ascending: true });
+  return (legacy as StorePage[]) ?? [];
+}
+
+export async function getTenantPageBySlug(
+  tenantId: string,
+  slug: string
+): Promise<StorePage | null> {
+  const pages = await getTenantPages(tenantId);
+  return pages.find((p) => p.slug.toLowerCase() === slug.toLowerCase()) ?? null;
+}
+
+export async function upsertTenantPage(
+  tenantId: string,
+  page: Partial<StorePage> & { slug: string; title: string }
+): Promise<StorePage> {
+  const tenant = await resolveTenantByIdentifier(tenantId);
+  if (!tenant) throw new Error("Tenant not found.");
+  const lock = getTenantLockState(tenant);
+  if (lock.locked) throw new Error(lock.message || "Tenant account is locked.");
+
+  const now = new Date().toISOString();
+  const cleanSlug = slugify(page.slug) || "home";
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    const existingIdx = store.pages.findIndex(
+      (p) => p.tenant_id === tenantId && p.slug === cleanSlug
+    );
+    if (existingIdx >= 0) {
+      const updated = {
+        ...store.pages[existingIdx],
+        ...page,
+        slug: cleanSlug,
+        updated_at: now,
+      };
+      store.pages[existingIdx] = updated;
+      return updated;
+    }
+    const created: StorePage = {
+      id: crypto.randomUUID(),
+      tenant_id: tenantId,
+      slug: cleanSlug,
+      title: page.title,
+      is_published: page.is_published ?? true,
+      seo_title: page.seo_title ?? page.title,
+      seo_description: page.seo_description ?? "",
+      blocks: page.blocks ?? [],
+      created_at: now,
+      updated_at: now,
+    };
+    store.pages.push(created);
+    return created;
+  }
+
+  const supabase = getClient();
+  const payload = {
+    tenant_id: tenantId,
+    slug: cleanSlug,
+    title: page.title,
+    is_published: page.is_published ?? true,
+    seo_title: page.seo_title ?? page.title,
+    seo_description: page.seo_description ?? "",
+    blocks: page.blocks ?? [],
+    updated_at: now,
+  };
+
+  const { data, error } = await supabase
+    .from("tenant_pages")
+    .upsert(payload, { onConflict: "tenant_id,slug" })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+
+  // Keep legacy pages table synced if present
+  await supabase.from("pages").upsert(payload, { onConflict: "tenant_id,slug" });
+
+  return data as StorePage;
+}
+
+// ============================================================================
+// Orders & Checkout (Server-Side Pagination + Subscription Lock + Stock)
+// ============================================================================
+export interface OrderQueryOptions {
+  tenantId: string;
+  page?: number;
+  limit?: number;
+  q?: string;
+  status?: string;
+}
+
+export async function getPaginatedOrders(opts: OrderQueryOptions): Promise<PaginatedResult<Order>> {
+  const { page, limit, from, to } = normalizePagination(opts.page, opts.limit, 10);
+  const q = opts.q?.trim().toLowerCase() || "";
+  const status = opts.status?.trim() || "";
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    let list = store.orders.filter((o) => o.tenant_id === opts.tenantId);
+
+    if (status && status.toLowerCase() !== "all") {
+      list = list.filter((o) => o.status.toLowerCase() === status.toLowerCase());
+    }
+    if (q) {
+      list = list.filter(
+        (o) =>
+          o.order_number.toLowerCase().includes(q) ||
+          o.customer_name.toLowerCase().includes(q) ||
+          o.customer_email.toLowerCase().includes(q) ||
+          o.city.toLowerCase().includes(q)
+      );
+    }
+
+    list = [...list].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const total = list.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * limit;
+    return {
+      items: list.slice(start, start + limit),
+      total,
+      page: safePage,
+      limit,
+      totalPages,
+    };
+  }
+
+  const supabase = getClient();
+  let query = supabase
+    .from("orders")
+    .select("*, items:order_items(*)", { count: "exact" })
+    .eq("tenant_id", opts.tenantId);
+
+  if (status && status.toLowerCase() !== "all") {
+    query = query.eq("status", status);
+  }
+  if (q) {
+    query = query.or(
+      `order_number.ilike.%${q}%,customer_name.ilike.%${q}%,customer_email.ilike.%${q}%,city.ilike.%${q}%`
+    );
+  }
+
+  const { data, count, error } = await query
+    .order("created_at", { ascending: false })
+    .range(from, to);
+  if (error) throw new Error(error.message);
+
+  const total = count ?? 0;
+  return {
+    items: (data as Order[]) ?? [],
+    total,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  };
+}
+
+export async function updateTenantOrderStatus(
+  tenantId: string,
+  orderId: string,
+  status: OrderStatus
+): Promise<Order> {
+  const tenant = await resolveTenantByIdentifier(tenantId);
+  if (!tenant) throw new Error("Tenant not found.");
+  const lock = getTenantLockState(tenant);
+  if (lock.locked) throw new Error(lock.message || "Tenant account is locked.");
+
+  const now = new Date().toISOString();
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    const order = store.orders.find((o) => o.id === orderId && o.tenant_id === tenantId);
+    if (!order) throw new Error("Order not found.");
+    order.status = status;
+    order.updated_at = now;
+    return order;
+  }
+
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("orders")
+    .update({ status, updated_at: now })
+    .eq("id", orderId)
+    .eq("tenant_id", tenantId)
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return data as Order;
+}
+
+export interface CheckoutInput {
+  tenantId: string;
+  customer_name: string;
+  customer_email: string;
+  customer_phone: string;
+  shipping_address: string;
+  city: string;
+  postal_code?: string;
+  payment_method: PaymentMethod;
+  notes?: string;
+  items: {
+    productId: string;
+    variantId?: string | null;
+    quantity: number;
+  }[];
+}
+
+export async function createStorefrontOrder(input: CheckoutInput): Promise<Order> {
+  const tenant = await resolveTenantByIdentifier(input.tenantId);
+  if (!tenant) throw new Error("Store not found.");
+
+  const lock = getTenantLockState(tenant);
+  if (lock.locked) {
+    throw new Error(lock.message || "Checkout is locked because this store subscription is inactive.");
+  }
+
+  if (!input.items.length) {
+    throw new Error("Your cart is empty.");
+  }
+
+  const now = new Date().toISOString();
+  const orderId = crypto.randomUUID();
+  const orderNumber = `ORD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    let subtotal = 0;
+    let totalCost = 0;
+    const orderItems: OrderItem[] = [];
+
+    for (const item of input.items) {
+      const product = store.products.find(
+        (p) => p.id === item.productId && p.tenant_id === tenant.id
+      );
+      if (!product) throw new Error("One of the products in your cart is unavailable.");
+      const qty = Math.max(1, Number(item.quantity) || 1);
+      const variant = item.variantId
+        ? product.variants.find((v) => v.id === item.variantId)
+        : undefined;
+      const unitPrice = product.price + (variant?.priceDelta ?? 0);
+      const lineTotal = unitPrice * qty;
+      subtotal += lineTotal;
+      totalCost += product.cost_price * qty;
+
+      product.stock = Math.max(0, product.stock - qty);
+      if (variant) {
+        variant.stock = Math.max(0, variant.stock - qty);
+      }
+
+      orderItems.push({
+        id: crypto.randomUUID(),
+        tenant_id: tenant.id,
+        order_id: orderId,
+        product_id: product.id,
+        product_title: product.title,
+        sku: variant?.sku || product.sku,
+        variant_name: variant?.name ?? null,
+        quantity: qty,
+        unit_price: unitPrice,
+        unit_cost: product.cost_price,
+        line_total: lineTotal,
+        image_url: product.image_url,
+      });
+    }
+
+    const order: Order = {
+      id: orderId,
+      tenant_id: tenant.id,
+      order_number: orderNumber,
+      customer_name: input.customer_name.trim(),
+      customer_email: input.customer_email.trim().toLowerCase(),
+      customer_phone: input.customer_phone.trim(),
+      shipping_address: input.shipping_address.trim(),
+      city: input.city.trim(),
+      postal_code: input.postal_code?.trim() || "",
+      payment_method: input.payment_method,
+      status: "Pending",
+      subtotal,
+      shipping_fee: 0,
+      total_amount: subtotal,
+      total_cost: totalCost,
+      notes: input.notes?.trim() || null,
+      created_at: now,
+      updated_at: now,
+      items: orderItems,
+    };
+
+    store.orders.unshift(order);
+
+    const existingCust = store.customers.find(
+      (c) => c.tenant_id === tenant.id && c.email === order.customer_email
+    );
+    if (existingCust) {
+      existingCust.orders_count += 1;
+      existingCust.total_spent += order.total_amount;
+      existingCust.last_order_at = now;
+      existingCust.updated_at = now;
+    } else {
+      store.customers.push({
+        id: crypto.randomUUID(),
+        tenant_id: tenant.id,
+        full_name: order.customer_name,
+        email: order.customer_email,
+        phone: order.customer_phone,
+        city: order.city,
+        address: order.shipping_address,
+        orders_count: 1,
+        total_spent: order.total_amount,
+        last_order_at: now,
+        created_at: now,
+        updated_at: now,
+      });
+    }
+
+    return order;
+  }
+
+  const supabase = getClient();
+  const productIds = input.items.map((i) => i.productId);
+  const { data: dbProducts, error: prodErr } = await supabase
+    .from("products")
+    .select("*")
+    .eq("tenant_id", tenant.id)
+    .in("id", productIds);
+
+  if (prodErr) throw new Error(prodErr.message);
+  const prodMap = new Map(((dbProducts as Product[]) ?? []).map((p) => [p.id, p]));
+
+  let subtotal = 0;
+  let totalCost = 0;
+  const orderItems: OrderItem[] = [];
+
+  for (const item of input.items) {
+    const product = prodMap.get(item.productId);
+    if (!product) throw new Error("One of the products in your cart is unavailable.");
+    const qty = Math.max(1, Number(item.quantity) || 1);
+    const variant = item.variantId
+      ? product.variants.find((v) => v.id === item.variantId)
+      : undefined;
+    const unitPrice = Number(product.price) + Number(variant?.priceDelta ?? 0);
+    const unitCost = Number(product.cost_price) || 0;
+    const lineTotal = unitPrice * qty;
+
+    subtotal += lineTotal;
+    totalCost += unitCost * qty;
+
+    orderItems.push({
+      id: crypto.randomUUID(),
+      tenant_id: tenant.id,
+      order_id: orderId,
+      product_id: product.id,
+      product_title: product.title,
+      sku: variant?.sku || product.sku,
+      variant_name: variant?.name ?? null,
+      quantity: qty,
+      unit_price: unitPrice,
+      unit_cost: unitCost,
+      line_total: lineTotal,
+      image_url: product.image_url,
+    });
+  }
+
+  const { data: createdOrder, error: orderErr } = await supabase
+    .from("orders")
+    .insert({
+      id: orderId,
+      tenant_id: tenant.id,
+      order_number: orderNumber,
+      customer_name: input.customer_name.trim(),
+      customer_email: input.customer_email.trim().toLowerCase(),
+      customer_phone: input.customer_phone.trim(),
+      shipping_address: input.shipping_address.trim(),
+      city: input.city.trim(),
+      postal_code: input.postal_code?.trim() || "",
+      payment_method: input.payment_method,
+      status: "Pending",
+      subtotal,
+      shipping_fee: 0,
+      total_amount: subtotal,
+      total_cost: totalCost,
+      notes: input.notes?.trim() || null,
+    })
+    .select("*")
+    .single();
+  if (orderErr) throw new Error(orderErr.message);
+
+  const { error: itemsErr } = await supabase.from("order_items").insert(orderItems);
+  if (itemsErr) throw new Error(itemsErr.message);
+
+  for (const item of input.items) {
+    await supabase.rpc("deduct_product_stock", {
+      p_tenant_id: tenant.id,
+      p_product_id: item.productId,
+      p_qty: Math.max(1, Number(item.quantity) || 1),
+      p_variant_id: item.variantId ?? null,
+    });
+  }
+
+  const { data: existingCustomer } = await supabase
+    .from("customers")
+    .select("*")
+    .eq("tenant_id", tenant.id)
+    .eq("email", input.customer_email.trim().toLowerCase())
+    .maybeSingle();
+
+  await supabase.from("customers").upsert(
+    {
+      tenant_id: tenant.id,
+      full_name: input.customer_name.trim(),
+      email: input.customer_email.trim().toLowerCase(),
+      phone: input.customer_phone.trim(),
+      city: input.city.trim(),
+      address: input.shipping_address.trim(),
+      orders_count: (existingCustomer?.orders_count ?? 0) + 1,
+      total_spent: Number(existingCustomer?.total_spent ?? 0) + subtotal,
+      last_order_at: now,
+      updated_at: now,
+    },
+    { onConflict: "tenant_id,email" }
+  );
+
+  return { ...(createdOrder as Order), items: orderItems };
+}
+
+// ============================================================================
+// Marketing Expenses & ROI Analytics
+// ============================================================================
+export async function getTenantRoiAnalytics(
+  tenantId: string
+): Promise<{ summary: RoiSummary; expenses: AdSpend[] }> {
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    const orders = store.orders.filter((o) => o.tenant_id === tenantId);
+    const expenses = store.marketingExpenses
+      .filter((e) => e.tenant_id === tenantId)
+      .sort((a, b) => b.spend_date.localeCompare(a.spend_date));
+    return { summary: computeRoiSummary(orders, expenses), expenses };
+  }
+
+  const supabase = getClient();
+  const [{ data: orders }, { data: expenses }] = await Promise.all([
+    supabase.from("orders").select("*").eq("tenant_id", tenantId),
+    supabase
+      .from("marketing_expenses")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("spend_date", { ascending: false }),
+  ]);
+
+  const safeOrders = (orders as Order[]) ?? [];
+  const safeExpenses = (expenses as AdSpend[]) ?? [];
+  return {
+    summary: computeRoiSummary(safeOrders, safeExpenses),
+    expenses: safeExpenses,
+  };
+}
+
+export async function addTenantMarketingExpense(
+  tenantId: string,
+  payload: {
+    spend_date: string;
+    channel: string;
+    campaign_name: string;
+    amount: number;
+    notes?: string;
+  }
+): Promise<AdSpend> {
+  const tenant = await resolveTenantByIdentifier(tenantId);
+  if (!tenant) throw new Error("Tenant not found.");
+  const lock = getTenantLockState(tenant);
+  if (lock.locked) throw new Error(lock.message || "Tenant account is locked.");
+
+  const record: AdSpend = {
+    id: crypto.randomUUID(),
+    tenant_id: tenantId,
+    spend_date: payload.spend_date,
+    channel: payload.channel.trim(),
+    campaign_name: payload.campaign_name.trim(),
+    amount: Math.max(0, Number(payload.amount) || 0),
+    notes: payload.notes?.trim() || null,
+    created_at: new Date().toISOString(),
+  };
+
+  if (!hasLiveSupabase()) {
+    getDemoStore().marketingExpenses.unshift(record);
+    return record;
+  }
+
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("marketing_expenses")
+    .insert(record)
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+
+  await supabase.from("ad_spends").insert(record);
+  return data as AdSpend;
+}
+
+// ============================================================================
+// Super Admin: Tenants, Onboarding, Subscriptions, MRR & Custom Domains
+// ============================================================================
+export interface TenantQueryOptions {
+  page?: number;
+  limit?: number;
+  q?: string;
+  status?: string;
+  plan?: string;
+}
+
+export async function getSuperadminMetrics(): Promise<SuperadminMetrics> {
+  let tenants: Tenant[] = [];
+  if (!hasLiveSupabase()) {
+    tenants = getDemoStore().tenants;
+  } else {
+    const { data } = await getClient().from("tenants").select("*");
+    tenants = (data as Tenant[]) ?? [];
+  }
+
+  let activeTenants = 0;
+  let expiredTenants = 0;
+  let suspendedTenants = 0;
+  let customDomainsConnected = 0;
+  let totalMrr = 0;
+
+  for (const t of tenants) {
+    const lock = getTenantLockState(t);
+    if (t.is_suspended) {
+      suspendedTenants += 1;
+    } else if (lock.reason === "expired") {
+      expiredTenants += 1;
+    } else {
+      activeTenants += 1;
+      totalMrr += Number(t.monthly_fee) || 0;
+    }
+    if (t.custom_domain) {
+      customDomainsConnected += 1;
+    }
+  }
+
+  return {
+    totalTenants: tenants.length,
+    activeTenants,
+    expiredTenants,
+    suspendedTenants,
+    customDomainsConnected,
+    totalMrr,
+  };
+}
+
+export async function getPaginatedTenants(
+  opts: TenantQueryOptions
+): Promise<PaginatedResult<Tenant>> {
+  const { page, limit, from, to } = normalizePagination(opts.page, opts.limit, 10);
+  const q = opts.q?.trim().toLowerCase() || "";
+  const status = opts.status?.trim().toLowerCase() || "all";
+  const plan = opts.plan?.trim() || "all";
+
+  if (!hasLiveSupabase()) {
+    let list = [...getDemoStore().tenants];
+
+    if (q) {
+      list = list.filter(
+        (t) =>
+          t.name.toLowerCase().includes(q) ||
+          t.slug.toLowerCase().includes(q) ||
+          t.support_email.toLowerCase().includes(q) ||
+          (t.custom_domain && t.custom_domain.toLowerCase().includes(q)) ||
+          (t.subdomain && t.subdomain.toLowerCase().includes(q))
+      );
+    }
+
+    if (status !== "all") {
+      list = list.filter((t) => {
+        const lock = getTenantLockState(t);
+        if (status === "suspended") return t.is_suspended;
+        if (status === "expired") return !t.is_suspended && lock.reason === "expired";
+        if (status === "active") return !lock.locked;
+        return t.subscription_status.toLowerCase() === status;
+      });
+    }
+
+    if (plan !== "all") {
+      list = list.filter((t) => t.subscription_plan.toLowerCase() === plan.toLowerCase());
+    }
+
+    list.sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const total = list.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * limit;
+    return {
+      items: list.slice(start, start + limit),
+      total,
+      page: safePage,
+      limit,
+      totalPages,
+    };
+  }
+
+  const supabase = getClient();
+  let query = supabase.from("tenants").select("*", { count: "exact" });
+
+  if (q) {
+    query = query.or(
+      `name.ilike.%${q}%,slug.ilike.%${q}%,support_email.ilike.%${q}%,custom_domain.ilike.%${q}%,subdomain.ilike.%${q}%`
+    );
+  }
+  if (plan !== "all") {
+    query = query.eq("subscription_plan", plan);
+  }
+  if (status === "suspended") {
+    query = query.eq("is_suspended", true);
+  } else if (status === "expired") {
+    query = query
+      .eq("is_suspended", false)
+      .or(`subscription_status.eq.expired,subscription_expires_at.lte.${new Date().toISOString()}`);
+  } else if (status === "active") {
+    query = query
+      .eq("is_suspended", false)
+      .neq("subscription_status", "expired")
+      .gt("subscription_expires_at", new Date().toISOString());
+  }
+
+  const { data, count, error } = await query
+    .order("created_at", { ascending: false })
+    .range(from, to);
+  if (error) throw new Error(error.message);
+
+  const total = count ?? 0;
+  return {
+    items: (data as Tenant[]) ?? [],
+    total,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  };
+}
+
+export interface CreateTenantBrandInput {
+  name: string;
+  slug?: string;
+  ownerEmail: string;
+  ownerPassword: string;
+  subscriptionPlan: SubscriptionPlan;
+  monthlyFee: number;
+  expiresAt: string;
+  subdomain?: string;
+  customDomain?: string;
+  currency?: string;
+}
+
+export async function createBrandTenant(input: CreateTenantBrandInput): Promise<Tenant> {
+  const now = new Date().toISOString();
+  const cleanSlug = slugify(input.slug || input.name) || `brand-${Date.now().toString().slice(-4)}`;
+  const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "platform.local")
+    .replace(/:\d+$/, "")
+    .toLowerCase();
+  const cleanSubdomain =
+    input.subdomain?.trim().toLowerCase() || `${cleanSlug}.${rootDomain}`;
+  const cleanCustomDomain = input.customDomain?.trim().toLowerCase() || null;
+
+  const tenant: Tenant = {
+    id: crypto.randomUUID(),
+    slug: cleanSlug,
+    name: input.name.trim(),
+    tagline: "Modern Direct-to-Consumer Brand Store",
+    logo_url: null,
+    theme_color: "#0f172a",
+    accent_color: "#2563eb",
+    currency: input.currency || "USD",
+    support_email: input.ownerEmail.trim().toLowerCase(),
+    support_phone: "",
+    address: "",
+    subdomain: cleanSubdomain,
+    custom_domain: cleanCustomDomain,
+    custom_domain_verified: false,
+    domain_verification_json: {},
+    monthly_fee: Math.max(0, Number(input.monthlyFee) || 0),
+    is_suspended: false,
+    subscription_plan: input.subscriptionPlan,
+    subscription_status: "active",
+    subscription_expires_at: new Date(input.expiresAt).toISOString(),
+    seo_title: `${input.name.trim()} | Official Store`,
+    seo_description: `Shop official products from ${input.name.trim()}.`,
+    created_at: now,
+    updated_at: now,
+  };
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    if (store.tenants.some((t) => t.slug === cleanSlug)) {
+      throw new Error(`Store slug "${cleanSlug}" already exists.`);
+    }
+    if (
+      cleanCustomDomain &&
+      store.tenants.some((t) => t.custom_domain?.toLowerCase() === cleanCustomDomain)
+    ) {
+      throw new Error(`Custom domain "${cleanCustomDomain}" is already assigned.`);
+    }
+
+    store.tenants.unshift(tenant);
+    store.themeSettings.push({
+      id: `theme-${tenant.id}`,
+      tenant_id: tenant.id,
+      theme_color: tenant.theme_color,
+      accent_color: tenant.accent_color,
+      background_color: "#f8fafc",
+      font_family: "Inter",
+      announcement_bar: `Welcome to ${tenant.name}`,
+      header_style: "clean",
+      footer_text: tenant.name,
+      logo_url: null,
+      created_at: now,
+      updated_at: now,
+    });
+    store.pages.push({
+      id: crypto.randomUUID(),
+      tenant_id: tenant.id,
+      slug: "home",
+      title: "Home",
+      is_published: true,
+      seo_title: tenant.seo_title,
+      seo_description: tenant.seo_description,
+      blocks: [
+        {
+          id: `blk_${Date.now()}`,
+          type: "hero_banner",
+          data: {
+            badge: "New Brand Store",
+            headline: `Welcome to ${tenant.name}`,
+            subheadline: tenant.tagline,
+            ctaLabel: "Shop Catalog",
+            ctaHref: "/shop",
+            imageUrl: "/images/cosmetics-collection.jpg",
+          },
+        },
+        {
+          id: `blk_grid_${Date.now()}`,
+          type: "product_grid",
+          data: {
+            title: "Featured Products",
+            subtitle: "Explore our latest releases",
+            limit: 8,
+            onlyFeatured: false,
+          },
+        },
+      ],
+      created_at: now,
+      updated_at: now,
+    });
+    store.subscriptions.unshift({
+      id: crypto.randomUUID(),
+      tenant_id: tenant.id,
+      plan: tenant.subscription_plan,
+      monthly_fee: tenant.monthly_fee,
+      status: "active",
+      starts_at: now,
+      expires_at: tenant.subscription_expires_at,
+      notes: "Initial brand onboarding",
+      created_at: now,
+    });
+    store.ownerCredentials[tenant.support_email] = {
+      email: tenant.support_email,
+      password: input.ownerPassword,
+      tenantId: tenant.id,
+    };
+
+    invalidateEdgeTenantCache();
+    return tenant;
+  }
+
+  const supabase = getClient();
+  const { data: insertedTenant, error: tenantErr } = await supabase
+    .from("tenants")
+    .insert({
+      id: tenant.id,
+      slug: tenant.slug,
+      name: tenant.name,
+      tagline: tenant.tagline,
+      theme_color: tenant.theme_color,
+      accent_color: tenant.accent_color,
+      currency: tenant.currency,
+      support_email: tenant.support_email,
+      subdomain: tenant.subdomain,
+      custom_domain: tenant.custom_domain,
+      custom_domain_verified: false,
+      monthly_fee: tenant.monthly_fee,
+      is_suspended: false,
+      subscription_plan: tenant.subscription_plan,
+      subscription_status: "active",
+      subscription_expires_at: tenant.subscription_expires_at,
+      seo_title: tenant.seo_title,
+      seo_description: tenant.seo_description,
+    })
+    .select("*")
+    .single();
+  if (tenantErr) throw new Error(tenantErr.message);
+
+  // Create owner user in Supabase Auth with tenant_id claim
+  const { data: authData, error: authErr } = await supabase.auth.admin.createUser({
+    email: tenant.support_email,
+    password: input.ownerPassword,
+    email_confirm: true,
+    app_metadata: {
+      tenant_id: tenant.id,
+      tenant_slug: tenant.slug,
+      role: "owner",
+    },
+  });
+  if (authErr) {
+    await supabase.from("tenants").delete().eq("id", tenant.id);
+    throw new Error(`Owner signup failed: ${authErr.message}`);
+  }
+
+  if (authData.user) {
+    await supabase.from("profiles").insert({
+      id: authData.user.id,
+      tenant_id: tenant.id,
+      full_name: `${tenant.name} Owner`,
+      email: tenant.support_email,
+      role: "owner",
+    });
+  }
+
+  await supabase.from("tenant_theme_settings").insert({
+    tenant_id: tenant.id,
+    theme_color: tenant.theme_color,
+    accent_color: tenant.accent_color,
+    background_color: "#f8fafc",
+    font_family: "Inter",
+    announcement_bar: `Welcome to ${tenant.name}`,
+    header_style: "clean",
+    footer_text: tenant.name,
+  });
+
+  const homePagePayload = {
+    tenant_id: tenant.id,
+    slug: "home",
+    title: "Home",
+    is_published: true,
+    seo_title: tenant.seo_title,
+    seo_description: tenant.seo_description,
+    blocks: [
+      {
+        id: `blk_${Date.now()}`,
+        type: "hero_banner",
+        data: {
+          badge: "Official Store",
+          headline: `Welcome to ${tenant.name}`,
+          subheadline: tenant.tagline,
+          ctaLabel: "Shop Catalog",
+          ctaHref: "/shop",
+          imageUrl: "/images/cosmetics-collection.jpg",
+        },
+      },
+      {
+        id: `blk_grid_${Date.now()}`,
+        type: "product_grid",
+        data: {
+          title: "Featured Products",
+          subtitle: "Explore our latest releases",
+          limit: 8,
+          onlyFeatured: false,
+        },
+      },
+    ],
+  };
+
+  await Promise.all([
+    supabase.from("tenant_pages").insert(homePagePayload),
+    supabase.from("pages").insert(homePagePayload),
+    supabase.from("subscriptions").insert({
+      tenant_id: tenant.id,
+      plan: tenant.subscription_plan,
+      monthly_fee: tenant.monthly_fee,
+      status: "active",
+      starts_at: now,
+      expires_at: tenant.subscription_expires_at,
+      notes: "Initial brand onboarding",
+    }),
+  ]);
+
+  invalidateEdgeTenantCache();
+  return insertedTenant as Tenant;
+}
+
+export async function updateTenantSubscriptionOrState(
+  tenantId: string,
+  updates: {
+    is_suspended?: boolean;
+    subscription_plan?: SubscriptionPlan;
+    subscription_status?: SubscriptionStatus;
+    subscription_expires_at?: string;
+    monthly_fee?: number;
+    extendDays?: number;
+    subdomain?: string | null;
+    custom_domain?: string | null;
+    custom_domain_verified?: boolean;
+    domain_verification_json?: Record<string, unknown>;
+  }
+): Promise<Tenant> {
+  const existing = await resolveTenantByIdentifier(tenantId);
+  if (!existing) throw new Error("Tenant not found.");
+
+  const now = new Date();
+  let nextExpiresAt = updates.subscription_expires_at ?? existing.subscription_expires_at;
+
+  if (updates.extendDays && updates.extendDays > 0) {
+    const baseMs = Math.max(now.getTime(), new Date(existing.subscription_expires_at).getTime());
+    nextExpiresAt = new Date(baseMs + updates.extendDays * 86400_000).toISOString();
+  }
+
+  const nextStatus: SubscriptionStatus =
+    updates.subscription_status ??
+    (new Date(nextExpiresAt).getTime() > now.getTime() ? "active" : "expired");
+
+  const patch: Partial<Tenant> = {
+    ...(updates.is_suspended !== undefined ? { is_suspended: updates.is_suspended } : {}),
+    ...(updates.subscription_plan !== undefined
+      ? { subscription_plan: updates.subscription_plan }
+      : {}),
+    subscription_status: nextStatus,
+    subscription_expires_at: nextExpiresAt,
+    ...(updates.monthly_fee !== undefined ? { monthly_fee: updates.monthly_fee } : {}),
+    ...(updates.subdomain !== undefined ? { subdomain: updates.subdomain } : {}),
+    ...(updates.custom_domain !== undefined ? { custom_domain: updates.custom_domain } : {}),
+    ...(updates.custom_domain_verified !== undefined
+      ? { custom_domain_verified: updates.custom_domain_verified }
+      : {}),
+    ...(updates.domain_verification_json !== undefined
+      ? { domain_verification_json: updates.domain_verification_json }
+      : {}),
+    updated_at: now.toISOString(),
+  };
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    const target = store.tenants.find((t) => t.id === existing.id);
+    if (!target) throw new Error("Tenant not found.");
+    Object.assign(target, patch);
+
+    if (updates.extendDays || updates.subscription_plan || updates.monthly_fee !== undefined) {
+      store.subscriptions.unshift({
+        id: crypto.randomUUID(),
+        tenant_id: target.id,
+        plan: target.subscription_plan,
+        monthly_fee: target.monthly_fee,
+        status: target.is_suspended ? "suspended" : target.subscription_status,
+        starts_at: now.toISOString(),
+        expires_at: target.subscription_expires_at,
+        notes: updates.extendDays
+          ? `Extended by ${updates.extendDays} days via Super Admin`
+          : "Updated via Super Admin",
+        created_at: now.toISOString(),
+      });
+    }
+
+    invalidateEdgeTenantCache();
+    return target;
+  }
+
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("tenants")
+    .update(patch)
+    .eq("id", existing.id)
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+
+  if (updates.extendDays || updates.subscription_plan || updates.monthly_fee !== undefined) {
+    await supabase.from("subscriptions").insert({
+      tenant_id: existing.id,
+      plan: (data as Tenant).subscription_plan,
+      monthly_fee: (data as Tenant).monthly_fee,
+      status: (data as Tenant).is_suspended ? "suspended" : (data as Tenant).subscription_status,
+      starts_at: now.toISOString(),
+      expires_at: (data as Tenant).subscription_expires_at,
+      notes: updates.extendDays
+        ? `Extended by ${updates.extendDays} days via Super Admin`
+        : "Updated via Super Admin",
+    });
+  }
+
+  invalidateEdgeTenantCache();
+  return data as Tenant;
+}
+
+export async function authenticateTenantOwner(
+  tenantId: string,
+  email: string,
+  password: string
+): Promise<{ userId: string; email: string; role: "owner" | "manager" | "staff" }> {
+  const cleanEmail = email.trim().toLowerCase();
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    const cred = store.ownerCredentials[cleanEmail];
+    if (cred && cred.tenantId === tenantId && cred.password === password) {
+      return { userId: `demo-${tenantId}`, email: cleanEmail, role: "owner" };
+    }
+    const tenant = store.tenants.find((t) => t.id === tenantId);
+    if (
+      tenant &&
+      (cleanEmail === tenant.support_email.toLowerCase() || cleanEmail === "demo@medzar.local") &&
+      password === "password123"
+    ) {
+      return { userId: `demo-${tenantId}`, email: cleanEmail, role: "owner" };
+    }
+    throw new Error("Invalid store admin credentials for this tenant.");
+  }
+
+  const supabase = getClient();
+  const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
+    email: cleanEmail,
+    password,
+  });
+  if (signInErr || !signInData.user) {
+    throw new Error(signInErr?.message || "Invalid email or password.");
+  }
+
+  const user = signInData.user;
+  const metaTenant = user.app_metadata?.tenant_id as string | undefined;
+  let resolvedTenantId = metaTenant;
+  let role: "owner" | "manager" | "staff" = "owner";
+
+  if (!resolvedTenantId) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("tenant_id, role")
+      .eq("id", user.id)
+      .maybeSingle();
+    resolvedTenantId = profile?.tenant_id;
+    if (profile?.role === "manager" || profile?.role === "staff") {
+      role = profile.role;
+    }
+  }
+
+  if (resolvedTenantId !== tenantId) {
+    throw new Error("Access denied: this account does not belong to the selected store.");
+  }
+
+  return { userId: user.id, email: user.email || cleanEmail, role };
+}

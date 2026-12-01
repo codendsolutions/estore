@@ -1,0 +1,56 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { PageBlockRenderer } from "@/components/storefront/PageBlockRenderer";
+import { getPaginatedProducts, getTenantPageBySlug } from "@/lib/data-service";
+import { getStorefrontRoutingContext } from "@/lib/tenant-context";
+import { getTenantLockState } from "@/lib/tenant-lock";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ tenantId: string; slug: string }>;
+}): Promise<Metadata> {
+  const { tenantId, slug } = await params;
+  const { tenant } = await getStorefrontRoutingContext(tenantId);
+  if (!tenant) return { title: "Page" };
+  const page = await getTenantPageBySlug(tenant.id, slug);
+  return {
+    title: page?.seo_title || `${page?.title || slug} | ${tenant.name}`,
+    description: page?.seo_description || tenant.tagline,
+  };
+}
+
+export default async function StorefrontCmsPage({
+  params,
+}: {
+  params: Promise<{ tenantId: string; slug: string }>;
+}) {
+  const { tenantId, slug } = await params;
+  const { tenant, basePath } = await getStorefrontRoutingContext(tenantId);
+  if (!tenant) notFound();
+
+  const [page, productsResult] = await Promise.all([
+    getTenantPageBySlug(tenant.id, slug),
+    getPaginatedProducts({ tenantId: tenant.id, page: 1, limit: 8, onlyActive: true }),
+  ]);
+
+  if (!page || !page.is_published) {
+    notFound();
+  }
+
+  const lock = getTenantLockState(tenant);
+
+  return (
+    <div className="py-4">
+      <PageBlockRenderer
+        blocks={page.blocks}
+        products={productsResult.items}
+        tenant={tenant}
+        basePath={basePath}
+        locked={lock.locked}
+      />
+    </div>
+  );
+}
