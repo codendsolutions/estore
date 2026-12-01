@@ -136,9 +136,6 @@ export function StorefrontShell({
               headerStyle === "centered" ? "flex-1" : ""
             }`}
           >
-            <Link href="/admin/login" className="transition hover:opacity-70">
-              Login
-            </Link>
             <button
               type="button"
               onClick={() => setSearchOpen((prev) => !prev)}
@@ -148,6 +145,9 @@ export function StorefrontShell({
             >
               <Search className="h-4 w-4" />
             </button>
+            <Link href="/admin/login" className="transition hover:opacity-70">
+              Login
+            </Link>
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
