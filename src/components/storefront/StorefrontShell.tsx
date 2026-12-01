@@ -597,58 +597,52 @@ export function StorefrontShell({
         </div>
       </footer>
 
-      {/* Upgraded Luxury Editorial Bag Drawer */}
+      {/* Centered Branded Shopping Bag Modal (matching Login & Tracking style) */}
       {drawerOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-slate-900/45 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
           onClick={() => setDrawerOpen(false)}
         >
           <div
-            className="flex h-full w-full max-w-md flex-col bg-[#faf7f2] shadow-2xl"
+            className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-sm border bg-[#faf7f2] shadow-2xl"
+            style={{ borderColor: accentColor }}
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              className="flex items-center justify-between border-b bg-white px-5 py-4"
-              style={{ borderColor: "#e6decb" }}
+              className="relative px-6 py-5 text-center text-[#faf7f2]"
+              style={{ backgroundColor: primaryColor }}
             >
-              <div className="flex items-center gap-2.5">
-                <ShoppingBag className="h-4.5 w-4.5" style={{ color: primaryColor }} />
-                <div>
-                  <h2
-                    className="font-editorial text-base font-medium leading-tight"
-                    style={{ color: primaryColor }}
-                  >
-                    Your Shopping Bag
-                  </h2>
-                  <p className="text-[11px] text-slate-500">
-                    {totalCount} {totalCount === 1 ? "item" : "items"} selected
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {items.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={clearCart}
-                    className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 hover:text-red-600"
-                  >
-                    Clear
-                  </button>
-                )}
+              {items.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setDrawerOpen(false)}
-                  aria-label="Close shopping bag"
-                  className="rounded-md p-1.5 text-slate-500 hover:bg-black/5"
+                  onClick={clearCart}
+                  className="absolute left-4 top-4 text-xs font-semibold uppercase tracking-wider text-white/80 hover:text-white"
                 >
-                  <X className="h-4 w-4" />
+                  Clear
                 </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close shopping bag"
+                className="absolute right-3 top-3 rounded-md p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10">
+                <ShoppingBag className="h-5 w-5 text-white" />
               </div>
+              <h2 className="mt-2 text-xl font-semibold tracking-tight">
+                Your Shopping Bag
+              </h2>
+              <p className="mt-0.5 text-xs tracking-wider uppercase opacity-80">
+                {totalCount} {totalCount === 1 ? "item" : "items"} selected — {tenant.name}
+              </p>
             </div>
 
             {items.length > 0 && (
               <div
-                className="border-b bg-white/70 px-5 py-3 text-[11px]"
+                className="border-b bg-white px-5 py-3 text-xs"
                 style={{ borderColor: "#e6decb" }}
               >
                 <div className="flex items-center justify-between font-medium text-slate-700">
@@ -670,24 +664,21 @@ export function StorefrontShell({
 
             <div className="no-scrollbar flex-1 space-y-3 overflow-y-auto p-5">
               {items.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center py-12 text-center">
+                <div className="flex flex-col items-center justify-center py-10 text-center">
                   <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#e6decb] bg-white">
                     <ShoppingBag className="h-6 w-6" style={{ color: primaryColor }} />
                   </div>
-                  <p
-                    className="font-editorial mt-4 text-lg"
-                    style={{ color: primaryColor }}
-                  >
+                  <p className="mt-4 text-lg font-semibold" style={{ color: primaryColor }}>
                     Your bag is currently empty
                   </p>
-                  <p className="mt-1 max-w-xs text-xs text-slate-500">
+                  <p className="mt-1 max-w-xs text-sm text-slate-500">
                     Discover our natural skincare serums, cosmetics, and botanical rituals.
                   </p>
                   <Link
                     href={shopHref}
                     onClick={() => setDrawerOpen(false)}
                     style={{ backgroundColor: primaryColor }}
-                    className="mt-5 inline-flex items-center gap-1.5 rounded-sm px-5 py-2.5 text-[11px] font-semibold tracking-[0.14em] uppercase text-white transition hover:opacity-90"
+                    className="mt-5 inline-flex items-center gap-1.5 rounded-sm px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
                   >
                     Explore Products
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -718,12 +709,12 @@ export function StorefrontShell({
                           <Link
                             href={`${basePath}/products/${item.slug}`}
                             onClick={() => setDrawerOpen(false)}
-                            className="font-editorial block truncate text-xs font-medium text-slate-900 hover:underline"
+                            className="block truncate text-sm font-medium text-slate-900 hover:underline"
                           >
                             {item.title}
                           </Link>
                           {item.variantName && (
-                            <span className="mt-0.5 inline-block rounded-sm bg-[#faf7f2] px-1.5 py-0.5 text-[10px] text-slate-600">
+                            <span className="mt-0.5 inline-block rounded-sm bg-[#faf7f2] px-2 py-0.5 text-xs text-slate-600">
                               {item.variantName}
                             </span>
                           )}
@@ -734,7 +725,7 @@ export function StorefrontShell({
                           aria-label={`Remove ${item.title}`}
                           className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
 
@@ -747,7 +738,7 @@ export function StorefrontShell({
                           >
                             <Minus className="h-3 w-3" />
                           </button>
-                          <span className="w-6 text-center text-xs font-semibold">
+                          <span className="w-7 text-center text-xs font-semibold">
                             {item.quantity}
                           </span>
                           <button
@@ -761,13 +752,13 @@ export function StorefrontShell({
 
                         <div className="text-right">
                           <span
-                            className="text-xs font-bold"
+                            className="text-sm font-bold"
                             style={{ color: primaryColor }}
                           >
                             {formatCurrency(item.unitPrice * item.quantity, tenant.currency)}
                           </span>
                           {item.quantity > 1 && (
-                            <p className="text-[10px] text-slate-400">
+                            <p className="text-xs text-slate-400">
                               {formatCurrency(item.unitPrice, tenant.currency)} ea
                             </p>
                           )}
@@ -807,7 +798,7 @@ export function StorefrontShell({
                     ? undefined
                     : { backgroundColor: primaryColor }
                 }
-                className={`mt-4 flex w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-[11px] font-semibold tracking-[0.15em] uppercase text-white transition ${
+                className={`mt-4 flex w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-xs font-semibold tracking-wider uppercase text-white transition ${
                   items.length === 0 || lockedMessage
                     ? "pointer-events-none bg-slate-300"
                     : "hover:opacity-90"
@@ -821,7 +812,7 @@ export function StorefrontShell({
                 <Link
                   href={`${basePath}/bag`}
                   onClick={() => setDrawerOpen(false)}
-                  className="mt-2.5 block text-center text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500 hover:text-slate-900"
+                  className="mt-2.5 block text-center text-xs font-medium uppercase tracking-wider text-slate-500 hover:text-slate-900"
                 >
                   View Full Bag Page
                 </Link>
