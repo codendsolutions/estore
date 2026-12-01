@@ -525,10 +525,8 @@ export function StorefrontShell({
       <main className="flex-1">{children}</main>
 
       <footer className="mt-12 text-[#f6f2ea]" style={{ backgroundColor: primaryColor }}>
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-6 text-xs font-normal tracking-wide sm:flex-row sm:px-6">
-          <div className="hidden flex-1 sm:block" />
-
-          <div className="flex flex-wrap items-center justify-center gap-3 text-center font-normal opacity-95">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 text-xs font-normal tracking-wide sm:flex-row sm:items-center sm:px-6">
+          <div className="flex flex-wrap items-center justify-start gap-3 text-left font-normal opacity-95">
             <Link href={`${basePath}/pages/privacy`} className="transition hover:opacity-75">
               Privacy
             </Link>
@@ -541,14 +539,14 @@ export function StorefrontShell({
                 href="https://codendsolutions.com/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-normal underline underline-offset-4 transition hover:opacity-80"
+                className="font-normal transition hover:opacity-80"
               >
                 CodEnd Solutions
               </a>
             </span>
           </div>
 
-          <div className="flex flex-1 items-center justify-end gap-4">
+          <div className="flex items-center justify-end gap-4 sm:ml-auto">
             {theme?.twitter_url && (
               <a
                 href={theme.twitter_url}
@@ -666,7 +664,7 @@ export function StorefrontShell({
               </div>
             )}
 
-            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+            <div className="no-scrollbar flex-1 space-y-3 overflow-y-auto p-5">
               {items.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center py-12 text-center">
                   <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#e6decb] bg-white">
@@ -946,7 +944,7 @@ export function StorefrontShell({
           onClick={() => setTrackingOpen(false)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-sm border bg-white shadow-2xl"
+            className="no-scrollbar max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-sm border bg-white shadow-2xl"
             style={{ borderColor: accentColor }}
             onClick={(e) => e.stopPropagation()}
           >
