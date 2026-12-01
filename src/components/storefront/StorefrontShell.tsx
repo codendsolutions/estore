@@ -533,8 +533,12 @@ export function StorefrontShell({
             <span aria-hidden="true" className="opacity-50">
               |
             </span>
+            <span className="font-normal">All rights reserved.</span>
+            <span aria-hidden="true" className="opacity-50">
+              |
+            </span>
             <span className="font-normal">
-              All rights reserved.{" "}
+              Powered by{" "}
               <a
                 href="https://codendsolutions.com/"
                 target="_blank"
