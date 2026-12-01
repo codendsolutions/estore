@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Loader2,
   Lock,
+  Menu,
   Minus,
   Plus,
   Search,
@@ -58,6 +59,7 @@ export function StorefrontShell({
   } = useCart();
 
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Product[]>([]);
   const [searchTotal, setSearchTotal] = useState(0);
@@ -290,7 +292,21 @@ export function StorefrontShell({
           borderColor: "#e6decb",
         }}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5">
+          {/* Mobile Hamburger Trigger */}
+          <div className={headerStyle === "centered" ? "flex flex-1 items-center md:hidden" : "flex items-center md:hidden"}>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              className="inline-flex items-center justify-center rounded-lg p-1.5 transition hover:bg-black/5"
+              style={{ color: primaryColor }}
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+
           {/* Left Navigation */}
           <nav
             className={`items-center gap-5 text-xs font-semibold tracking-wider uppercase text-[#2d3b32] ${
@@ -358,7 +374,7 @@ export function StorefrontShell({
               </svg>
             )}
             <span
-              className="font-editorial text-lg font-normal tracking-tight sm:text-xl"
+              className="font-editorial max-w-[140px] truncate text-base font-normal tracking-tight sm:max-w-none sm:text-xl"
               style={{ color: primaryColor }}
             >
               {tenant.name}
@@ -367,7 +383,7 @@ export function StorefrontShell({
 
           {/* Right Utility Actions: Search icon -> Login -> Bag */}
           <div
-            className={`flex items-center justify-end gap-4 text-xs font-semibold tracking-wider uppercase text-[#2d3b32] ${
+            className={`flex items-center justify-end gap-2 text-xs font-semibold tracking-wider uppercase text-[#2d3b32] sm:gap-4 ${
               headerStyle === "centered" ? "flex-1" : ""
             }`}
           >
@@ -386,7 +402,7 @@ export function StorefrontShell({
                 setLoginError("");
                 setLoginOpen(true);
               }}
-              className={navItemClass(loginOpen)}
+              className={`hidden sm:inline-block ${navItemClass(loginOpen)}`}
               style={{ color: loginOpen ? primaryColor : undefined }}
             >
               LOGIN
@@ -416,8 +432,8 @@ export function StorefrontShell({
             style={{ borderColor: "#e6decb" }}
           >
             <div className="mx-auto max-w-2xl">
-              <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
-                <div className="relative flex-1">
+              <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                <div className="relative min-w-[180px] flex-1">
                   <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
                   <input
                     type="search"
@@ -520,12 +536,80 @@ export function StorefrontShell({
             </div>
           </div>
         )}
+
+        {/* Mobile Slide-Down Navigation Menu */}
+        {mobileMenuOpen && (
+          <nav
+            aria-label="Mobile navigation"
+            className="border-t bg-[#faf7f2] px-4 py-4 shadow-md md:hidden"
+            style={{ borderColor: "#e6decb" }}
+          >
+            <div className="flex flex-col gap-1 text-xs font-semibold tracking-wider uppercase text-[#2d3b32]">
+              <Link
+                href={homeHref}
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2.5 transition hover:bg-black/5"
+                style={{ color: isHomeActive ? primaryColor : undefined }}
+              >
+                Home
+              </Link>
+              <Link
+                href={aboutHref}
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2.5 transition hover:bg-black/5"
+                style={{ color: isAboutActive ? primaryColor : undefined }}
+              >
+                About
+              </Link>
+              <Link
+                href={shopHref}
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2.5 transition hover:bg-black/5"
+                style={{ color: isProductsActive ? primaryColor : undefined }}
+              >
+                Products
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setTrackingError("");
+                  setTrackingOpen(true);
+                }}
+                className="rounded-lg px-3 py-2.5 text-left uppercase transition hover:bg-black/5"
+                style={{ color: isTrackingActive ? primaryColor : undefined }}
+              >
+                Tracking
+              </button>
+              <Link
+                href={contactHref}
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2.5 transition hover:bg-black/5"
+                style={{ color: isContactActive ? primaryColor : undefined }}
+              >
+                Contact
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setLoginError("");
+                  setLoginOpen(true);
+                }}
+                className="mt-1 rounded-lg border px-3 py-2.5 text-left uppercase transition hover:bg-black/5 sm:hidden"
+                style={{ borderColor: "#e6decb", color: primaryColor }}
+              >
+                LOGIN
+              </button>
+            </div>
+          </nav>
+        )}
       </header>
 
       <main className="flex-1">{children}</main>
 
       <footer className="mt-12 text-[#f6f2ea]" style={{ backgroundColor: primaryColor }}>
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 text-xs font-light tracking-wide sm:flex-row sm:items-center sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 pt-6 pb-20 text-xs font-light tracking-wide sm:flex-row sm:items-center sm:px-6 sm:py-6">
           <div className="flex flex-wrap items-center justify-start gap-3 text-left font-light opacity-95">
             <Link href={`${basePath}/pages/privacy`} className="font-light transition hover:opacity-75">
               Privacy
@@ -1097,7 +1181,7 @@ export function StorefrontShell({
                                   />
                                 )}
                                 <span
-                                  className={`block text-xs font-semibold ${
+                                  className={`block break-words text-[10px] font-semibold leading-tight sm:text-xs ${
                                     done ? "text-slate-900" : "text-slate-400"
                                   }`}
                                 >
@@ -1179,7 +1263,7 @@ export function StorefrontShell({
           rel="noopener noreferrer"
           aria-label={`Chat on WhatsApp with ${tenant.name}`}
           title={`WhatsApp Chat (${tenant.name})`}
-          className="animate-whatsapp-float fixed bottom-20 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 hover:bg-[#1ebe5d]"
+          className="animate-whatsapp-float fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 hover:bg-[#1ebe5d] sm:bottom-20 sm:right-5"
         >
           <svg
             viewBox="0 0 32 32"

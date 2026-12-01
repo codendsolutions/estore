@@ -41,7 +41,7 @@ export function ProductDetailClient({
   }
 
   return (
-    <div className="grid gap-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs md:grid-cols-2 md:p-8">
+    <div className="grid gap-6 rounded-2xl border border-[#e6decb] bg-white p-4 shadow-xs sm:gap-8 sm:p-6 md:grid-cols-2 md:p-8">
       <div className="aspect-square overflow-hidden rounded-xl bg-slate-100">
         <img
           src={product.image_url}
@@ -94,8 +94,8 @@ export function ProductDetailClient({
           </div>
         )}
 
-        <div className="mt-6 flex items-center gap-3">
-          <div className="flex items-center rounded-lg border border-slate-200">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex w-fit items-center rounded-lg border border-slate-200">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}

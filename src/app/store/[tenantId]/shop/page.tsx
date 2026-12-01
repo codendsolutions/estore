@@ -104,17 +104,17 @@ export default async function StorefrontShopPage({
           </p>
         </div>
 
-        <form action={shopPath} method="GET" className="flex flex-wrap items-center gap-2">
+        <form action={shopPath} method="GET" className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <input type="hidden" name="page" value="1" />
           <input type="hidden" name="limit" value={String(paginated.limit)} />
           {category !== "all" && <input type="hidden" name="category" value={category} />}
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+          <div className="relative min-w-[160px] flex-1 sm:flex-initial">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
             <input
               name="q"
               defaultValue={q}
               placeholder="Search products..."
-              className="rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs outline-none focus:border-slate-900"
+              className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs outline-none focus:border-slate-900"
             />
           </div>
           <select

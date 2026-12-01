@@ -43,7 +43,7 @@ export function PageBlockRenderer({
               className="border-b"
               style={{ backgroundColor: "#e9e3d8", borderColor: "#dfd7c6" }}
             >
-              <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 md:grid-cols-12 md:py-14">
+              <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-8 sm:gap-8 sm:px-6 sm:py-10 md:grid-cols-12 md:py-14">
                 <div className="md:col-span-6">
                   {block.data.badge && (
                     <p
@@ -54,19 +54,19 @@ export function PageBlockRenderer({
                     </p>
                   )}
                   <h1
-                    className="mt-2 text-3xl leading-[1.15] font-semibold tracking-tight uppercase sm:text-5xl"
+                    className="mt-2 text-2xl leading-[1.15] font-semibold tracking-tight uppercase sm:text-4xl lg:text-5xl"
                     style={{ color: primaryColor }}
                   >
                     {block.data.headline}
                   </h1>
-                  <p className="mt-4 text-sm font-medium tracking-widest uppercase text-[#3f4a42]">
+                  <p className="mt-3 text-xs font-medium tracking-widest uppercase text-[#3f4a42] sm:mt-4 sm:text-sm">
                     {block.data.subheadline}
                   </p>
-                  <div className="mt-7 flex flex-wrap gap-3">
+                  <div className="mt-6 flex flex-wrap gap-3 sm:mt-7">
                     <Link
                       href={href}
                       style={{ backgroundColor: primaryColor }}
-                      className="inline-flex items-center justify-center rounded-lg px-6 py-3 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
+                      className="inline-flex w-full items-center justify-center rounded-lg px-6 py-3 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 sm:w-auto"
                     >
                       {block.data.ctaLabel}
                     </Link>
@@ -98,7 +98,7 @@ export function PageBlockRenderer({
                   {block.data.title}
                 </h2>
               )}
-              <div className="grid gap-5 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
                 {block.data.items.map((card, idx) => {
                   const cardHref = card.ctaHref.startsWith("/")
                     ? `${basePath}${card.ctaHref}`

@@ -52,8 +52,8 @@ export function AdminShell({
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-5 overflow-x-auto">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6">
+          <div className="no-scrollbar flex min-w-0 items-center gap-3 overflow-x-auto sm:gap-5">
             <Link href="/admin" className="flex shrink-0 items-center gap-2">
               <div
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-white"
