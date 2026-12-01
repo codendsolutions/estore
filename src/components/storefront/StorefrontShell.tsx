@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Loader2,
+  Lock,
   Minus,
   Plus,
   Search,
@@ -52,6 +53,16 @@ export function StorefrontShell({
   const [searchResults, setSearchResults] = useState<Product[]>([]);
   const [searchTotal, setSearchTotal] = useState(0);
   const [searching, setSearching] = useState(false);
+
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [loginEmail, setLoginEmail] = useState(
+    tenant.slug === "demo" ? "demo@medzar.local" : tenant.support_email || ""
+  );
+  const [loginPassword, setLoginPassword] = useState("password123");
+  const [loginError, setLoginError] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+
+  const brandLogoUrl = theme?.logo_url || tenant.logo_url;
 
   const homeHref = basePath || "/";
   const shopHref = `${basePath}/shop`;
@@ -121,6 +132,35 @@ export function StorefrontShell({
       quantity: 1,
     });
     setSearchOpen(false);
+  }
+
+  async function handleLoginSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoginError("");
+    setLoginLoading(true);
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tenantIdentifier: tenant.slug,
+          email: loginEmail,
+          password: loginPassword,
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setLoginError(json.error || "Invalid credentials.");
+        return;
+      }
+      setLoginOpen(false);
+      router.push("/admin");
+      router.refresh();
+    } catch {
+      setLoginError("Network error while signing in.");
+    } finally {
+      setLoginLoading(false);
+    }
   }
 
   return (
@@ -214,9 +254,16 @@ export function StorefrontShell({
             >
               <Search className="h-4 w-4" />
             </button>
-            <Link href="/admin/login" className="transition hover:opacity-70">
+            <button
+              type="button"
+              onClick={() => {
+                setLoginError("");
+                setLoginOpen(true);
+              }}
+              className="transition hover:opacity-70"
+            >
               Login
-            </Link>
+            </button>
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
@@ -625,6 +672,116 @@ export function StorefrontShell({
                 </Link>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Same-Screen Branded Store Login Modal */}
+      {loginOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+          onClick={() => setLoginOpen(false)}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-sm border bg-white shadow-2xl"
+            style={{ borderColor: accentColor }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="relative px-6 py-6 text-center text-[#faf7f2]"
+              style={{ backgroundColor: primaryColor }}
+            >
+              <button
+                type="button"
+                onClick={() => setLoginOpen(false)}
+                aria-label="Close login modal"
+                className="absolute right-3 top-3 rounded-md p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-white p-2 shadow-xs">
+                {brandLogoUrl ? (
+                  <img
+                    src={brandLogoUrl}
+                    alt={tenant.name}
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  <svg viewBox="0 0 40 22" className="h-5 w-9" aria-hidden="true">
+                    <path d="M20 19C16 11 9 6 2 7c3 7 10 12 18 12Z" fill={primaryColor} />
+                    <path d="M20 19C24 11 31 6 38 7c-3 7-10 12-18 12Z" fill={accentColor} />
+                  </svg>
+                )}
+              </div>
+
+              <h2 className="font-editorial mt-3 text-2xl font-normal tracking-wide">
+                {tenant.name}
+              </h2>
+              <p className="mt-1 text-[11px] font-medium tracking-[0.14em] uppercase opacity-85">
+                Member &amp; Store Admin Portal
+              </p>
+              {tenant.tagline && (
+                <p className="mt-1 text-xs opacity-75">{tenant.tagline}</p>
+              )}
+            </div>
+
+            <form onSubmit={handleLoginSubmit} className="space-y-4 p-6">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  required
+                  autoFocus
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder={tenant.support_email || "owner@brand.com"}
+                  className="mt-1 w-full rounded-sm border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="mt-1 w-full rounded-sm border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+                />
+              </div>
+
+              {loginError && (
+                <div className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  {loginError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loginLoading}
+                style={{ backgroundColor: primaryColor }}
+                className="flex w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-[11px] font-semibold tracking-[0.15em] uppercase text-white transition hover:opacity-90 disabled:opacity-60"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                {loginLoading ? "Signing In..." : `Sign In to ${tenant.name}`}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+
+              {tenant.slug === "demo" && (
+                <div className="rounded-sm border border-[#e6decb] bg-[#faf7f2] p-3 text-[11px] text-slate-600">
+                  <p className="font-semibold text-slate-800">Demo Store Access</p>
+                  <p className="mt-0.5">
+                    Email: <code>demo@medzar.local</code> · Password: <code>password123</code>
+                  </p>
+                </div>
+              )}
+            </form>
           </div>
         </div>
       )}
