@@ -603,8 +603,8 @@ export function StorefrontShell({
       <main className="flex-1">{children}</main>
 
       <footer className="mt-10 text-[#f6f2ea] sm:mt-12" style={{ backgroundColor: primaryColor }}>
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-5 text-[11px] font-light tracking-wide sm:flex-nowrap sm:px-6 sm:py-6 sm:text-xs">
-          <div className="flex min-w-0 flex-wrap items-center justify-start gap-x-2.5 gap-y-1.5 text-left font-light opacity-95 sm:gap-x-3">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 py-5 text-[11px] font-light tracking-wide sm:flex-row sm:flex-nowrap sm:items-center sm:gap-4 sm:px-6 sm:py-6 sm:text-xs">
+          <div className="flex w-full min-w-0 flex-wrap items-center justify-start gap-x-2.5 gap-y-1.5 text-left font-light opacity-95 sm:w-auto sm:gap-x-3">
             <Link href={`${basePath}/pages/privacy`} className="font-light transition hover:opacity-75">
               Privacy
             </Link>
@@ -628,7 +628,7 @@ export function StorefrontShell({
             </span>
           </div>
 
-          <div className="ml-auto flex shrink-0 items-center justify-end gap-3.5 sm:gap-4">
+          <div className="flex w-full shrink-0 items-center justify-center gap-4 sm:ml-auto sm:w-auto sm:justify-end">
             {theme?.twitter_url && (
               <a
                 href={theme.twitter_url}
