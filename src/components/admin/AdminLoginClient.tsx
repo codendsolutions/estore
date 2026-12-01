@@ -16,13 +16,11 @@ export function AdminLoginClient({
   isCustomDomain: boolean;
 }) {
   const router = useRouter();
-  const [tenantIdentifier, setTenantIdentifier] = useState(initialTenant?.slug || "demo");
-  const [email, setEmail] = useState(
-    initialTenant?.slug === "demo"
-      ? "demo@codendecommerce.local"
-      : initialTenant?.support_email || "demo@codendecommerce.local"
+  const [tenantIdentifier, setTenantIdentifier] = useState(
+    initialTenant?.slug && initialTenant.slug !== "demo" ? initialTenant.slug : ""
   );
-  const [password, setPassword] = useState("password123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -30,8 +28,6 @@ export function AdminLoginClient({
   const accentColor = theme?.accent_color || initialTenant?.accent_color || "#c5a869";
   const pageBg = theme?.background_color || "#f6f2ea";
   const brandName = initialTenant?.name || "CodEnd E-Commerce";
-  const tagline =
-    initialTenant?.tagline || "Clinical Skincare, Velvet Cosmetics & Modern Grooming";
   const logoUrl = theme?.logo_url || initialTenant?.logo_url;
   const backHref = isCustomDomain ? "/" : `/store/${initialTenant?.slug || "demo"}`;
 
@@ -90,9 +86,8 @@ export function AdminLoginClient({
             {brandName}
           </h1>
           <p className="mt-1 text-xs tracking-[0.12em] uppercase opacity-80">
-            Store Admin Sign In
+            Admin Sign In
           </p>
-          <p className="mt-1 text-xs opacity-75">{tagline}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 p-6 sm:p-7">
@@ -104,7 +99,7 @@ export function AdminLoginClient({
               <input
                 value={tenantIdentifier}
                 onChange={(e) => setTenantIdentifier(e.target.value)}
-                placeholder="demo"
+                placeholder="Store slug (optional)"
                 className="mt-1 w-full rounded-lg border border-[#e6decb] bg-[#faf7f2] px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
               />
             </div>
@@ -119,6 +114,7 @@ export function AdminLoginClient({
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter your email"
               className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
             />
           </div>
@@ -132,6 +128,7 @@ export function AdminLoginClient({
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
               className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
             />
           </div>
@@ -152,14 +149,6 @@ export function AdminLoginClient({
             {loading ? "Signing In..." : `Sign In to ${brandName}`}
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
-
-          <div className="rounded-xl border border-[#e6decb] bg-[#faf7f2] p-3 text-xs text-slate-600">
-            <p className="font-semibold text-slate-800">Demo Store Access</p>
-            <p className="mt-0.5">
-              Slug: <code>demo</code> · Email: <code>demo@codendecommerce.local</code> · Pass:{" "}
-              <code>password123</code>
-            </p>
-          </div>
 
           <div className="pt-1 text-center">
             <Link

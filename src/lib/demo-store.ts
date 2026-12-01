@@ -1154,19 +1154,19 @@ function createInitialState(): DemoStoreState {
     marketingExpenses,
     subscriptions,
     ownerCredentials: {
-      "demo@codendecommerce.local": {
-        email: "demo@codendecommerce.local",
-        password: "password123",
+      "test@estore.com": {
+        email: "test@estore.com",
+        password: "12345678",
         tenantId: DEMO_TENANT_ID,
       },
       "hello@auraatelier.com": {
         email: "hello@auraatelier.com",
-        password: "password123",
+        password: "12345678",
         tenantId: SECOND_TENANT_ID,
       },
       "care@velourskin.pk": {
         email: "care@velourskin.pk",
-        password: "password123",
+        password: "12345678",
         tenantId: THIRD_TENANT_ID,
       },
     },

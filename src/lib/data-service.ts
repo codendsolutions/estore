@@ -1736,8 +1736,8 @@ export async function authenticateTenantOwner(
     if (
       tenant &&
       (cleanEmail === tenant.support_email.toLowerCase() ||
-        cleanEmail === "demo@codendecommerce.local") &&
-      password === "password123"
+        cleanEmail === "test@estore.com") &&
+      password === "12345678"
     ) {
       return { userId: `demo-${tenantId}`, email: cleanEmail, role: "owner" };
     }

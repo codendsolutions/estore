@@ -66,10 +66,8 @@ export function StorefrontShell({
   const [searching, setSearching] = useState(false);
 
   const [loginOpen, setLoginOpen] = useState(false);
-  const [loginEmail, setLoginEmail] = useState(
-    tenant.slug === "demo" ? "demo@codendecommerce.local" : tenant.support_email || ""
-  );
-  const [loginPassword, setLoginPassword] = useState("password123");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
 
@@ -943,12 +941,6 @@ export function StorefrontShell({
               <h2 className="font-editorial mt-3 text-2xl font-normal tracking-wide">
                 {tenant.name}
               </h2>
-              <p className="mt-1 text-[11px] font-medium tracking-[0.14em] uppercase opacity-85">
-                Member &amp; Store Admin Portal
-              </p>
-              {tenant.tagline && (
-                <p className="mt-1 text-xs opacity-75">{tenant.tagline}</p>
-              )}
             </div>
 
             <form onSubmit={handleLoginSubmit} className="space-y-4 p-6">
@@ -962,7 +954,7 @@ export function StorefrontShell({
                   autoFocus
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder={tenant.support_email || "owner@brand.com"}
+                  placeholder="Enter your email"
                   className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
                 />
               </div>
@@ -997,15 +989,6 @@ export function StorefrontShell({
                 {loginLoading ? "Signing In..." : `Sign In to ${tenant.name}`}
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
-
-              {tenant.slug === "demo" && (
-                <div className="rounded-lg border border-[#e6decb] bg-[#faf7f2] p-3 text-[11px] text-slate-600">
-                  <p className="font-semibold text-slate-800">Demo Store Access</p>
-                  <p className="mt-0.5">
-                    Email: <code>demo@codendecommerce.local</code> · Password: <code>password123</code>
-                  </p>
-                </div>
-              )}
             </form>
           </div>
         </div>
