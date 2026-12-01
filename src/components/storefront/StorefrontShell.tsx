@@ -220,10 +220,27 @@ export function StorefrontShell({
       style={{ backgroundColor: pageBg }}
     >
       <div
-        className="px-4 py-1.5 text-center text-[11px] font-medium tracking-[0.12em] uppercase text-[#faf7f2]"
+        className="overflow-hidden py-2 text-xs font-medium tracking-wider uppercase text-[#faf7f2]"
         style={{ backgroundColor: primaryColor }}
       >
-        {theme?.announcement_bar || tenant.tagline}
+        <div className="animate-marquee">
+          {[0, 1].map((dup) => (
+            <div key={dup} className="flex shrink-0 items-center gap-8 px-4">
+              <span>{theme?.announcement_bar || tenant.tagline}</span>
+              <span aria-hidden="true" style={{ color: accentColor }}>
+                •
+              </span>
+              <span>Complimentary Same-Day Dispatch Available</span>
+              <span aria-hidden="true" style={{ color: accentColor }}>
+                •
+              </span>
+              <span>{tenant.name} — Pure Botanical Quality</span>
+              <span aria-hidden="true" style={{ color: accentColor }}>
+                •
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
 
       {lockedMessage && (
@@ -245,7 +262,7 @@ export function StorefrontShell({
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           {/* Left Navigation */}
           <nav
-            className={`items-center gap-5 text-[11px] font-medium tracking-[0.15em] uppercase text-[#2d3b32] ${
+            className={`items-center gap-5 text-xs font-semibold tracking-wider uppercase text-[#2d3b32] ${
               headerStyle === "centered" ? "hidden md:flex md:flex-1" : "hidden md:flex"
             }`}
           >
@@ -302,7 +319,7 @@ export function StorefrontShell({
 
           {/* Right Utility Actions: Search icon -> Login -> Bag */}
           <div
-            className={`flex items-center justify-end gap-4 text-[11px] font-medium tracking-[0.15em] uppercase text-[#2d3b32] ${
+            className={`flex items-center justify-end gap-4 text-xs font-semibold tracking-wider uppercase text-[#2d3b32] ${
               headerStyle === "centered" ? "flex-1" : ""
             }`}
           >
@@ -313,7 +330,7 @@ export function StorefrontShell({
               className="inline-flex items-center justify-center rounded-md p-1.5 transition hover:bg-black/5"
               style={{ color: primaryColor }}
             >
-              <Search className="h-4 w-4" />
+              <Search className="h-4.5 w-4.5" />
             </button>
             <button
               type="button"
@@ -332,9 +349,9 @@ export function StorefrontShell({
               className="relative inline-flex items-center justify-center rounded-md p-1.5 transition hover:bg-black/5"
               style={{ color: primaryColor }}
             >
-              <ShoppingBag className="h-4.5 w-4.5" />
+              <ShoppingBag className="h-5 w-5" />
               <span
-                className="absolute -right-1 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-bold leading-none text-white"
+                className="absolute -right-1 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-xs font-bold leading-none text-white"
                 style={{ backgroundColor: primaryColor }}
               >
                 {totalCount}
@@ -477,7 +494,7 @@ export function StorefrontShell({
       <main className="flex-1">{children}</main>
 
       <footer className="mt-12 text-[#f6f2ea]" style={{ backgroundColor: primaryColor }}>
-        <div className="mx-auto flex max-w-6xl items-center justify-center px-4 py-6 text-center text-[11px] tracking-[0.12em] sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-center px-4 py-6 text-center text-xs tracking-wide sm:px-6">
           <div className="flex flex-wrap items-center justify-center gap-3 opacity-95">
             <Link
               href={`${basePath}/pages/privacy`}
@@ -870,13 +887,19 @@ export function StorefrontShell({
               >
                 <X className="h-4 w-4" />
               </button>
-              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10">
-                <Truck className="h-5 w-5 text-white" />
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-white/10">
+                <Truck
+                  className={`h-5 w-5 text-white ${
+                    trackingLoading || trackingResult?.status === "Shipped"
+                      ? "animate-truck-glide"
+                      : ""
+                  }`}
+                />
               </div>
-              <h2 className="font-editorial mt-2 text-xl font-normal tracking-wide">
+              <h2 className="mt-2 text-xl font-semibold tracking-tight">
                 Track Your Order
               </h2>
-              <p className="mt-0.5 text-[11px] tracking-[0.12em] uppercase opacity-80">
+              <p className="mt-0.5 text-xs tracking-wider uppercase opacity-80">
                 Live Dispatch &amp; Shipment Status — {tenant.name}
               </p>
             </div>
@@ -894,20 +917,21 @@ export function StorefrontShell({
                   autoFocus
                   onChange={(e) => setTrackingCode(e.target.value)}
                   placeholder="Enter tracking number (e.g. TRK-MZ-1002)"
-                  className="flex-1 rounded-sm border border-[#e6decb] bg-white px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-slate-700"
+                  className="flex-1 rounded-sm border border-[#e6decb] bg-white px-3 py-2 font-mono text-sm text-slate-900 outline-none focus:border-slate-700"
                 />
                 <button
                   type="submit"
                   disabled={trackingLoading}
                   style={{ backgroundColor: primaryColor }}
-                  className="rounded-sm px-4 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase text-white transition hover:opacity-90 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-sm px-4 py-2 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:opacity-60"
                 >
-                  {trackingLoading ? "Checking..." : "Track"}
+                  {trackingLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {trackingLoading ? "Checking" : "Track"}
                 </button>
               </form>
 
               {tenant.slug === "demo" && (
-                <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                   <span>Allowed demo codes:</span>
                   {["TRK-MZ-1001", "TRK-MZ-1002"].map((sample) => (
                     <button
@@ -917,7 +941,7 @@ export function StorefrontShell({
                         setTrackingCode(sample);
                         void lookupTracking(sample);
                       }}
-                      className="rounded-sm border border-[#e6decb] bg-[#faf7f2] px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-800 hover:bg-[#f1eadc]"
+                      className="rounded-sm border border-[#e6decb] bg-[#faf7f2] px-2.5 py-1 font-mono text-xs font-semibold text-slate-800 hover:bg-[#f1eadc]"
                     >
                       {sample}
                     </button>
@@ -925,62 +949,101 @@ export function StorefrontShell({
                 </div>
               )}
 
+              {trackingLoading && (
+                <div className="space-y-3 rounded-sm border border-[#e6decb] bg-[#faf7f2] p-4">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-white"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      <Truck className="h-4 w-4 animate-truck-glide" />
+                    </div>
+                    <div className="flex-1 space-y-1.5">
+                      <div className="h-3 w-40 animate-pulse rounded bg-[#e6decb]" />
+                      <div className="h-2.5 w-28 animate-pulse rounded bg-[#ede6d7]" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-5 gap-2 pt-2">
+                    {[0, 1, 2, 3, 4].map((i) => (
+                      <div
+                        key={i}
+                        className="h-2 animate-pulse rounded-full bg-[#e6decb]"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {trackingError && (
-                <div className="rounded-sm border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+                <div className="rounded-sm border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
                   {trackingError}
                 </div>
               )}
 
-              {trackingResult && (
-                <div className="space-y-4 rounded-sm border border-[#e6decb] bg-[#faf7f2] p-4">
+              {trackingResult && !trackingLoading && (
+                <div className="space-y-4 rounded-sm border border-[#e6decb] bg-[#faf7f2] p-4 transition-all duration-300">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e6decb] pb-3">
                     <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                         Tracking #{trackingResult.tracking_number}
                       </p>
-                      <p className="font-editorial text-base font-medium text-slate-900">
+                      <p className="text-base font-semibold text-slate-900">
                         Order {trackingResult.order_number}
                       </p>
                     </div>
                     <span
-                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white"
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white"
                       style={{
                         backgroundColor:
                           trackingResult.status === "Cancelled" ? "#dc2626" : primaryColor,
                       }}
                     >
-                      <CheckCircle2 className="h-3 w-3" />
+                      <CheckCircle2 className="h-3.5 w-3.5 animate-pulse" />
                       {trackingResult.status}
                     </span>
                   </div>
 
                   {trackingResult.status !== "Cancelled" && (
-                    <div className="grid grid-cols-5 gap-1.5 text-center">
-                      {TRACKING_STEPS.map((step, idx) => {
-                        const currentIdx = TRACKING_STEPS.indexOf(trackingResult.status);
-                        const done = currentIdx >= idx;
-                        return (
-                          <div key={step} className="space-y-1">
-                            <div
-                              className="h-1.5 w-full rounded-full"
-                              style={{
-                                backgroundColor: done ? primaryColor : "#e6decb",
-                              }}
-                            />
-                            <span
-                              className={`block text-[9px] font-semibold uppercase tracking-wider ${
-                                done ? "text-slate-900" : "text-slate-400"
-                              }`}
-                            >
-                              {step}
-                            </span>
-                          </div>
-                        );
-                      })}
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-5 gap-1.5 text-center">
+                        {TRACKING_STEPS.map((step, idx) => {
+                          const currentIdx = TRACKING_STEPS.indexOf(trackingResult.status);
+                          const done = currentIdx >= idx;
+                          const isCurrent = currentIdx === idx;
+                          return (
+                            <div key={step} className="space-y-1.5">
+                              <div className="relative h-2 w-full overflow-hidden rounded-full bg-[#e6decb]">
+                                <div
+                                  className="h-full rounded-full transition-all duration-700 ease-out"
+                                  style={{
+                                    width: done ? "100%" : "0%",
+                                    backgroundColor: primaryColor,
+                                  }}
+                                />
+                              </div>
+                              <div className="flex items-center justify-center gap-1">
+                                {isCurrent && (
+                                  <span
+                                    className="inline-block h-2 w-2 animate-ping rounded-full"
+                                    style={{ backgroundColor: primaryColor }}
+                                  />
+                                )}
+                                <span
+                                  className={`block text-xs font-semibold ${
+                                    done ? "text-slate-900" : "text-slate-400"
+                                  }`}
+                                >
+                                  {step}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
 
-                  <div className="grid gap-2 text-xs sm:grid-cols-2">
+                  <div className="grid gap-2 text-sm sm:grid-cols-2">
                     <div>
                       <span className="text-slate-500">Destination:</span>{" "}
                       <strong className="text-slate-900">{trackingResult.city}</strong>

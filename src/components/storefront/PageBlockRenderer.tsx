@@ -54,19 +54,19 @@ export function PageBlockRenderer({
                     </p>
                   )}
                   <h1
-                    className="font-editorial mt-2 text-3xl leading-[1.12] font-normal tracking-tight uppercase sm:text-5xl"
+                    className="mt-2 text-3xl leading-[1.15] font-semibold tracking-tight uppercase sm:text-5xl"
                     style={{ color: primaryColor }}
                   >
                     {block.data.headline}
                   </h1>
-                  <p className="mt-4 text-xs font-medium tracking-[0.18em] uppercase text-[#3f4a42] sm:text-sm">
+                  <p className="mt-4 text-sm font-medium tracking-widest uppercase text-[#3f4a42]">
                     {block.data.subheadline}
                   </p>
                   <div className="mt-7 flex flex-wrap gap-3">
                     <Link
                       href={href}
                       style={{ backgroundColor: primaryColor }}
-                      className="inline-flex items-center justify-center rounded-sm px-6 py-3 text-[11px] font-semibold tracking-[0.16em] uppercase text-white transition hover:opacity-90"
+                      className="inline-flex items-center justify-center rounded-sm px-6 py-3 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
                     >
                       {block.data.ctaLabel}
                     </Link>
@@ -117,16 +117,16 @@ export function PageBlockRenderer({
                         />
                       </div>
                       <div className="flex flex-1 flex-col items-center px-3 pb-3 pt-4 text-center">
-                        <h3 className="text-sm font-semibold tracking-[0.1em] uppercase text-slate-900">
+                        <h3 className="text-base font-semibold tracking-wide uppercase text-slate-900">
                           {card.title}
                         </h3>
-                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-600">
                           {card.description}
                         </p>
                         <Link
                           href={cardHref}
                           style={{ backgroundColor: primaryColor }}
-                          className="mt-4 inline-flex items-center justify-center rounded-sm px-5 py-2 text-[10px] font-semibold tracking-[0.15em] uppercase text-white transition hover:opacity-90"
+                          className="mt-4 inline-flex items-center justify-center rounded-sm px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
                         >
                           {card.ctaLabel || "View Product"}
                         </Link>

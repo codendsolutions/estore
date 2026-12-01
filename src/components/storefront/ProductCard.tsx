@@ -55,7 +55,7 @@ export function ProductCard({
           alt={product.title}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
         />
-        <span className="absolute left-2.5 top-2.5 bg-white/90 px-2 py-0.5 text-[10px] font-semibold tracking-[0.1em] uppercase text-slate-700 backdrop-blur">
+        <span className="absolute left-2.5 top-2.5 bg-white/90 px-2.5 py-1 text-xs font-semibold tracking-wider uppercase text-slate-700 backdrop-blur">
           {product.category}
         </span>
       </Link>
@@ -63,21 +63,21 @@ export function ProductCard({
       <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-3 text-center">
         <Link
           href={`${basePath}/products/${product.slug}`}
-          className="font-editorial line-clamp-2 text-sm font-medium tracking-wide text-slate-900 hover:underline"
+          className="line-clamp-2 text-base font-semibold tracking-tight text-slate-900 hover:underline"
         >
           {product.title}
         </Link>
-        <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500">
+        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
           {product.description}
         </p>
 
         <div className="mt-auto pt-3">
           <div className="mb-2.5 flex items-baseline justify-center gap-2">
-            <span className="text-xs font-bold tracking-wide" style={{ color: primaryColor }}>
+            <span className="text-sm font-bold tracking-wide" style={{ color: primaryColor }}>
               {formatCurrency(price, currency)}
             </span>
             {product.compare_at_price && product.compare_at_price > price && (
-              <span className="text-[11px] text-slate-400 line-through">
+              <span className="text-xs text-slate-400 line-through">
                 {formatCurrency(product.compare_at_price, currency)}
               </span>
             )}
@@ -87,7 +87,7 @@ export function ProductCard({
             disabled={disabled || product.stock <= 0}
             onClick={handleQuickAdd}
             style={disabled || product.stock <= 0 ? undefined : { backgroundColor: primaryColor }}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-sm px-3 py-2 text-[10px] font-semibold tracking-[0.14em] uppercase text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-slate-300"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-sm px-3 py-2 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-slate-300"
           >
             <ShoppingBag className="h-3 w-3" />
             {product.stock <= 0 ? "Sold Out" : "Add to Bag"}
