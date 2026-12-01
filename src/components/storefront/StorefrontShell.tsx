@@ -109,8 +109,15 @@ export function StorefrontShell({
   useEffect(() => {
     if (!searchOpen) return;
 
-    const controller = new AbortController();
     const q = searchQuery.trim();
+    if (!q) {
+      setSearchResults([]);
+      setSearchTotal(0);
+      setSearching(false);
+      return;
+    }
+
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       setSearching(true);
       try {
@@ -411,14 +418,14 @@ export function StorefrontShell({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search serums, lipsticks, grooming, SKU..."
-                    className="w-full rounded-sm border bg-white py-2 pl-9 pr-3 text-xs text-slate-900 outline-none focus:border-slate-700"
+                    className="w-full rounded-sm border bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-slate-700"
                     style={{ borderColor: accentColor }}
                   />
                 </div>
                 <button
                   type="submit"
                   style={{ backgroundColor: primaryColor }}
-                  className="rounded-sm px-4 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase text-white transition hover:opacity-90"
+                  className="rounded-sm px-4 py-2 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
                 >
                   Search
                 </button>
@@ -432,95 +439,77 @@ export function StorefrontShell({
                 </button>
               </form>
 
-              <div className="mt-3 overflow-hidden rounded-sm border border-[#e6decb] bg-white">
-                <div className="flex items-center justify-between border-b border-[#f0e9da] bg-[#faf7f2] px-3 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-slate-500">
-                  <span>
-                    {searchQuery.trim()
-                      ? `Live Results for "${searchQuery.trim()}"`
-                      : "Popular Products"}
-                  </span>
-                  {searching ? (
-                    <span className="inline-flex items-center gap-1">
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                      Searching...
-                    </span>
+              {searchQuery.trim().length > 0 && (
+                <div className="mt-3 overflow-hidden rounded-sm border border-[#e6decb] bg-white">
+                  {searchResults.length === 0 && !searching ? (
+                    <div className="px-4 py-5 text-center text-sm text-slate-500">
+                      No matching products found.
+                    </div>
                   ) : (
-                    <span>{searchTotal} matched</span>
+                    <div className="divide-y divide-[#f2ece0]">
+                      {searchResults.map((product) => (
+                        <div
+                          key={product.id}
+                          className="flex items-center justify-between gap-3 px-3 py-2.5 transition hover:bg-[#faf7f2]"
+                        >
+                          <Link
+                            href={`${basePath}/products/${product.slug}`}
+                            onClick={() => setSearchOpen(false)}
+                            className="flex min-w-0 flex-1 items-center gap-3"
+                          >
+                            <img
+                              src={product.image_url}
+                              alt={product.title}
+                              className="h-11 w-11 shrink-0 rounded-sm border border-[#e6decb] object-cover"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-medium text-slate-900">
+                                {product.title}
+                              </p>
+                              <p className="text-xs uppercase tracking-wider text-slate-500">
+                                {product.category} · {product.sku}
+                              </p>
+                            </div>
+                          </Link>
+                          <div className="flex shrink-0 items-center gap-2.5">
+                            <span
+                              className="text-sm font-bold"
+                              style={{ color: primaryColor }}
+                            >
+                              {formatCurrency(product.price, tenant.currency)}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={Boolean(lockedMessage) || product.stock <= 0}
+                              onClick={() => handleQuickAddFromSearch(product)}
+                              style={
+                                lockedMessage || product.stock <= 0
+                                  ? undefined
+                                  : { backgroundColor: primaryColor }
+                              }
+                              className="rounded-sm px-2.5 py-1 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:bg-slate-300"
+                            >
+                              {product.stock <= 0 ? "Sold" : "+ Bag"}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchTotal > 0 && (
+                    <Link
+                      href={`${shopHref}?page=1&limit=12&q=${encodeURIComponent(searchQuery.trim())}`}
+                      onClick={() => setSearchOpen(false)}
+                      className="flex items-center justify-center gap-1.5 border-t border-[#f0e9da] bg-[#faf7f2] px-3 py-2 text-xs font-semibold tracking-wider uppercase transition hover:opacity-80"
+                      style={{ color: primaryColor }}
+                    >
+                      View all {searchTotal} products
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
                   )}
                 </div>
-
-                {searchResults.length === 0 && !searching ? (
-                  <div className="px-4 py-6 text-center text-xs text-slate-500">
-                    No matching products found. Try another keyword.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-[#f2ece0]">
-                    {searchResults.map((product) => (
-                      <div
-                        key={product.id}
-                        className="flex items-center justify-between gap-3 px-3 py-2.5 transition hover:bg-[#faf7f2]"
-                      >
-                        <Link
-                          href={`${basePath}/products/${product.slug}`}
-                          onClick={() => setSearchOpen(false)}
-                          className="flex min-w-0 flex-1 items-center gap-3"
-                        >
-                          <img
-                            src={product.image_url}
-                            alt={product.title}
-                            className="h-11 w-11 shrink-0 rounded-sm border border-[#e6decb] object-cover"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="font-editorial truncate text-xs font-medium text-slate-900">
-                              {product.title}
-                            </p>
-                            <p className="text-[10px] uppercase tracking-wider text-slate-500">
-                              {product.category} · {product.sku}
-                            </p>
-                          </div>
-                        </Link>
-                        <div className="flex shrink-0 items-center gap-2.5">
-                          <span
-                            className="text-xs font-bold"
-                            style={{ color: primaryColor }}
-                          >
-                            {formatCurrency(product.price, tenant.currency)}
-                          </span>
-                          <button
-                            type="button"
-                            disabled={Boolean(lockedMessage) || product.stock <= 0}
-                            onClick={() => handleQuickAddFromSearch(product)}
-                            style={
-                              lockedMessage || product.stock <= 0
-                                ? undefined
-                                : { backgroundColor: primaryColor }
-                            }
-                            className="rounded-sm px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] uppercase text-white transition hover:opacity-90 disabled:bg-slate-300"
-                          >
-                            {product.stock <= 0 ? "Sold" : "+ Bag"}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {searchTotal > 0 && (
-                  <Link
-                    href={
-                      searchQuery.trim()
-                        ? `${shopHref}?page=1&limit=12&q=${encodeURIComponent(searchQuery.trim())}`
-                        : shopHref
-                    }
-                    onClick={() => setSearchOpen(false)}
-                    className="flex items-center justify-center gap-1.5 border-t border-[#f0e9da] bg-[#faf7f2] px-3 py-2 text-[11px] font-semibold tracking-[0.12em] uppercase transition hover:opacity-80"
-                    style={{ color: primaryColor }}
-                  >
-                    View all {searchTotal} products
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                )}
-              </div>
+              )}
             </div>
           </div>
         )}
