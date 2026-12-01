@@ -1,0 +1,37 @@
+import { NextResponse } from "next/server";
+import { getPaginatedProducts, resolveTenantByIdentifier } from "@/lib/data-service";
+
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ tenantId: string }> }
+) {
+  try {
+    const { tenantId } = await context.params;
+    const tenant = await resolveTenantByIdentifier(tenantId);
+    if (!tenant) {
+      return NextResponse.json({ error: "Store not found." }, { status: 404 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const q = searchParams.get("q")?.trim() || "";
+    const category = searchParams.get("category")?.trim() || "";
+    const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
+    const limit = Math.min(24, Math.max(1, Number(searchParams.get("limit") || "6") || 6));
+
+    const result = await getPaginatedProducts({
+      tenantId: tenant.id,
+      page,
+      limit,
+      q,
+      category,
+      onlyActive: true,
+    });
+
+    return NextResponse.json(result);
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to search products." },
+      { status: 500 }
+    );
+  }
+}

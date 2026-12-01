@@ -1,18 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Minus, Plus, Search, ShoppingBag, Trash2, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Loader2,
+  Minus,
+  Plus,
+  Search,
+  ShoppingBag,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
 import { formatCurrency } from "@/lib/utils";
-import type { Tenant, TenantThemeSettings } from "@/types/store";
+import type { Product, Tenant, TenantThemeSettings } from "@/types/store";
 
 interface StorefrontShellProps {
   tenant: Tenant;
   theme: TenantThemeSettings | null;
   basePath: string;
-  categories: string[];
+  categories?: string[];
   lockedMessage: string | null;
   children: React.ReactNode;
 }
@@ -25,13 +35,67 @@ export function StorefrontShell({
   children,
 }: StorefrontShellProps) {
   const router = useRouter();
-  const { items, drawerOpen, setDrawerOpen, updateQty, removeItem, totalCount, subtotal } =
-    useCart();
+  const {
+    items,
+    drawerOpen,
+    setDrawerOpen,
+    addItem,
+    updateQty,
+    removeItem,
+    clearCart,
+    totalCount,
+    subtotal,
+  } = useCart();
+
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Product[]>([]);
+  const [searchTotal, setSearchTotal] = useState(0);
+  const [searching, setSearching] = useState(false);
 
   const homeHref = basePath || "/";
   const shopHref = `${basePath}/shop`;
+  const primaryColor = theme?.theme_color || tenant.theme_color || "#1d4332";
+  const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
+  const pageBg = theme?.background_color || "#f6f2ea";
+  const headerStyle = theme?.header_style || "centered";
+
+  const freeShippingThreshold = tenant.currency === "PKR" ? 4500 : 75;
+  const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
+  const shippingProgress = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
+
+  useEffect(() => {
+    if (!searchOpen) return;
+
+    const controller = new AbortController();
+    const q = searchQuery.trim();
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch(
+          `/api/store/${tenant.id}/products?q=${encodeURIComponent(q)}&limit=6`,
+          { signal: controller.signal }
+        );
+        if (res.ok) {
+          const json = (await res.json()) as { items?: Product[]; total?: number };
+          setSearchResults(json.items ?? []);
+          setSearchTotal(json.total ?? 0);
+        }
+      } catch (err) {
+        if ((err as Error)?.name !== "AbortError") {
+          setSearchResults([]);
+          setSearchTotal(0);
+        }
+      } finally {
+        setSearching(false);
+      }
+    }, 180);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchOpen, searchQuery, tenant.id]);
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -39,10 +103,25 @@ export function StorefrontShell({
     setSearchOpen(false);
     router.push(q ? `${shopHref}?page=1&limit=12&q=${encodeURIComponent(q)}` : shopHref);
   }
-  const primaryColor = theme?.theme_color || tenant.theme_color || "#1d4332";
-  const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
-  const pageBg = theme?.background_color || "#f6f2ea";
-  const headerStyle = theme?.header_style || "centered";
+
+  function handleQuickAddFromSearch(product: Product) {
+    const firstVariant = product.variants?.[0] ?? null;
+    const price = Number(product.price) + Number(firstVariant?.priceDelta ?? 0);
+    addItem({
+      key: `${product.id}:${firstVariant?.id || "default"}`,
+      productId: product.id,
+      title: product.title,
+      slug: product.slug,
+      sku: firstVariant?.sku || product.sku,
+      imageUrl: product.image_url,
+      variantId: firstVariant?.id ?? null,
+      variantName: firstVariant?.name ?? null,
+      unitPrice: price,
+      maxStock: firstVariant?.stock ?? product.stock,
+      quantity: 1,
+    });
+    setSearchOpen(false);
+  }
 
   return (
     <div
@@ -107,19 +186,9 @@ export function StorefrontShell({
                 className="h-8 w-8 rounded-lg border border-slate-200 object-contain p-0.5"
               />
             ) : (
-              <svg
-                viewBox="0 0 40 22"
-                className="h-4 w-8"
-                aria-hidden="true"
-              >
-                <path
-                  d="M20 19C16 11 9 6 2 7c3 7 10 12 18 12Z"
-                  fill={primaryColor}
-                />
-                <path
-                  d="M20 19C24 11 31 6 38 7c-3 7-10 12-18 12Z"
-                  fill={accentColor}
-                />
+              <svg viewBox="0 0 40 22" className="h-4 w-8" aria-hidden="true">
+                <path d="M20 19C16 11 9 6 2 7c3 7 10 12 18 12Z" fill={primaryColor} />
+                <path d="M20 19C24 11 31 6 38 7c-3 7-10 12-18 12Z" fill={accentColor} />
               </svg>
             )}
             <span
@@ -130,7 +199,7 @@ export function StorefrontShell({
             </span>
           </Link>
 
-          {/* Right Utility Actions */}
+          {/* Right Utility Actions: Search icon -> Login -> Bag */}
           <div
             className={`flex items-center justify-end gap-4 text-[11px] font-medium tracking-[0.15em] uppercase text-[#2d3b32] ${
               headerStyle === "centered" ? "flex-1" : ""
@@ -166,53 +235,140 @@ export function StorefrontShell({
           </div>
         </div>
 
+        {/* Live Search Expandable Bar + Instant Product Results */}
         {searchOpen && (
           <div
-            className="border-t bg-[#faf7f2] px-4 py-3 sm:px-6"
+            className="border-t bg-[#faf7f2] px-4 py-4 shadow-md sm:px-6"
             style={{ borderColor: "#e6decb" }}
           >
-            <form
-              onSubmit={handleSearchSubmit}
-              className="mx-auto flex max-w-2xl items-center gap-2"
-            >
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-                <input
-                  type="search"
-                  autoFocus
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search products, serums, fragrances..."
-                  className="w-full rounded-sm border bg-white py-2 pl-9 pr-3 text-xs text-slate-900 outline-none focus:border-slate-700"
-                  style={{ borderColor: accentColor }}
-                />
+            <div className="mx-auto max-w-2xl">
+              <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    type="search"
+                    autoFocus
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search serums, lipsticks, grooming, SKU..."
+                    className="w-full rounded-sm border bg-white py-2 pl-9 pr-3 text-xs text-slate-900 outline-none focus:border-slate-700"
+                    style={{ borderColor: accentColor }}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  style={{ backgroundColor: primaryColor }}
+                  className="rounded-sm px-4 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase text-white transition hover:opacity-90"
+                >
+                  Search
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(false)}
+                  aria-label="Close search bar"
+                  className="rounded-sm p-2 text-slate-500 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </form>
+
+              <div className="mt-3 overflow-hidden rounded-sm border border-[#e6decb] bg-white">
+                <div className="flex items-center justify-between border-b border-[#f0e9da] bg-[#faf7f2] px-3 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-slate-500">
+                  <span>
+                    {searchQuery.trim()
+                      ? `Live Results for "${searchQuery.trim()}"`
+                      : "Popular Products"}
+                  </span>
+                  {searching ? (
+                    <span className="inline-flex items-center gap-1">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Searching...
+                    </span>
+                  ) : (
+                    <span>{searchTotal} matched</span>
+                  )}
+                </div>
+
+                {searchResults.length === 0 && !searching ? (
+                  <div className="px-4 py-6 text-center text-xs text-slate-500">
+                    No matching products found. Try another keyword.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#f2ece0]">
+                    {searchResults.map((product) => (
+                      <div
+                        key={product.id}
+                        className="flex items-center justify-between gap-3 px-3 py-2.5 transition hover:bg-[#faf7f2]"
+                      >
+                        <Link
+                          href={`${basePath}/products/${product.slug}`}
+                          onClick={() => setSearchOpen(false)}
+                          className="flex min-w-0 flex-1 items-center gap-3"
+                        >
+                          <img
+                            src={product.image_url}
+                            alt={product.title}
+                            className="h-11 w-11 shrink-0 rounded-sm border border-[#e6decb] object-cover"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-editorial truncate text-xs font-medium text-slate-900">
+                              {product.title}
+                            </p>
+                            <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                              {product.category} · {product.sku}
+                            </p>
+                          </div>
+                        </Link>
+                        <div className="flex shrink-0 items-center gap-2.5">
+                          <span
+                            className="text-xs font-bold"
+                            style={{ color: primaryColor }}
+                          >
+                            {formatCurrency(product.price, tenant.currency)}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={Boolean(lockedMessage) || product.stock <= 0}
+                            onClick={() => handleQuickAddFromSearch(product)}
+                            style={
+                              lockedMessage || product.stock <= 0
+                                ? undefined
+                                : { backgroundColor: primaryColor }
+                            }
+                            className="rounded-sm px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] uppercase text-white transition hover:opacity-90 disabled:bg-slate-300"
+                          >
+                            {product.stock <= 0 ? "Sold" : "+ Bag"}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {searchTotal > 0 && (
+                  <Link
+                    href={
+                      searchQuery.trim()
+                        ? `${shopHref}?page=1&limit=12&q=${encodeURIComponent(searchQuery.trim())}`
+                        : shopHref
+                    }
+                    onClick={() => setSearchOpen(false)}
+                    className="flex items-center justify-center gap-1.5 border-t border-[#f0e9da] bg-[#faf7f2] px-3 py-2 text-[11px] font-semibold tracking-[0.12em] uppercase transition hover:opacity-80"
+                    style={{ color: primaryColor }}
+                  >
+                    View all {searchTotal} products
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                )}
               </div>
-              <button
-                type="submit"
-                style={{ backgroundColor: primaryColor }}
-                className="rounded-sm px-4 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase text-white transition hover:opacity-90"
-              >
-                Search
-              </button>
-              <button
-                type="button"
-                onClick={() => setSearchOpen(false)}
-                aria-label="Close search bar"
-                className="rounded-sm p-2 text-slate-500 hover:bg-black/5"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </form>
+            </div>
           </div>
         )}
       </header>
 
       <main className="flex-1">{children}</main>
 
-      <footer
-        className="mt-12 text-[#f6f2ea]"
-        style={{ backgroundColor: primaryColor }}
-      >
+      <footer className="mt-12 text-[#f6f2ea]" style={{ backgroundColor: primaryColor }}>
         <div className="mx-auto flex max-w-6xl items-center justify-center px-4 py-6 text-center text-[11px] tracking-[0.12em] sm:px-6">
           <div className="flex flex-wrap items-center justify-center gap-3 opacity-95">
             <Link
@@ -239,91 +395,208 @@ export function StorefrontShell({
         </div>
       </footer>
 
+      {/* Upgraded Luxury Editorial Bag Drawer */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40">
-          <div className="flex h-full w-full max-w-md flex-col bg-[#faf7f2] shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-slate-900/45 backdrop-blur-[2px]"
+          onClick={() => setDrawerOpen(false)}
+        >
+          <div
+            className="flex h-full w-full max-w-md flex-col bg-[#faf7f2] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div
-              className="flex items-center justify-between border-b px-5 py-4"
+              className="flex items-center justify-between border-b bg-white px-5 py-4"
               style={{ borderColor: "#e6decb" }}
             >
-              <h2
-                className="font-editorial text-base font-semibold"
-                style={{ color: primaryColor }}
-              >
-                Your Bag ({totalCount})
-              </h2>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-black/5"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2.5">
+                <ShoppingBag className="h-4.5 w-4.5" style={{ color: primaryColor }} />
+                <div>
+                  <h2
+                    className="font-editorial text-base font-medium leading-tight"
+                    style={{ color: primaryColor }}
+                  >
+                    Your Shopping Bag
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    {totalCount} {totalCount === 1 ? "item" : "items"} selected
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {items.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearCart}
+                    className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 hover:text-red-600"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  aria-label="Close shopping bag"
+                  className="rounded-md p-1.5 text-slate-500 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
+
+            {items.length > 0 && (
+              <div
+                className="border-b bg-white/70 px-5 py-3 text-[11px]"
+                style={{ borderColor: "#e6decb" }}
+              >
+                <div className="flex items-center justify-between font-medium text-slate-700">
+                  <span>
+                    {remainingForFreeShipping === 0
+                      ? "Complimentary shipping unlocked"
+                      : `Add ${formatCurrency(remainingForFreeShipping, tenant.currency)} for free shipping`}
+                  </span>
+                  <span style={{ color: primaryColor }}>{shippingProgress}%</span>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#e6decb]">
+                  <div
+                    className="h-full transition-all duration-300"
+                    style={{ width: `${shippingProgress}%`, backgroundColor: primaryColor }}
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="flex-1 space-y-3 overflow-y-auto p-5">
               {items.length === 0 ? (
-                <div className="py-12 text-center text-xs text-slate-500">
-                  Your shopping bag is empty.
+                <div className="flex h-full flex-col items-center justify-center py-12 text-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#e6decb] bg-white">
+                    <ShoppingBag className="h-6 w-6" style={{ color: primaryColor }} />
+                  </div>
+                  <p
+                    className="font-editorial mt-4 text-lg"
+                    style={{ color: primaryColor }}
+                  >
+                    Your bag is currently empty
+                  </p>
+                  <p className="mt-1 max-w-xs text-xs text-slate-500">
+                    Discover our natural skincare serums, cosmetics, and botanical rituals.
+                  </p>
+                  <Link
+                    href={shopHref}
+                    onClick={() => setDrawerOpen(false)}
+                    style={{ backgroundColor: primaryColor }}
+                    className="mt-5 inline-flex items-center gap-1.5 rounded-sm px-5 py-2.5 text-[11px] font-semibold tracking-[0.14em] uppercase text-white transition hover:opacity-90"
+                  >
+                    Explore Products
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
               ) : (
                 items.map((item) => (
                   <div
                     key={item.key}
-                    className="flex items-center gap-3 rounded-lg border bg-white p-3"
+                    className="flex gap-3.5 rounded-sm border bg-white p-3 shadow-xs"
                     style={{ borderColor: accentColor }}
                   >
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      className="h-14 w-14 rounded object-cover"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-slate-900">{item.title}</p>
-                      {item.variantName && (
-                        <p className="text-[11px] text-slate-500">{item.variantName}</p>
-                      )}
-                      <p className="mt-1 text-xs font-semibold" style={{ color: primaryColor }}>
-                        {formatCurrency(item.unitPrice, tenant.currency)}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => updateQty(item.key, item.quantity - 1)}
-                        className="rounded border border-slate-200 p-1 hover:bg-slate-50"
-                      >
-                        <Minus className="h-3 w-3" />
-                      </button>
-                      <span className="w-6 text-center text-xs font-medium">{item.quantity}</span>
-                      <button
-                        type="button"
-                        onClick={() => updateQty(item.key, item.quantity + 1)}
-                        className="rounded border border-slate-200 p-1 hover:bg-slate-50"
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.key)}
-                        className="ml-1 rounded p-1 text-slate-400 hover:text-red-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                    <Link
+                      href={`${basePath}/products/${item.slug}`}
+                      onClick={() => setDrawerOpen(false)}
+                      className="h-20 w-20 shrink-0 overflow-hidden bg-[#f2ece0]"
+                    >
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        className="h-full w-full object-cover"
+                      />
+                    </Link>
+
+                    <div className="flex min-w-0 flex-1 flex-col justify-between">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <Link
+                            href={`${basePath}/products/${item.slug}`}
+                            onClick={() => setDrawerOpen(false)}
+                            className="font-editorial block truncate text-xs font-medium text-slate-900 hover:underline"
+                          >
+                            {item.title}
+                          </Link>
+                          {item.variantName && (
+                            <span className="mt-0.5 inline-block rounded-sm bg-[#faf7f2] px-1.5 py-0.5 text-[10px] text-slate-600">
+                              {item.variantName}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.key)}
+                          aria-label={`Remove ${item.title}`}
+                          className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="mt-2 flex items-center justify-between">
+                        <div className="flex items-center border border-[#e6decb] bg-[#faf7f2]">
+                          <button
+                            type="button"
+                            onClick={() => updateQty(item.key, item.quantity - 1)}
+                            className="px-2 py-1 text-slate-700 hover:bg-black/5"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <span className="w-6 text-center text-xs font-semibold">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateQty(item.key, item.quantity + 1)}
+                            className="px-2 py-1 text-slate-700 hover:bg-black/5"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
+
+                        <div className="text-right">
+                          <span
+                            className="text-xs font-bold"
+                            style={{ color: primaryColor }}
+                          >
+                            {formatCurrency(item.unitPrice * item.quantity, tenant.currency)}
+                          </span>
+                          {item.quantity > 1 && (
+                            <p className="text-[10px] text-slate-400">
+                              {formatCurrency(item.unitPrice, tenant.currency)} ea
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 ))
               )}
             </div>
 
-            <div
-              className="border-t bg-white p-5"
-              style={{ borderColor: "#e6decb" }}
-            >
-              <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
-                <span>Subtotal</span>
-                <span>{formatCurrency(subtotal, tenant.currency)}</span>
+            <div className="border-t bg-white p-5" style={{ borderColor: "#e6decb" }}>
+              <div className="space-y-1.5 text-xs text-slate-600">
+                <div className="flex items-center justify-between">
+                  <span>Shipping</span>
+                  <span>
+                    {items.length === 0
+                      ? "—"
+                      : remainingForFreeShipping === 0
+                        ? "Complimentary"
+                        : "Calculated at checkout"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-1 text-sm font-bold text-slate-900">
+                  <span>Subtotal</span>
+                  <span style={{ color: primaryColor }}>
+                    {formatCurrency(subtotal, tenant.currency)}
+                  </span>
+                </div>
               </div>
+
               <Link
                 href={`${basePath}/checkout`}
                 onClick={() => setDrawerOpen(false)}
@@ -332,14 +605,25 @@ export function StorefrontShell({
                     ? undefined
                     : { backgroundColor: primaryColor }
                 }
-                className={`mt-4 flex w-full items-center justify-center rounded-sm px-4 py-3 text-[11px] font-semibold tracking-[0.14em] uppercase text-white transition ${
+                className={`mt-4 flex w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-[11px] font-semibold tracking-[0.15em] uppercase text-white transition ${
                   items.length === 0 || lockedMessage
                     ? "pointer-events-none bg-slate-300"
                     : "hover:opacity-90"
                 }`}
               >
                 {lockedMessage ? "Checkout Locked (Subscription Inactive)" : "Proceed to Checkout"}
+                {!lockedMessage && items.length > 0 && <ArrowRight className="h-3.5 w-3.5" />}
               </Link>
+
+              {items.length > 0 && (
+                <Link
+                  href={`${basePath}/bag`}
+                  onClick={() => setDrawerOpen(false)}
+                  className="mt-2.5 block text-center text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500 hover:text-slate-900"
+                >
+                  View Full Bag Page
+                </Link>
+              )}
             </div>
           </div>
         </div>
