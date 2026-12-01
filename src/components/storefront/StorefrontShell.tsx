@@ -291,7 +291,7 @@ export function StorefrontShell({
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5">
           {/* Mobile Hamburger Trigger */}
-          <div className={headerStyle === "centered" ? "flex flex-1 items-center md:hidden" : "flex items-center md:hidden"}>
+          <div className="flex shrink-0 items-center md:hidden">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -353,23 +353,23 @@ export function StorefrontShell({
           {/* Brand Emblem & Wordmark */}
           <Link
             href={homeHref}
-            className={`flex flex-col items-center justify-center text-center ${headerStyle === "centered" ? "md:flex-none" : ""
+            className={`mr-auto flex min-w-0 flex-row items-center gap-1.5 text-left md:mr-0 md:flex-col md:justify-center md:gap-0 md:text-center ${headerStyle === "centered" ? "md:flex-none" : ""
               }`}
           >
             {tenant.logo_url && headerStyle !== "centered" ? (
               <img
                 src={tenant.logo_url}
                 alt={tenant.name}
-                className="h-8 w-8 rounded-lg border border-slate-200 object-contain p-0.5"
+                className="h-7 w-7 shrink-0 rounded-lg border border-slate-200 object-contain p-0.5 md:h-8 md:w-8"
               />
             ) : (
-              <svg viewBox="0 0 40 22" className="h-4 w-8" aria-hidden="true">
+              <svg viewBox="0 0 40 22" className="h-3.5 w-6 shrink-0 md:h-4 md:w-8" aria-hidden="true">
                 <path d="M20 19C16 11 9 6 2 7c3 7 10 12 18 12Z" fill={primaryColor} />
                 <path d="M20 19C24 11 31 6 38 7c-3 7-10 12-18 12Z" fill={accentColor} />
               </svg>
             )}
             <span
-              className="font-editorial max-w-[140px] truncate text-base font-normal tracking-tight sm:max-w-none sm:text-xl"
+              className="font-editorial max-w-[130px] truncate text-sm font-normal tracking-tight sm:max-w-[190px] sm:text-base md:max-w-none md:text-xl"
               style={{ color: primaryColor }}
             >
               {tenant.name}
@@ -378,7 +378,7 @@ export function StorefrontShell({
 
           {/* Right Utility Actions: Search icon -> Login -> Bag */}
           <div
-            className={`flex items-center justify-end gap-2 text-xs font-semibold tracking-wider uppercase text-[#2d3b32] sm:gap-4 ${headerStyle === "centered" ? "flex-1" : ""
+            className={`flex shrink-0 items-center justify-end gap-2 text-[11px] font-semibold tracking-wider uppercase text-[#2d3b32] sm:gap-3.5 sm:text-xs ${headerStyle === "centered" ? "md:flex-1" : ""
               }`}
           >
             <button
@@ -396,7 +396,7 @@ export function StorefrontShell({
                 setLoginError("");
                 setLoginOpen(true);
               }}
-              className={`hidden sm:inline-block ${navItemClass(loginOpen)}`}
+              className={navItemClass(loginOpen)}
               style={{ color: loginOpen ? primaryColor : undefined }}
             >
               LOGIN
@@ -583,18 +583,6 @@ export function StorefrontShell({
               >
                 Contact
               </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setLoginError("");
-                  setLoginOpen(true);
-                }}
-                className="mt-1 rounded-lg border px-3 py-2.5 text-left uppercase transition hover:bg-black/5 sm:hidden"
-                style={{ borderColor: "#e6decb", color: primaryColor }}
-              >
-                LOGIN
-              </button>
             </div>
           </nav>
         )}
