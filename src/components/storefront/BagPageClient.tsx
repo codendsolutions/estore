@@ -27,7 +27,7 @@ export function BagPageClient({
   if (items.length === 0) {
     return (
       <div
-        className="mx-auto max-w-xl border bg-white p-10 text-center shadow-xs"
+        className="mx-auto max-w-xl rounded-2xl border bg-white p-10 text-center shadow-xs"
         style={{ borderColor: accentColor }}
       >
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#faf7f2]">
@@ -45,7 +45,7 @@ export function BagPageClient({
         <Link
           href={`${basePath}/shop`}
           style={{ backgroundColor: primaryColor }}
-          className="mt-6 inline-flex items-center gap-2 rounded-sm px-6 py-3 text-[11px] font-semibold tracking-[0.15em] uppercase text-white transition hover:opacity-90"
+          className="mt-6 inline-flex items-center gap-2 rounded-lg px-6 py-3 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
         >
           Browse Products
           <ArrowRight className="h-3.5 w-3.5" />
@@ -80,12 +80,12 @@ export function BagPageClient({
           {items.map((item) => (
             <div
               key={item.key}
-              className="flex flex-col gap-4 border bg-white p-4 shadow-xs sm:flex-row sm:items-center"
+              className="flex flex-col gap-4 rounded-2xl border bg-white p-4 shadow-xs sm:flex-row sm:items-center"
               style={{ borderColor: accentColor }}
             >
               <Link
                 href={`${basePath}/products/${item.slug}`}
-                className="h-24 w-24 shrink-0 overflow-hidden bg-[#f2ece0]"
+                className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#f2ece0]"
               >
                 <img
                   src={item.imageUrl}
@@ -104,7 +104,7 @@ export function BagPageClient({
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
                   <span>SKU: {item.sku}</span>
                   {item.variantName && (
-                    <span className="rounded-sm bg-[#faf7f2] px-2 py-0.5 font-medium text-slate-700">
+                    <span className="rounded-md bg-[#faf7f2] px-2 py-0.5 font-medium text-slate-700">
                       {item.variantName}
                     </span>
                   )}
@@ -120,7 +120,7 @@ export function BagPageClient({
                 </span>
 
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center border border-slate-200 bg-[#faf7f2]">
+                  <div className="flex items-center rounded-lg border border-slate-200 bg-[#faf7f2]">
                     <button
                       type="button"
                       onClick={() => updateQty(item.key, item.quantity - 1)}
@@ -154,7 +154,7 @@ export function BagPageClient({
 
       <div className="lg:col-span-4">
         <div
-          className="border bg-white p-6 shadow-xs"
+          className="rounded-2xl border bg-white p-6 shadow-xs"
           style={{ borderColor: accentColor }}
         >
           <h2
@@ -164,7 +164,7 @@ export function BagPageClient({
             Order Summary
           </h2>
 
-          <div className="mt-4 rounded-sm bg-[#faf7f2] p-3 text-xs">
+          <div className="mt-4 rounded-xl bg-[#faf7f2] p-3 text-xs">
             <p className="font-medium text-slate-800">
               {remainingForFreeShipping === 0
                 ? "You unlocked complimentary shipping!"
@@ -197,7 +197,7 @@ export function BagPageClient({
           <Link
             href={`${basePath}/checkout`}
             style={lockedMessage ? undefined : { backgroundColor: primaryColor }}
-            className={`mt-5 flex w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-[11px] font-semibold tracking-[0.15em] uppercase text-white transition ${
+            className={`mt-5 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-xs font-semibold tracking-wider uppercase text-white transition ${
               lockedMessage ? "pointer-events-none bg-slate-300" : "hover:opacity-90"
             }`}
           >

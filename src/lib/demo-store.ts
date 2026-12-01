@@ -131,6 +131,89 @@ function createInitialState(): DemoStoreState {
     twitter_url: t.id === DEMO_TENANT_ID ? "https://x.com/codendsolutions" : null,
     instagram_url: t.id === DEMO_TENANT_ID ? "https://instagram.com/codendsolutions" : null,
     facebook_url: t.id === DEMO_TENANT_ID ? "https://facebook.com/codendsolutions" : null,
+    shipping_rules:
+      t.id === DEMO_TENANT_ID
+        ? [
+            {
+              id: "sr-lhr-tcs",
+              city: "Lahore",
+              courier_name: "TCS Express",
+              fee: 200,
+              estimated_days: "1-2 Days",
+              is_active: true,
+            },
+            {
+              id: "sr-lhr-lpd",
+              city: "Lahore",
+              courier_name: "Leopards Courier",
+              fee: 180,
+              estimated_days: "1-2 Days",
+              is_active: true,
+            },
+            {
+              id: "sr-khi-tcs",
+              city: "Karachi",
+              courier_name: "TCS Express",
+              fee: 300,
+              estimated_days: "2-3 Days",
+              is_active: true,
+            },
+            {
+              id: "sr-khi-pex",
+              city: "Karachi",
+              courier_name: "PostEx COD",
+              fee: 250,
+              estimated_days: "2-3 Days",
+              is_active: true,
+            },
+            {
+              id: "sr-isb-lpd",
+              city: "Islamabad",
+              courier_name: "Leopards Courier",
+              fee: 220,
+              estimated_days: "1-2 Days",
+              is_active: true,
+            },
+            {
+              id: "sr-any-std",
+              city: "*",
+              courier_name: "Standard Courier",
+              fee: 350,
+              estimated_days: "3-5 Days",
+              is_active: true,
+            },
+          ]
+        : [
+            {
+              id: `sr-${t.id}-std`,
+              city: "*",
+              courier_name: "Standard Express",
+              fee: t.currency === "PKR" ? 250 : 10,
+              estimated_days: "2-4 Days",
+              is_active: true,
+            },
+          ],
+    promo_codes:
+      t.id === DEMO_TENANT_ID
+        ? [
+            {
+              id: "pr-10",
+              code: "CODEND10",
+              discount_type: "percent",
+              discount_value: 10,
+              min_subtotal: 0,
+              is_active: true,
+            },
+            {
+              id: "pr-500",
+              code: "WELCOME500",
+              discount_type: "fixed",
+              discount_value: 500,
+              min_subtotal: 3000,
+              is_active: true,
+            },
+          ]
+        : [],
     created_at: t.created_at,
     updated_at: nowIso,
   }));

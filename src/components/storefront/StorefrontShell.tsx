@@ -425,14 +425,14 @@ export function StorefrontShell({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search serums, lipsticks, grooming, SKU..."
-                    className="w-full rounded-sm border bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-slate-700"
+                    className="w-full rounded-lg border bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-slate-700"
                     style={{ borderColor: accentColor }}
                   />
                 </div>
                 <button
                   type="submit"
                   style={{ backgroundColor: primaryColor }}
-                  className="rounded-sm px-4 py-2 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
+                  className="rounded-lg px-4 py-2 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
                 >
                   Search
                 </button>
@@ -440,14 +440,14 @@ export function StorefrontShell({
                   type="button"
                   onClick={() => setSearchOpen(false)}
                   aria-label="Close search bar"
-                  className="rounded-sm p-2 text-slate-500 hover:bg-black/5"
+                  className="rounded-lg p-2 text-slate-500 hover:bg-black/5"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </form>
 
               {searchQuery.trim().length > 0 && (
-                <div className="mt-3 overflow-hidden rounded-sm border border-[#e6decb] bg-white">
+                <div className="mt-3 overflow-hidden rounded-lg border border-[#e6decb] bg-white">
                   {searchResults.length === 0 && !searching ? (
                     <div className="px-4 py-5 text-center text-sm text-slate-500">
                       No matching products found.
@@ -467,7 +467,7 @@ export function StorefrontShell({
                             <img
                               src={product.image_url}
                               alt={product.title}
-                              className="h-11 w-11 shrink-0 rounded-sm border border-[#e6decb] object-cover"
+                              className="h-11 w-11 shrink-0 rounded-lg border border-[#e6decb] object-cover"
                             />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-medium text-slate-900">
@@ -494,7 +494,7 @@ export function StorefrontShell({
                                   ? undefined
                                   : { backgroundColor: primaryColor }
                               }
-                              className="rounded-sm px-2.5 py-1 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:bg-slate-300"
+                              className="rounded-lg px-2.5 py-1 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:bg-slate-300"
                             >
                               {product.stock <= 0 ? "Sold" : "+ Bag"}
                             </button>
@@ -604,7 +604,7 @@ export function StorefrontShell({
           onClick={() => setDrawerOpen(false)}
         >
           <div
-            className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-sm border bg-[#faf7f2] shadow-2xl"
+            className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border bg-[#faf7f2] shadow-2xl"
             style={{ borderColor: accentColor }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -678,7 +678,7 @@ export function StorefrontShell({
                     href={shopHref}
                     onClick={() => setDrawerOpen(false)}
                     style={{ backgroundColor: primaryColor }}
-                    className="mt-5 inline-flex items-center gap-1.5 rounded-sm px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
+                    className="mt-5 inline-flex items-center gap-1.5 rounded-lg px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
                   >
                     Explore Products
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -688,7 +688,7 @@ export function StorefrontShell({
                 items.map((item) => (
                   <div
                     key={item.key}
-                    className="flex gap-3.5 rounded-sm border bg-white p-3 shadow-xs"
+                    className="flex gap-3.5 rounded-lg border bg-white p-3 shadow-xs"
                     style={{ borderColor: accentColor }}
                   >
                     <Link
@@ -714,7 +714,7 @@ export function StorefrontShell({
                             {item.title}
                           </Link>
                           {item.variantName && (
-                            <span className="mt-0.5 inline-block rounded-sm bg-[#faf7f2] px-2 py-0.5 text-xs text-slate-600">
+                            <span className="mt-0.5 inline-block rounded-lg bg-[#faf7f2] px-2 py-0.5 text-xs text-slate-600">
                               {item.variantName}
                             </span>
                           )}
@@ -798,7 +798,7 @@ export function StorefrontShell({
                     ? undefined
                     : { backgroundColor: primaryColor }
                 }
-                className={`mt-4 flex w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-xs font-semibold tracking-wider uppercase text-white transition ${
+                className={`mt-4 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-xs font-semibold tracking-wider uppercase text-white transition ${
                   items.length === 0 || lockedMessage
                     ? "pointer-events-none bg-slate-300"
                     : "hover:opacity-90"
@@ -829,7 +829,7 @@ export function StorefrontShell({
           onClick={() => setLoginOpen(false)}
         >
           <div
-            className="w-full max-w-md overflow-hidden rounded-sm border bg-white shadow-2xl"
+            className="w-full max-w-md overflow-hidden rounded-2xl border bg-white shadow-2xl"
             style={{ borderColor: accentColor }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -884,7 +884,7 @@ export function StorefrontShell({
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   placeholder={tenant.support_email || "owner@brand.com"}
-                  className="mt-1 w-full rounded-sm border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+                  className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
                 />
               </div>
 
@@ -898,12 +898,12 @@ export function StorefrontShell({
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="mt-1 w-full rounded-sm border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+                  className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
                 />
               </div>
 
               {loginError && (
-                <div className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                   {loginError}
                 </div>
               )}
@@ -912,7 +912,7 @@ export function StorefrontShell({
                 type="submit"
                 disabled={loginLoading}
                 style={{ backgroundColor: primaryColor }}
-                className="flex w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-[11px] font-semibold tracking-[0.15em] uppercase text-white transition hover:opacity-90 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-[11px] font-semibold tracking-[0.15em] uppercase text-white transition hover:opacity-90 disabled:opacity-60"
               >
                 <Lock className="h-3.5 w-3.5" />
                 {loginLoading ? "Signing In..." : `Sign In to ${tenant.name}`}
@@ -920,7 +920,7 @@ export function StorefrontShell({
               </button>
 
               {tenant.slug === "demo" && (
-                <div className="rounded-sm border border-[#e6decb] bg-[#faf7f2] p-3 text-[11px] text-slate-600">
+                <div className="rounded-lg border border-[#e6decb] bg-[#faf7f2] p-3 text-[11px] text-slate-600">
                   <p className="font-semibold text-slate-800">Demo Store Access</p>
                   <p className="mt-0.5">
                     Email: <code>demo@codendecommerce.local</code> · Password: <code>password123</code>
@@ -939,7 +939,7 @@ export function StorefrontShell({
           onClick={() => setTrackingOpen(false)}
         >
           <div
-            className="no-scrollbar max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-sm border bg-white shadow-2xl"
+            className="no-scrollbar max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border bg-white shadow-2xl"
             style={{ borderColor: accentColor }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -985,13 +985,13 @@ export function StorefrontShell({
                   autoFocus
                   onChange={(e) => setTrackingCode(e.target.value)}
                   placeholder="Enter tracking number (e.g. TRK-MZ-1002)"
-                  className="flex-1 rounded-sm border border-[#e6decb] bg-white px-3 py-2 font-mono text-sm text-slate-900 outline-none focus:border-slate-700"
+                  className="flex-1 rounded-lg border border-[#e6decb] bg-white px-3 py-2 font-mono text-sm text-slate-900 outline-none focus:border-slate-700"
                 />
                 <button
                   type="submit"
                   disabled={trackingLoading}
                   style={{ backgroundColor: primaryColor }}
-                  className="inline-flex items-center gap-1.5 rounded-sm px-4 py-2 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:opacity-60"
                 >
                   {trackingLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {trackingLoading ? "Checking" : "Track"}
@@ -1009,7 +1009,7 @@ export function StorefrontShell({
                         setTrackingCode(sample);
                         void lookupTracking(sample);
                       }}
-                      className="rounded-sm border border-[#e6decb] bg-[#faf7f2] px-2.5 py-1 font-mono text-xs font-semibold text-slate-800 hover:bg-[#f1eadc]"
+                      className="rounded-lg border border-[#e6decb] bg-[#faf7f2] px-2.5 py-1 font-mono text-xs font-semibold text-slate-800 hover:bg-[#f1eadc]"
                     >
                       {sample}
                     </button>
@@ -1018,7 +1018,7 @@ export function StorefrontShell({
               )}
 
               {trackingLoading && (
-                <div className="space-y-3 rounded-sm border border-[#e6decb] bg-[#faf7f2] p-4">
+                <div className="space-y-3 rounded-lg border border-[#e6decb] bg-[#faf7f2] p-4">
                   <div className="flex items-center gap-3">
                     <div
                       className="flex h-9 w-9 items-center justify-center rounded-full text-white"
@@ -1043,13 +1043,13 @@ export function StorefrontShell({
               )}
 
               {trackingError && (
-                <div className="rounded-sm border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
                   {trackingError}
                 </div>
               )}
 
               {trackingResult && !trackingLoading && (
-                <div className="space-y-4 rounded-sm border border-[#e6decb] bg-[#faf7f2] p-4 transition-all duration-300">
+                <div className="space-y-4 rounded-lg border border-[#e6decb] bg-[#faf7f2] p-4 transition-all duration-300">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e6decb] pb-3">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -1137,7 +1137,7 @@ export function StorefrontShell({
                   </div>
 
                   {trackingResult.notes && (
-                    <p className="rounded-sm bg-white px-3 py-2 text-[11px] text-slate-600">
+                    <p className="rounded-lg bg-white px-3 py-2 text-[11px] text-slate-600">
                       <strong className="text-slate-800">Update Note:</strong>{" "}
                       {trackingResult.notes}
                     </p>

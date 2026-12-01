@@ -65,7 +65,7 @@ export function AdminLoginClient({
       style={{ backgroundColor: pageBg }}
     >
       <div
-        className="w-full max-w-md overflow-hidden rounded-sm border bg-white shadow-lg"
+        className="w-full max-w-md overflow-hidden rounded-2xl border bg-white shadow-lg"
         style={{ borderColor: accentColor }}
       >
         <div
@@ -89,7 +89,7 @@ export function AdminLoginClient({
           <h1 className="font-editorial mt-3 text-2xl font-normal tracking-wide">
             {brandName}
           </h1>
-          <p className="mt-1 text-[11px] tracking-[0.12em] uppercase opacity-80">
+          <p className="mt-1 text-xs tracking-[0.12em] uppercase opacity-80">
             Store Admin Sign In
           </p>
           <p className="mt-1 text-xs opacity-75">{tagline}</p>
@@ -98,20 +98,20 @@ export function AdminLoginClient({
         <form onSubmit={handleSubmit} className="space-y-4 p-6 sm:p-7">
           {!isCustomDomain && (
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
                 Store Identifier
               </label>
               <input
                 value={tenantIdentifier}
                 onChange={(e) => setTenantIdentifier(e.target.value)}
                 placeholder="demo"
-                className="mt-1 w-full rounded-sm border border-[#e6decb] bg-[#faf7f2] px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+                className="mt-1 w-full rounded-lg border border-[#e6decb] bg-[#faf7f2] px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
               Email Address
             </label>
             <input
@@ -119,12 +119,12 @@ export function AdminLoginClient({
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-sm border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+              className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
               Password
             </label>
             <input
@@ -132,12 +132,12 @@ export function AdminLoginClient({
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-sm border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+              className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
             />
           </div>
 
           {error && (
-            <div className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
               {error}
             </div>
           )}
@@ -146,14 +146,14 @@ export function AdminLoginClient({
             type="submit"
             disabled={loading}
             style={{ backgroundColor: primaryColor }}
-            className="flex w-full items-center justify-center gap-2 rounded-sm px-4 py-3 text-[11px] font-semibold tracking-[0.15em] uppercase text-white transition hover:opacity-90 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:opacity-60"
           >
             <Lock className="h-3.5 w-3.5" />
             {loading ? "Signing In..." : `Sign In to ${brandName}`}
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
 
-          <div className="rounded-sm border border-[#e6decb] bg-[#faf7f2] p-3 text-[11px] text-slate-600">
+          <div className="rounded-xl border border-[#e6decb] bg-[#faf7f2] p-3 text-xs text-slate-600">
             <p className="font-semibold text-slate-800">Demo Store Access</p>
             <p className="mt-0.5">
               Slug: <code>demo</code> · Email: <code>demo@codendecommerce.local</code> · Pass:{" "}

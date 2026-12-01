@@ -34,6 +34,8 @@ export async function POST(
       city?: string;
       postal_code?: string;
       payment_method?: PaymentMethod;
+      promo_code?: string;
+      courier_rule_id?: string;
       notes?: string;
       items?: { productId: string; variantId?: string | null; quantity: number }[];
     };
@@ -60,6 +62,8 @@ export async function POST(
       city: body.city,
       postal_code: body.postal_code,
       payment_method: body.payment_method || "cod",
+      promo_code: body.promo_code,
+      courier_rule_id: body.courier_rule_id,
       notes: body.notes,
       items: body.items ?? [],
     });

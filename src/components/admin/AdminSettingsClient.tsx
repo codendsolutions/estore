@@ -2,8 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Globe, Palette, Save } from "lucide-react";
-import type { Tenant, TenantThemeSettings } from "@/types/store";
+import { Globe, Palette, Plus, Save, Tag, Trash2, Truck } from "lucide-react";
+import type {
+  CourierShippingRule,
+  PromoCodeRule,
+  Tenant,
+  TenantThemeSettings,
+} from "@/types/store";
 
 export function AdminSettingsClient({
   tenant,
@@ -32,6 +37,10 @@ export function AdminSettingsClient({
   const [twitterUrl, setTwitterUrl] = useState(theme?.twitter_url || "");
   const [instagramUrl, setInstagramUrl] = useState(theme?.instagram_url || "");
   const [facebookUrl, setFacebookUrl] = useState(theme?.facebook_url || "");
+  const [shippingRules, setShippingRules] = useState<CourierShippingRule[]>(
+    theme?.shipping_rules ?? []
+  );
+  const [promoCodes, setPromoCodes] = useState<PromoCodeRule[]>(theme?.promo_codes ?? []);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -76,6 +85,8 @@ export function AdminSettingsClient({
           twitter_url: twitterUrl.trim() || null,
           instagram_url: instagramUrl.trim() || null,
           facebook_url: facebookUrl.trim() || null,
+          shipping_rules: shippingRules,
+          promo_codes: promoCodes,
         }),
       });
       const json = (await res.json()) as { error?: string };
@@ -301,6 +312,215 @@ export function AdminSettingsClient({
               placeholder="https://facebook.com/yourbrand"
               className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
             />
+          </div>
+        </div>
+
+        {/* City-Wise Courier Delivery Rules */}
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+              <Truck className="h-4 w-4 text-emerald-700" />
+              <span>City-Wise Courier Delivery Charges</span>
+            </div>
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() =>
+                setShippingRules((prev) => [
+                  ...prev,
+                  {
+                    id: `sr-${Date.now()}`,
+                    city: "",
+                    courier_name: "TCS Express",
+                    fee: 250,
+                    estimated_days: "2-3 Days",
+                    is_active: true,
+                  },
+                ])
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add City Rule
+            </button>
+          </div>
+          <p className="text-xs text-slate-500">
+            Use exact city names (e.g. Lahore, Karachi) or <code>*</code> for default nationwide rate.
+          </p>
+          <div className="space-y-2">
+            {shippingRules.map((rule, idx) => (
+              <div
+                key={rule.id}
+                className="grid gap-2 rounded-lg border border-slate-200 bg-white p-2.5 sm:grid-cols-12 sm:items-center"
+              >
+                <input
+                  value={rule.city}
+                  disabled={locked}
+                  placeholder="City or *"
+                  onChange={(e) =>
+                    setShippingRules((prev) =>
+                      prev.map((r, i) => (i === idx ? { ...r, city: e.target.value } : r))
+                    )
+                  }
+                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-3"
+                />
+                <input
+                  value={rule.courier_name}
+                  disabled={locked}
+                  placeholder="Courier Company"
+                  onChange={(e) =>
+                    setShippingRules((prev) =>
+                      prev.map((r, i) => (i === idx ? { ...r, courier_name: e.target.value } : r))
+                    )
+                  }
+                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-3"
+                />
+                <input
+                  type="number"
+                  min={0}
+                  value={rule.fee}
+                  disabled={locked}
+                  placeholder="Fee"
+                  onChange={(e) =>
+                    setShippingRules((prev) =>
+                      prev.map((r, i) =>
+                        i === idx ? { ...r, fee: Number(e.target.value) || 0 } : r
+                      )
+                    )
+                  }
+                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-2"
+                />
+                <input
+                  value={rule.estimated_days || ""}
+                  disabled={locked}
+                  placeholder="1-2 Days"
+                  onChange={(e) =>
+                    setShippingRules((prev) =>
+                      prev.map((r, i) => (i === idx ? { ...r, estimated_days: e.target.value } : r))
+                    )
+                  }
+                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-3"
+                />
+                <button
+                  type="button"
+                  disabled={locked}
+                  onClick={() =>
+                    setShippingRules((prev) => prev.filter((_, i) => i !== idx))
+                  }
+                  className="flex justify-center rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:col-span-1"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Promo & Discount Codes */}
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+              <Tag className="h-4 w-4 text-emerald-700" />
+              <span>Promo &amp; Discount Codes</span>
+            </div>
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() =>
+                setPromoCodes((prev) => [
+                  ...prev,
+                  {
+                    id: `pr-${Date.now()}`,
+                    code: "SAVE10",
+                    discount_type: "percent",
+                    discount_value: 10,
+                    min_subtotal: 0,
+                    is_active: true,
+                  },
+                ])
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Promo Code
+            </button>
+          </div>
+          <div className="space-y-2">
+            {promoCodes.map((promo, idx) => (
+              <div
+                key={promo.id}
+                className="grid gap-2 rounded-lg border border-slate-200 bg-white p-2.5 sm:grid-cols-12 sm:items-center"
+              >
+                <input
+                  value={promo.code}
+                  disabled={locked}
+                  placeholder="CODE"
+                  onChange={(e) =>
+                    setPromoCodes((prev) =>
+                      prev.map((p, i) =>
+                        i === idx ? { ...p, code: e.target.value.toUpperCase() } : p
+                      )
+                    )
+                  }
+                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-mono text-xs uppercase sm:col-span-3"
+                />
+                <select
+                  value={promo.discount_type}
+                  disabled={locked}
+                  onChange={(e) =>
+                    setPromoCodes((prev) =>
+                      prev.map((p, i) =>
+                        i === idx
+                          ? { ...p, discount_type: e.target.value as "percent" | "fixed" }
+                          : p
+                      )
+                    )
+                  }
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs sm:col-span-3"
+                >
+                  <option value="percent">% Percent</option>
+                  <option value="fixed">Fixed Amount</option>
+                </select>
+                <input
+                  type="number"
+                  min={0}
+                  value={promo.discount_value}
+                  disabled={locked}
+                  placeholder="Value"
+                  onChange={(e) =>
+                    setPromoCodes((prev) =>
+                      prev.map((p, i) =>
+                        i === idx ? { ...p, discount_value: Number(e.target.value) || 0 } : p
+                      )
+                    )
+                  }
+                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-2"
+                />
+                <input
+                  type="number"
+                  min={0}
+                  value={promo.min_subtotal ?? 0}
+                  disabled={locked}
+                  placeholder="Min Subtotal"
+                  onChange={(e) =>
+                    setPromoCodes((prev) =>
+                      prev.map((p, i) =>
+                        i === idx ? { ...p, min_subtotal: Number(e.target.value) || 0 } : p
+                      )
+                    )
+                  }
+                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-3"
+                />
+                <button
+                  type="button"
+                  disabled={locked}
+                  onClick={() => setPromoCodes((prev) => prev.filter((_, i) => i !== idx))}
+                  className="flex justify-center rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:col-span-1"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
           </div>
         </div>
 

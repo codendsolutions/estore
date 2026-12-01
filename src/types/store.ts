@@ -43,6 +43,24 @@ export interface Tenant {
   updated_at: string;
 }
 
+export interface CourierShippingRule {
+  id: string;
+  city: string;
+  courier_name: string;
+  fee: number;
+  estimated_days?: string;
+  is_active: boolean;
+}
+
+export interface PromoCodeRule {
+  id: string;
+  code: string;
+  discount_type: "percent" | "fixed";
+  discount_value: number;
+  min_subtotal?: number;
+  is_active: boolean;
+}
+
 export interface TenantThemeSettings {
   id: string;
   tenant_id: string;
@@ -58,6 +76,8 @@ export interface TenantThemeSettings {
   twitter_url?: string | null;
   instagram_url?: string | null;
   facebook_url?: string | null;
+  shipping_rules?: CourierShippingRule[];
+  promo_codes?: PromoCodeRule[];
   created_at: string;
   updated_at: string;
 }
@@ -207,7 +227,10 @@ export interface Order {
   tracking_number?: string | null;
   tracking_enabled?: boolean;
   subtotal: number;
+  discount_amount?: number;
+  promo_code?: string | null;
   shipping_fee: number;
+  courier_company?: string | null;
   total_amount: number;
   total_cost: number;
   notes: string | null;

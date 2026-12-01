@@ -66,7 +66,7 @@ export function PageBlockRenderer({
                     <Link
                       href={href}
                       style={{ backgroundColor: primaryColor }}
-                      className="inline-flex items-center justify-center rounded-sm px-6 py-3 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
+                      className="inline-flex items-center justify-center rounded-lg px-6 py-3 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
                     >
                       {block.data.ctaLabel}
                     </Link>
@@ -74,7 +74,7 @@ export function PageBlockRenderer({
                 </div>
 
                 <div className="md:col-span-6">
-                  <div className="overflow-hidden rounded-sm shadow-sm">
+                  <div className="overflow-hidden rounded-2xl shadow-sm">
                     <img
                       src={block.data.imageUrl}
                       alt={block.data.headline}
@@ -106,10 +106,10 @@ export function PageBlockRenderer({
                   return (
                     <div
                       key={idx}
-                      className="flex flex-col border bg-white p-3 shadow-xs transition hover:shadow-md"
+                      className="flex flex-col rounded-2xl border bg-white p-3 shadow-xs transition hover:shadow-md"
                       style={{ borderColor: accentColor }}
                     >
-                      <div className="aspect-[4/3] overflow-hidden bg-[#f2ece0]">
+                      <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[#f2ece0]">
                         <img
                           src={card.imageUrl}
                           alt={card.title}
@@ -126,7 +126,7 @@ export function PageBlockRenderer({
                         <Link
                           href={cardHref}
                           style={{ backgroundColor: primaryColor }}
-                          className="mt-4 inline-flex items-center justify-center rounded-sm px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
+                          className="mt-4 inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
                         >
                           {card.ctaLabel || "View Product"}
                         </Link>
@@ -230,7 +230,7 @@ export function PageBlockRenderer({
           return (
             <section key={block.id} className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
               <div
-                className="border bg-white p-7 shadow-xs"
+                className="rounded-2xl border bg-white p-7 shadow-xs"
                 style={{ borderColor: accentColor }}
               >
                 <h2
@@ -257,7 +257,7 @@ export function PageBlockRenderer({
                 {block.data.title}
               </h2>
               <div
-                className="mt-4 divide-y border bg-white"
+                className="mt-4 divide-y overflow-hidden rounded-2xl border bg-white"
                 style={{ borderColor: "#e6decb" }}
               >
                 {block.data.items.map((item, idx) => (

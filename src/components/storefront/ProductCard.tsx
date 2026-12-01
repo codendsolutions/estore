@@ -43,19 +43,19 @@ export function ProductCard({
 
   return (
     <div
-      className="group flex flex-col overflow-hidden rounded-sm border bg-white p-2.5 shadow-xs transition hover:shadow-md"
+      className="group flex flex-col overflow-hidden rounded-2xl border bg-white p-3 shadow-xs transition hover:shadow-md"
       style={{ borderColor: accentColor }}
     >
       <Link
         href={`${basePath}/products/${product.slug}`}
-        className="relative aspect-[4/3] overflow-hidden bg-[#f2ece0]"
+        className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#f2ece0]"
       >
         <img
           src={product.image_url}
           alt={product.title}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
         />
-        <span className="absolute left-2.5 top-2.5 bg-white/90 px-2.5 py-1 text-xs font-semibold tracking-wider uppercase text-slate-700 backdrop-blur">
+        <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold tracking-wider uppercase text-slate-700 backdrop-blur">
           {product.category}
         </span>
       </Link>
@@ -87,7 +87,7 @@ export function ProductCard({
             disabled={disabled || product.stock <= 0}
             onClick={handleQuickAdd}
             style={disabled || product.stock <= 0 ? undefined : { backgroundColor: primaryColor }}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-sm px-3 py-2 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-slate-300"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-slate-300"
           >
             <ShoppingBag className="h-3 w-3" />
             {product.stock <= 0 ? "Sold Out" : "Add to Bag"}

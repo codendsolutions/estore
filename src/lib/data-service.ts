@@ -7,6 +7,7 @@ import {
 } from "@/lib/supabase/server";
 import { invalidateEdgeTenantCache, normalizeHost } from "@/lib/supabase/edge-tenant";
 import { getTenantLockState } from "@/lib/tenant-lock";
+import { evaluatePromoCode, resolveCourierRule } from "@/lib/checkout-pricing";
 import { computeRoiSummary, slugify } from "@/lib/utils";
 import type {
   AdSpend,
@@ -153,6 +154,8 @@ export async function updateTenantAndTheme(
         | "twitter_url"
         | "instagram_url"
         | "facebook_url"
+        | "shipping_rules"
+        | "promo_codes"
       >
     >
 ): Promise<Tenant> {
@@ -208,6 +211,10 @@ export async function updateTenantAndTheme(
         ...(updates.facebook_url !== undefined
           ? { facebook_url: updates.facebook_url?.trim() || null }
           : {}),
+        ...(updates.shipping_rules !== undefined
+          ? { shipping_rules: updates.shipping_rules }
+          : {}),
+        ...(updates.promo_codes !== undefined ? { promo_codes: updates.promo_codes } : {}),
         updated_at: now,
       });
     }
@@ -254,6 +261,8 @@ export async function updateTenantAndTheme(
     "twitter_url",
     "instagram_url",
     "facebook_url",
+    "shipping_rules",
+    "promo_codes",
   ] as const) {
     if (updates[key] !== undefined) themePayload[key] = updates[key];
   }
@@ -802,6 +811,8 @@ export interface CheckoutInput {
   city: string;
   postal_code?: string;
   payment_method: PaymentMethod;
+  promo_code?: string;
+  courier_rule_id?: string;
   notes?: string;
   items: {
     productId: string;
@@ -822,6 +833,15 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
   if (!input.items.length) {
     throw new Error("Your cart is empty.");
   }
+
+  const theme = await getTenantThemeSettings(tenant.id);
+  const matchedCourier = resolveCourierRule(
+    theme?.shipping_rules,
+    input.city,
+    input.courier_rule_id
+  );
+  const shippingFee = matchedCourier ? Number(matchedCourier.fee) || 0 : 0;
+  const courierCompany = matchedCourier ? matchedCourier.courier_name : null;
 
   const now = new Date().toISOString();
   const orderId = crypto.randomUUID();
@@ -868,6 +888,13 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
       });
     }
 
+    const promoEval = input.promo_code?.trim()
+      ? evaluatePromoCode(theme?.promo_codes, input.promo_code, subtotal)
+      : { valid: false, promo: null, discountAmount: 0 };
+    const discountAmount = promoEval.valid ? promoEval.discountAmount : 0;
+    const appliedPromoCode = promoEval.valid && promoEval.promo ? promoEval.promo.code : null;
+    const totalAmount = Math.max(0, subtotal - discountAmount) + shippingFee;
+
     const order: Order = {
       id: orderId,
       tenant_id: tenant.id,
@@ -883,8 +910,11 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
       tracking_number: null,
       tracking_enabled: false,
       subtotal,
-      shipping_fee: 0,
-      total_amount: subtotal,
+      discount_amount: discountAmount,
+      promo_code: appliedPromoCode,
+      shipping_fee: shippingFee,
+      courier_company: courierCompany,
+      total_amount: totalAmount,
       total_cost: totalCost,
       notes: input.notes?.trim() || null,
       created_at: now,
@@ -967,6 +997,13 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
     });
   }
 
+  const promoEval = input.promo_code?.trim()
+    ? evaluatePromoCode(theme?.promo_codes, input.promo_code, subtotal)
+    : { valid: false, promo: null, discountAmount: 0 };
+  const discountAmount = promoEval.valid ? promoEval.discountAmount : 0;
+  const appliedPromoCode = promoEval.valid && promoEval.promo ? promoEval.promo.code : null;
+  const totalAmount = Math.max(0, subtotal - discountAmount) + shippingFee;
+
   const { data: createdOrder, error: orderErr } = await supabase
     .from("orders")
     .insert({
@@ -984,8 +1021,11 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
       tracking_number: null,
       tracking_enabled: false,
       subtotal,
-      shipping_fee: 0,
-      total_amount: subtotal,
+      discount_amount: discountAmount,
+      promo_code: appliedPromoCode,
+      shipping_fee: shippingFee,
+      courier_company: courierCompany,
+      total_amount: totalAmount,
       total_cost: totalCost,
       notes: input.notes?.trim() || null,
     })
