@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -44,6 +44,7 @@ export function StorefrontShell({
   children,
 }: StorefrontShellProps) {
   const router = useRouter();
+  const pathname = usePathname() || "";
   const {
     items,
     drawerOpen,
@@ -80,6 +81,22 @@ export function StorefrontShell({
 
   const homeHref = basePath || "/";
   const shopHref = `${basePath}/shop`;
+  const aboutHref = `${basePath}/pages/about`;
+  const contactHref = `${basePath}/pages/contact`;
+
+  const isHomeActive = pathname === homeHref || pathname === `${basePath}/`;
+  const isAboutActive = pathname === aboutHref;
+  const isProductsActive =
+    pathname.startsWith(`${basePath}/shop`) ||
+    pathname.startsWith(`${basePath}/collections`) ||
+    pathname.startsWith(`${basePath}/products`);
+  const isTrackingActive = trackingOpen || pathname.startsWith(`${basePath}/tracking`);
+  const isContactActive = pathname === contactHref;
+
+  const navItemClass = (active: boolean) =>
+    `uppercase underline-offset-8 decoration-2 transition hover:underline ${
+      active ? "underline" : ""
+    }`;
   const primaryColor = theme?.theme_color || tenant.theme_color || "#1d4332";
   const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
   const pageBg = theme?.background_color || "#f6f2ea";
@@ -266,13 +283,25 @@ export function StorefrontShell({
               headerStyle === "centered" ? "hidden md:flex md:flex-1" : "hidden md:flex"
             }`}
           >
-            <Link href={homeHref} className="transition hover:opacity-70">
+            <Link
+              href={homeHref}
+              className={navItemClass(isHomeActive)}
+              style={{ color: isHomeActive ? primaryColor : undefined }}
+            >
               Home
             </Link>
-            <Link href={`${basePath}/pages/about`} className="transition hover:opacity-70">
+            <Link
+              href={aboutHref}
+              className={navItemClass(isAboutActive)}
+              style={{ color: isAboutActive ? primaryColor : undefined }}
+            >
               About
             </Link>
-            <Link href={shopHref} className="transition hover:opacity-70">
+            <Link
+              href={shopHref}
+              className={navItemClass(isProductsActive)}
+              style={{ color: isProductsActive ? primaryColor : undefined }}
+            >
               Products
             </Link>
             <button
@@ -281,11 +310,16 @@ export function StorefrontShell({
                 setTrackingError("");
                 setTrackingOpen(true);
               }}
-              className="uppercase transition hover:opacity-70"
+              className={navItemClass(isTrackingActive)}
+              style={{ color: isTrackingActive ? primaryColor : undefined }}
             >
               Tracking
             </button>
-            <Link href={`${basePath}/pages/contact`} className="transition hover:opacity-70">
+            <Link
+              href={contactHref}
+              className={navItemClass(isContactActive)}
+              style={{ color: isContactActive ? primaryColor : undefined }}
+            >
               Contact
             </Link>
           </nav>
@@ -338,7 +372,8 @@ export function StorefrontShell({
                 setLoginError("");
                 setLoginOpen(true);
               }}
-              className="transition hover:opacity-70"
+              className={navItemClass(loginOpen)}
+              style={{ color: loginOpen ? primaryColor : undefined }}
             >
               LOGIN
             </button>
