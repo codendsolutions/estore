@@ -96,8 +96,7 @@ export function StorefrontShell({
   const isContactActive = pathname === contactHref;
 
   const navItemClass = (active: boolean) =>
-    `uppercase underline-offset-8 decoration-2 transition hover:underline ${
-      active ? "underline" : ""
+    `uppercase underline-offset-8 decoration-2 transition hover:underline ${active ? "underline" : ""
     }`;
   const primaryColor = theme?.theme_color || tenant.theme_color || "#1d4332";
   const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
@@ -107,8 +106,8 @@ export function StorefrontShell({
   const whatsappHref =
     whatsappDigits.length >= 7
       ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
-          `Hi ${tenant.name}, I need help.`
-        )}`
+        `Hi ${tenant.name}, I need help.`
+      )}`
       : null;
 
   const freeShippingThreshold = tenant.currency === "PKR" ? 4500 : 75;
@@ -309,9 +308,8 @@ export function StorefrontShell({
 
           {/* Left Navigation */}
           <nav
-            className={`items-center gap-5 text-xs font-semibold tracking-wider uppercase text-[#2d3b32] ${
-              headerStyle === "centered" ? "hidden md:flex md:flex-1" : "hidden md:flex"
-            }`}
+            className={`items-center gap-5 text-xs font-semibold tracking-wider uppercase text-[#2d3b32] ${headerStyle === "centered" ? "hidden md:flex md:flex-1" : "hidden md:flex"
+              }`}
           >
             <Link
               href={homeHref}
@@ -357,9 +355,8 @@ export function StorefrontShell({
           {/* Brand Emblem & Wordmark */}
           <Link
             href={homeHref}
-            className={`flex flex-col items-center justify-center text-center ${
-              headerStyle === "centered" ? "md:flex-none" : ""
-            }`}
+            className={`flex flex-col items-center justify-center text-center ${headerStyle === "centered" ? "md:flex-none" : ""
+              }`}
           >
             {tenant.logo_url && headerStyle !== "centered" ? (
               <img
@@ -383,9 +380,8 @@ export function StorefrontShell({
 
           {/* Right Utility Actions: Search icon -> Login -> Bag */}
           <div
-            className={`flex items-center justify-end gap-2 text-xs font-semibold tracking-wider uppercase text-[#2d3b32] sm:gap-4 ${
-              headerStyle === "centered" ? "flex-1" : ""
-            }`}
+            className={`flex items-center justify-end gap-2 text-xs font-semibold tracking-wider uppercase text-[#2d3b32] sm:gap-4 ${headerStyle === "centered" ? "flex-1" : ""
+              }`}
           >
             <button
               type="button"
@@ -608,9 +604,9 @@ export function StorefrontShell({
 
       <main className="flex-1">{children}</main>
 
-      <footer className="mt-12 text-[#f6f2ea]" style={{ backgroundColor: primaryColor }}>
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 pt-6 pb-20 text-xs font-light tracking-wide sm:flex-row sm:items-center sm:px-6 sm:py-6">
-          <div className="flex flex-wrap items-center justify-start gap-3 text-left font-light opacity-95">
+      <footer className="mt-10 text-[#f6f2ea] sm:mt-12" style={{ backgroundColor: primaryColor }}>
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-5 text-[11px] font-light tracking-wide sm:flex-nowrap sm:px-6 sm:py-6 sm:text-xs">
+          <div className="flex min-w-0 flex-wrap items-center justify-start gap-x-2.5 gap-y-1.5 text-left font-light opacity-95 sm:gap-x-3">
             <Link href={`${basePath}/pages/privacy`} className="font-light transition hover:opacity-75">
               Privacy
             </Link>
@@ -634,7 +630,7 @@ export function StorefrontShell({
             </span>
           </div>
 
-          <div className="flex items-center justify-end gap-4 sm:ml-auto">
+          <div className="ml-auto flex shrink-0 items-center justify-end gap-3.5 sm:gap-4">
             {theme?.twitter_url && (
               <a
                 href={theme.twitter_url}
@@ -882,11 +878,10 @@ export function StorefrontShell({
                     ? undefined
                     : { backgroundColor: primaryColor }
                 }
-                className={`mt-4 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-xs font-semibold tracking-wider uppercase text-white transition ${
-                  items.length === 0 || lockedMessage
-                    ? "pointer-events-none bg-slate-300"
-                    : "hover:opacity-90"
-                }`}
+                className={`mt-4 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-xs font-semibold tracking-wider uppercase text-white transition ${items.length === 0 || lockedMessage
+                  ? "pointer-events-none bg-slate-300"
+                  : "hover:opacity-90"
+                  }`}
               >
                 {lockedMessage ? "Checkout Locked (Subscription Inactive)" : "Proceed to Checkout"}
                 {!lockedMessage && items.length > 0 && <ArrowRight className="h-3.5 w-3.5" />}
@@ -1041,11 +1036,10 @@ export function StorefrontShell({
               </button>
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-white/10">
                 <Truck
-                  className={`h-5 w-5 text-white ${
-                    trackingLoading || trackingResult?.status === "Shipped"
-                      ? "animate-truck-glide"
-                      : ""
-                  }`}
+                  className={`h-5 w-5 text-white ${trackingLoading || trackingResult?.status === "Shipped"
+                    ? "animate-truck-glide"
+                    : ""
+                    }`}
                 />
               </div>
               <h2 className="mt-2 text-xl font-semibold tracking-tight">
@@ -1181,9 +1175,8 @@ export function StorefrontShell({
                                   />
                                 )}
                                 <span
-                                  className={`block break-words text-[10px] font-semibold leading-tight sm:text-xs ${
-                                    done ? "text-slate-900" : "text-slate-400"
-                                  }`}
+                                  className={`block break-words text-[10px] font-semibold leading-tight sm:text-xs ${done ? "text-slate-900" : "text-slate-400"
+                                    }`}
                                 >
                                   {step}
                                 </span>
@@ -1263,7 +1256,7 @@ export function StorefrontShell({
           rel="noopener noreferrer"
           aria-label={`Chat on WhatsApp with ${tenant.name}`}
           title={`WhatsApp Chat (${tenant.name})`}
-          className="animate-whatsapp-float fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 hover:bg-[#1ebe5d] sm:bottom-20 sm:right-5"
+          className="animate-whatsapp-float fixed bottom-20 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 hover:bg-[#1ebe5d] sm:bottom-20 sm:right-5"
         >
           <svg
             viewBox="0 0 32 32"
