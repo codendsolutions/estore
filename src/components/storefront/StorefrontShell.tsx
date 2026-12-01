@@ -251,7 +251,7 @@ export function StorefrontShell({
       style={{ backgroundColor: pageBg }}
     >
       <div
-        className="overflow-hidden py-2 text-xs font-medium tracking-wider uppercase text-[#faf7f2]"
+        className="overflow-hidden py-2 text-xs font-normal tracking-wider uppercase text-[#faf7f2]"
         style={{ backgroundColor: primaryColor }}
       >
         <div className="animate-marquee">
@@ -525,25 +525,25 @@ export function StorefrontShell({
       <main className="flex-1">{children}</main>
 
       <footer className="mt-12 text-[#f6f2ea]" style={{ backgroundColor: primaryColor }}>
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 text-xs font-normal tracking-wide sm:flex-row sm:items-center sm:px-6">
-          <div className="flex flex-wrap items-center justify-start gap-3 text-left font-normal opacity-95">
-            <Link href={`${basePath}/pages/privacy`} className="transition hover:opacity-75">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 text-xs font-light tracking-wide sm:flex-row sm:items-center sm:px-6">
+          <div className="flex flex-wrap items-center justify-start gap-3 text-left font-light opacity-95">
+            <Link href={`${basePath}/pages/privacy`} className="font-light transition hover:opacity-75">
               Privacy
             </Link>
-            <span aria-hidden="true" className="opacity-50">
+            <span aria-hidden="true" className="font-light opacity-50">
               |
             </span>
-            <span className="font-normal">All rights reserved.</span>
-            <span aria-hidden="true" className="opacity-50">
+            <span className="font-light">All rights reserved.</span>
+            <span aria-hidden="true" className="font-light opacity-50">
               |
             </span>
-            <span className="font-normal">
+            <span className="font-light">
               Powered by{" "}
               <a
                 href="https://codendsolutions.com/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-normal transition hover:opacity-80"
+                className="font-light transition hover:opacity-80"
               >
                 CodEnd Solutions
               </a>
