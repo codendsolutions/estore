@@ -260,7 +260,7 @@ export function AdminSettingsClient({
             value={whatsappNumber}
             disabled={locked}
             onChange={(e) => setWhatsappNumber(e.target.value)}
-            placeholder="+923160047363 (leave blank to hide WhatsApp icon)"
+            placeholder="+923111786927 (leave blank to hide WhatsApp icon)"
             className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
           />
           <p className="mt-1 text-[11px] text-slate-500">
