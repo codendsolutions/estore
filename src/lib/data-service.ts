@@ -16,6 +16,7 @@ import type {
   PaginatedResult,
   PaymentMethod,
   Product,
+  PublicOrderTracking,
   RoiSummary,
   StorePage,
   SubscriptionPlan,
@@ -666,33 +667,106 @@ export async function getPaginatedOrders(opts: OrderQueryOptions): Promise<Pagin
 export async function updateTenantOrderStatus(
   tenantId: string,
   orderId: string,
-  status: OrderStatus
+  updates:
+    | OrderStatus
+    | {
+        status?: OrderStatus;
+        tracking_number?: string | null;
+        tracking_enabled?: boolean;
+      }
 ): Promise<Order> {
   const tenant = await resolveTenantByIdentifier(tenantId);
   if (!tenant) throw new Error("Tenant not found.");
   const lock = getTenantLockState(tenant);
   if (lock.locked) throw new Error(lock.message || "Tenant account is locked.");
 
+  const patch =
+    typeof updates === "string"
+      ? { status: updates }
+      : {
+          ...(updates.status !== undefined ? { status: updates.status } : {}),
+          ...(updates.tracking_number !== undefined
+            ? { tracking_number: updates.tracking_number?.trim() || null }
+            : {}),
+          ...(updates.tracking_enabled !== undefined
+            ? { tracking_enabled: Boolean(updates.tracking_enabled) }
+            : {}),
+        };
+
   const now = new Date().toISOString();
   if (!hasLiveSupabase()) {
     const store = getDemoStore();
     const order = store.orders.find((o) => o.id === orderId && o.tenant_id === tenantId);
     if (!order) throw new Error("Order not found.");
-    order.status = status;
-    order.updated_at = now;
+    Object.assign(order, patch, { updated_at: now });
     return order;
   }
 
   const supabase = getClient();
   const { data, error } = await supabase
     .from("orders")
-    .update({ status, updated_at: now })
+    .update({ ...patch, updated_at: now })
     .eq("id", orderId)
     .eq("tenant_id", tenantId)
-    .select("*")
+    .select("*, items:order_items(*)")
     .single();
   if (error) throw new Error(error.message);
   return data as Order;
+}
+
+export async function getPublicOrderByTrackingNumber(
+  tenantId: string,
+  rawTrackingNumber: string
+): Promise<PublicOrderTracking | null> {
+  const code = rawTrackingNumber.trim();
+  if (!code) return null;
+
+  let order: Order | null = null;
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    order =
+      store.orders.find(
+        (o) =>
+          o.tenant_id === tenantId &&
+          o.tracking_enabled === true &&
+          o.tracking_number &&
+          o.tracking_number.toLowerCase() === code.toLowerCase()
+      ) ?? null;
+  } else {
+    const supabase = getClient();
+    const { data } = await supabase
+      .from("orders")
+      .select("*, items:order_items(*)")
+      .eq("tenant_id", tenantId)
+      .eq("tracking_enabled", true)
+      .ilike("tracking_number", code)
+      .limit(1)
+      .maybeSingle();
+    order = (data as Order | null) ?? null;
+  }
+
+  if (!order || !order.tracking_number) return null;
+
+  return {
+    order_number: order.order_number,
+    tracking_number: order.tracking_number,
+    status: order.status,
+    city: order.city,
+    payment_method: order.payment_method,
+    total_amount: Number(order.total_amount) || 0,
+    notes: order.notes,
+    created_at: order.created_at,
+    updated_at: order.updated_at,
+    items: (order.items ?? []).map((item) => ({
+      id: item.id,
+      product_title: item.product_title,
+      variant_name: item.variant_name,
+      quantity: item.quantity,
+      line_total: Number(item.line_total) || 0,
+      image_url: item.image_url,
+    })),
+  };
 }
 
 export interface CheckoutInput {
@@ -782,6 +856,8 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
       postal_code: input.postal_code?.trim() || "",
       payment_method: input.payment_method,
       status: "Pending",
+      tracking_number: null,
+      tracking_enabled: false,
       subtotal,
       shipping_fee: 0,
       total_amount: subtotal,
@@ -881,6 +957,8 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
       postal_code: input.postal_code?.trim() || "",
       payment_method: input.payment_method,
       status: "Pending",
+      tracking_number: null,
+      tracking_enabled: false,
       subtotal,
       shipping_fee: 0,
       total_amount: subtotal,

@@ -200,6 +200,8 @@ export interface Order {
   postal_code: string;
   payment_method: PaymentMethod;
   status: OrderStatus;
+  tracking_number?: string | null;
+  tracking_enabled?: boolean;
   subtotal: number;
   shipping_fee: number;
   total_amount: number;
@@ -302,6 +304,26 @@ export interface VercelDomainDnsInstruction {
   name: string;
   value: string;
   purpose: string;
+}
+
+export interface PublicOrderTracking {
+  order_number: string;
+  tracking_number: string;
+  status: OrderStatus;
+  city: string;
+  payment_method: PaymentMethod;
+  total_amount: number;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  items: {
+    id: string;
+    product_title: string;
+    variant_name: string | null;
+    quantity: number;
+    line_total: number;
+    image_url: string | null;
+  }[];
 }
 
 export interface VercelDomainStatusResponse {

@@ -19,11 +19,21 @@ export async function PATCH(
 
   try {
     const { id } = await context.params;
-    const body = (await request.json()) as { status?: OrderStatus };
-    if (!body.status) {
-      return NextResponse.json({ error: "Order status is required." }, { status: 400 });
+    const body = (await request.json()) as {
+      status?: OrderStatus;
+      tracking_number?: string | null;
+      tracking_enabled?: boolean;
+    };
+
+    if (
+      body.status === undefined &&
+      body.tracking_number === undefined &&
+      body.tracking_enabled === undefined
+    ) {
+      return NextResponse.json({ error: "No order updates provided." }, { status: 400 });
     }
-    const order = await updateTenantOrderStatus(tenant.id, id, body.status);
+
+    const order = await updateTenantOrderStatus(tenant.id, id, body);
     return NextResponse.json({ order });
   } catch (err) {
     return NextResponse.json(

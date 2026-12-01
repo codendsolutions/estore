@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Check, Search, Truck } from "lucide-react";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
 import type { Order, OrderStatus, PaginatedResult } from "@/types/store";
 
@@ -30,9 +30,13 @@ export function AdminOrdersClient({
 }) {
   const router = useRouter();
   const [orders, setOrders] = useState<Order[]>(initialData.items);
+  const [trackingDrafts, setTrackingDrafts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(initialData.items.map((o) => [o.id, o.tracking_number || ""]))
+  );
   const [q, setQ] = useState(initialQuery.q);
   const [status, setStatus] = useState(initialQuery.status);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [savedId, setSavedId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   function applyFilters(e: React.FormEvent) {
@@ -45,22 +49,31 @@ export function AdminOrdersClient({
     router.push(`/admin/orders?${params.toString()}`);
   }
 
-  async function handleStatusChange(orderId: string, nextStatus: OrderStatus) {
+  async function patchOrder(
+    orderId: string,
+    payload: { status?: OrderStatus; tracking_number?: string | null; tracking_enabled?: boolean }
+  ) {
     if (locked) return;
     setBusyId(orderId);
     setError("");
+    setSavedId(null);
     try {
       const res = await fetch(`/api/admin/orders/${orderId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: nextStatus }),
+        body: JSON.stringify(payload),
       });
       const json = (await res.json()) as { order?: Order; error?: string };
       if (!res.ok || !json.order) {
-        setError(json.error || "Failed to update order status.");
+        setError(json.error || "Failed to update order.");
         return;
       }
       setOrders((prev) => prev.map((o) => (o.id === orderId ? json.order! : o)));
+      setTrackingDrafts((prev) => ({
+        ...prev,
+        [orderId]: json.order!.tracking_number || "",
+      }));
+      setSavedId(orderId);
       router.refresh();
     } finally {
       setBusyId(null);
@@ -116,7 +129,7 @@ export function AdminOrdersClient({
                 <th className="px-4 py-3">Order</th>
                 <th className="px-4 py-3">Customer</th>
                 <th className="px-4 py-3">Destination</th>
-                <th className="px-4 py-3">Payment</th>
+                <th className="px-4 py-3">Tracking # &amp; Public Visibility</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Total</th>
               </tr>
@@ -129,44 +142,99 @@ export function AdminOrdersClient({
                   </td>
                 </tr>
               ) : (
-                orders.map((order) => (
-                  <tr key={order.id} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-slate-900">{order.order_number}</div>
-                      <div className="text-[11px] text-slate-500">
-                        {formatShortDate(order.created_at)}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-slate-900">{order.customer_name}</div>
-                      <div className="text-[11px] text-slate-500">{order.customer_email}</div>
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">
-                      {order.city}
-                      <div className="text-[11px] text-slate-400">{order.customer_phone}</div>
-                    </td>
-                    <td className="px-4 py-3 uppercase text-slate-700">{order.payment_method}</td>
-                    <td className="px-4 py-3">
-                      <select
-                        value={order.status}
-                        disabled={locked || busyId === order.id}
-                        onChange={(e) =>
-                          handleStatusChange(order.id, e.target.value as OrderStatus)
-                        }
-                        className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-800 disabled:bg-slate-100 disabled:text-slate-400"
-                      >
-                        {STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-900">
-                      {formatCurrency(order.total_amount, currency)}
-                    </td>
-                  </tr>
-                ))
+                orders.map((order) => {
+                  const isBusy = busyId === order.id;
+                  const draft = trackingDrafts[order.id] ?? "";
+                  return (
+                    <tr key={order.id} className="hover:bg-slate-50/60">
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-slate-900">{order.order_number}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {formatShortDate(order.created_at)}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-slate-900">{order.customer_name}</div>
+                        <div className="text-[11px] text-slate-500">{order.customer_email}</div>
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {order.city}
+                        <div className="text-[11px] text-slate-400">{order.customer_phone}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-col gap-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              value={draft}
+                              disabled={locked || isBusy}
+                              onChange={(e) =>
+                                setTrackingDrafts((prev) => ({
+                                  ...prev,
+                                  [order.id]: e.target.value,
+                                }))
+                              }
+                              placeholder="e.g. TRK-MZ-1004"
+                              className="w-32 rounded border border-slate-200 px-2 py-1 font-mono text-[11px] outline-none focus:border-slate-900 disabled:bg-slate-100"
+                            />
+                            <button
+                              type="button"
+                              disabled={locked || isBusy}
+                              onClick={() =>
+                                patchOrder(order.id, {
+                                  tracking_number: draft.trim() || null,
+                                })
+                              }
+                              className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                            >
+                              Save
+                            </button>
+                            {savedId === order.id && (
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            disabled={locked || isBusy || !order.tracking_number}
+                            onClick={() =>
+                              patchOrder(order.id, {
+                                tracking_enabled: !order.tracking_enabled,
+                              })
+                            }
+                            className={`inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                              order.tracking_enabled
+                                ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                            } disabled:cursor-not-allowed disabled:opacity-50`}
+                          >
+                            <Truck className="h-2.5 w-2.5" />
+                            {order.tracking_enabled
+                              ? "Allowed on Storefront"
+                              : "Hidden (Click to Allow)"}
+                          </button>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <select
+                          value={order.status}
+                          disabled={locked || isBusy}
+                          onChange={(e) =>
+                            patchOrder(order.id, { status: e.target.value as OrderStatus })
+                          }
+                          className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-800 disabled:bg-slate-100 disabled:text-slate-400"
+                        >
+                          {STATUSES.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold text-slate-900">
+                        {formatCurrency(order.total_amount, currency)}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

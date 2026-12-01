@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
+  CheckCircle2,
   Loader2,
   Lock,
   Minus,
@@ -13,11 +14,18 @@ import {
   Search,
   ShoppingBag,
   Trash2,
+  Truck,
   X,
 } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
-import { formatCurrency } from "@/lib/utils";
-import type { Product, Tenant, TenantThemeSettings } from "@/types/store";
+import { formatCurrency, formatShortDate } from "@/lib/utils";
+import type {
+  OrderStatus,
+  Product,
+  PublicOrderTracking,
+  Tenant,
+  TenantThemeSettings,
+} from "@/types/store";
 
 interface StorefrontShellProps {
   tenant: Tenant;
@@ -61,6 +69,12 @@ export function StorefrontShell({
   const [loginPassword, setLoginPassword] = useState("password123");
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
+
+  const [trackingOpen, setTrackingOpen] = useState(false);
+  const [trackingCode, setTrackingCode] = useState("");
+  const [trackingLoading, setTrackingLoading] = useState(false);
+  const [trackingError, setTrackingError] = useState("");
+  const [trackingResult, setTrackingResult] = useState<PublicOrderTracking | null>(null);
 
   const brandLogoUrl = theme?.logo_url || tenant.logo_url;
 
@@ -163,6 +177,43 @@ export function StorefrontShell({
     }
   }
 
+  async function lookupTracking(codeToCheck?: string) {
+    const code = (codeToCheck ?? trackingCode).trim();
+    if (!code) {
+      setTrackingError("Please enter a tracking number.");
+      return;
+    }
+    setTrackingLoading(true);
+    setTrackingError("");
+    setTrackingResult(null);
+    try {
+      const res = await fetch(
+        `/api/store/${tenant.id}/track?trackingNumber=${encodeURIComponent(code)}`
+      );
+      const json = (await res.json()) as {
+        tracking?: PublicOrderTracking;
+        error?: string;
+      };
+      if (!res.ok || !json.tracking) {
+        setTrackingError(json.error || "Tracking details unavailable.");
+        return;
+      }
+      setTrackingResult(json.tracking);
+    } catch {
+      setTrackingError("Network error while checking tracking.");
+    } finally {
+      setTrackingLoading(false);
+    }
+  }
+
+  const TRACKING_STEPS: OrderStatus[] = [
+    "Pending",
+    "Confirmed",
+    "Packed",
+    "Shipped",
+    "Delivered",
+  ];
+
   return (
     <div
       className="flex min-h-screen flex-col text-slate-900"
@@ -194,7 +245,7 @@ export function StorefrontShell({
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           {/* Left Navigation */}
           <nav
-            className={`items-center gap-6 text-[11px] font-medium tracking-[0.15em] uppercase text-[#2d3b32] ${
+            className={`items-center gap-5 text-[11px] font-medium tracking-[0.15em] uppercase text-[#2d3b32] ${
               headerStyle === "centered" ? "hidden md:flex md:flex-1" : "hidden md:flex"
             }`}
           >
@@ -207,6 +258,16 @@ export function StorefrontShell({
             <Link href={shopHref} className="transition hover:opacity-70">
               Products
             </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setTrackingError("");
+                setTrackingOpen(true);
+              }}
+              className="uppercase transition hover:opacity-70"
+            >
+              Tracking
+            </button>
             <Link href={`${basePath}/pages/contact`} className="transition hover:opacity-70">
               Contact
             </Link>
@@ -782,6 +843,199 @@ export function StorefrontShell({
                 </div>
               )}
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Same-Screen Admin-Allowed Order Tracking Modal */}
+      {trackingOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+          onClick={() => setTrackingOpen(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-sm border bg-white shadow-2xl"
+            style={{ borderColor: accentColor }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="relative px-6 py-5 text-center text-[#faf7f2]"
+              style={{ backgroundColor: primaryColor }}
+            >
+              <button
+                type="button"
+                onClick={() => setTrackingOpen(false)}
+                aria-label="Close tracking modal"
+                className="absolute right-3 top-3 rounded-md p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10">
+                <Truck className="h-5 w-5 text-white" />
+              </div>
+              <h2 className="font-editorial mt-2 text-xl font-normal tracking-wide">
+                Track Your Order
+              </h2>
+              <p className="mt-0.5 text-[11px] tracking-[0.12em] uppercase opacity-80">
+                Live Dispatch &amp; Shipment Status — {tenant.name}
+              </p>
+            </div>
+
+            <div className="space-y-4 p-6">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void lookupTracking();
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  value={trackingCode}
+                  autoFocus
+                  onChange={(e) => setTrackingCode(e.target.value)}
+                  placeholder="Enter tracking number (e.g. TRK-MZ-1002)"
+                  className="flex-1 rounded-sm border border-[#e6decb] bg-white px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-slate-700"
+                />
+                <button
+                  type="submit"
+                  disabled={trackingLoading}
+                  style={{ backgroundColor: primaryColor }}
+                  className="rounded-sm px-4 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase text-white transition hover:opacity-90 disabled:opacity-60"
+                >
+                  {trackingLoading ? "Checking..." : "Track"}
+                </button>
+              </form>
+
+              {tenant.slug === "demo" && (
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                  <span>Allowed demo codes:</span>
+                  {["TRK-MZ-1001", "TRK-MZ-1002"].map((sample) => (
+                    <button
+                      key={sample}
+                      type="button"
+                      onClick={() => {
+                        setTrackingCode(sample);
+                        void lookupTracking(sample);
+                      }}
+                      className="rounded-sm border border-[#e6decb] bg-[#faf7f2] px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-800 hover:bg-[#f1eadc]"
+                    >
+                      {sample}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {trackingError && (
+                <div className="rounded-sm border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+                  {trackingError}
+                </div>
+              )}
+
+              {trackingResult && (
+                <div className="space-y-4 rounded-sm border border-[#e6decb] bg-[#faf7f2] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e6decb] pb-3">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                        Tracking #{trackingResult.tracking_number}
+                      </p>
+                      <p className="font-editorial text-base font-medium text-slate-900">
+                        Order {trackingResult.order_number}
+                      </p>
+                    </div>
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white"
+                      style={{
+                        backgroundColor:
+                          trackingResult.status === "Cancelled" ? "#dc2626" : primaryColor,
+                      }}
+                    >
+                      <CheckCircle2 className="h-3 w-3" />
+                      {trackingResult.status}
+                    </span>
+                  </div>
+
+                  {trackingResult.status !== "Cancelled" && (
+                    <div className="grid grid-cols-5 gap-1.5 text-center">
+                      {TRACKING_STEPS.map((step, idx) => {
+                        const currentIdx = TRACKING_STEPS.indexOf(trackingResult.status);
+                        const done = currentIdx >= idx;
+                        return (
+                          <div key={step} className="space-y-1">
+                            <div
+                              className="h-1.5 w-full rounded-full"
+                              style={{
+                                backgroundColor: done ? primaryColor : "#e6decb",
+                              }}
+                            />
+                            <span
+                              className={`block text-[9px] font-semibold uppercase tracking-wider ${
+                                done ? "text-slate-900" : "text-slate-400"
+                              }`}
+                            >
+                              {step}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="grid gap-2 text-xs sm:grid-cols-2">
+                    <div>
+                      <span className="text-slate-500">Destination:</span>{" "}
+                      <strong className="text-slate-900">{trackingResult.city}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Last Updated:</span>{" "}
+                      <strong className="text-slate-900">
+                        {formatShortDate(trackingResult.updated_at)}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Payment:</span>{" "}
+                      <strong className="uppercase text-slate-900">
+                        {trackingResult.payment_method}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Total:</span>{" "}
+                      <strong style={{ color: primaryColor }}>
+                        {formatCurrency(trackingResult.total_amount, tenant.currency)}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {trackingResult.notes && (
+                    <p className="rounded-sm bg-white px-3 py-2 text-[11px] text-slate-600">
+                      <strong className="text-slate-800">Update Note:</strong>{" "}
+                      {trackingResult.notes}
+                    </p>
+                  )}
+
+                  {trackingResult.items.length > 0 && (
+                    <div className="space-y-1.5 border-t border-[#e6decb] pt-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                        Items in Shipment
+                      </p>
+                      {trackingResult.items.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between text-xs text-slate-700"
+                        >
+                          <span className="truncate">
+                            {item.product_title}
+                            {item.variant_name ? ` (${item.variant_name})` : ""} × {item.quantity}
+                          </span>
+                          <span className="shrink-0 font-semibold text-slate-900">
+                            {formatCurrency(item.line_total, tenant.currency)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
