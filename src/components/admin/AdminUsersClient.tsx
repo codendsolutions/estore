@@ -216,6 +216,7 @@ export function AdminUsersClient({
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <input
             type="text"
+            inputMode="text"
             required
             disabled={locked}
             value={fullName}
@@ -225,6 +226,7 @@ export function AdminUsersClient({
           />
           <input
             type="email"
+            inputMode="email"
             required
             disabled={locked}
             value={email}
@@ -234,6 +236,7 @@ export function AdminUsersClient({
           />
           <input
             type="password"
+            inputMode="text"
             required
             minLength={6}
             disabled={locked}

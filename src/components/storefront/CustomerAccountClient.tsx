@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
 import { CheckoutClient } from "@/components/storefront/CheckoutClient";
+import { PhoneNumberInput } from "@/components/ui/PhoneNumberInput";
 import { getRewardPointValue } from "@/lib/checkout-pricing";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
 import type {
@@ -431,6 +432,7 @@ export function CustomerAccountClient({
                     </label>
                     <input
                       type="text"
+                      inputMode="text"
                       required
                       value={authName}
                       onChange={(e) => setAuthName(e.target.value)}
@@ -444,6 +446,7 @@ export function CustomerAccountClient({
                     </label>
                     <input
                       type="email"
+                      inputMode="email"
                       required
                       value={authEmail}
                       onChange={(e) => setAuthEmail(e.target.value)}
@@ -455,13 +458,13 @@ export function CustomerAccountClient({
                     <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                       Phone Number
                     </label>
-                    <input
-                      type="tel"
+                    <PhoneNumberInput
                       required
                       value={authPhone}
-                      onChange={(e) => setAuthPhone(e.target.value)}
-                      placeholder="+92 3xx xxxxxxx"
-                      className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                      onChange={setAuthPhone}
+                      className="mt-1"
+                      selectClassName="shrink-0 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-2.5 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-slate-700"
+                      inputClassName="min-w-0 flex-1 rounded-xl border border-[#e6decb] bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-700"
                     />
                   </div>
                 </>
@@ -473,6 +476,7 @@ export function CustomerAccountClient({
                     </label>
                     <input
                       type="email"
+                      inputMode="email"
                       required
                       value={authEmail}
                       onChange={(e) => setAuthEmail(e.target.value)}
@@ -486,6 +490,7 @@ export function CustomerAccountClient({
                     </label>
                     <input
                       type="password"
+                      inputMode="text"
                       required
                       value={authPassword}
                       onChange={(e) => setAuthPassword(e.target.value)}
@@ -598,7 +603,7 @@ export function CustomerAccountClient({
   ];
 
   return (
-    <div className="mx-auto max-w-[940px] space-y-4 px-4 py-5 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
       {/* Compact Welcome Banner with Customer Profile Icon */}
       <div
         className="flex items-center justify-between rounded-2xl border px-5 py-3 text-[#faf7f2] shadow-sm sm:px-6 sm:py-3.5"
@@ -746,10 +751,10 @@ export function CustomerAccountClient({
         </button>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[216px_1fr] lg:items-stretch">
+      <div className="grid gap-6 lg:grid-cols-[240px_1fr] lg:items-stretch">
         {/* Customer Portal Left Sidebar (Desktop) */}
         <aside
-          className="hidden flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-xs lg:flex lg:h-[520px]"
+          className="hidden flex-col justify-between rounded-2xl border bg-white p-4 shadow-xs lg:flex lg:h-[520px]"
           style={{ borderColor: "#e6decb" }}
         >
           <div className="space-y-4">
@@ -1247,6 +1252,7 @@ export function CustomerAccountClient({
                 <form onSubmit={handleSubmitRefundRequest} className="mt-4 grid gap-3 sm:grid-cols-3">
                   <input
                     type="text"
+                    inputMode="text"
                     required
                     value={refundOrderNumber}
                     onChange={(e) => setRefundOrderNumber(e.target.value)}
@@ -1255,6 +1261,7 @@ export function CustomerAccountClient({
                   />
                   <input
                     type="text"
+                    inputMode="text"
                     required
                     value={refundReason}
                     onChange={(e) => setRefundReason(e.target.value)}
@@ -1355,6 +1362,8 @@ export function CustomerAccountClient({
                   className="flex flex-wrap gap-2 sm:flex-nowrap"
                 >
                   <input
+                    type="text"
+                    inputMode="text"
                     value={trackingCode}
                     onChange={(e) => setTrackingCode(e.target.value)}
                     placeholder="Enter tracking number (e.g. TRK-MZ-1002)"
@@ -1551,6 +1560,7 @@ export function CustomerAccountClient({
                   </label>
                   <input
                     type="text"
+                    inputMode="text"
                     required
                     value={fullName}
                     onChange={(e) => {
@@ -1566,6 +1576,7 @@ export function CustomerAccountClient({
                   </label>
                   <input
                     type="email"
+                    inputMode="email"
                     disabled
                     value={profile.email}
                     className="mt-1 w-full rounded-xl border border-[#e6decb] bg-[#faf7f2] px-3 py-2.5 text-sm text-slate-500"
@@ -1575,15 +1586,15 @@ export function CustomerAccountClient({
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Phone Number
                   </label>
-                  <input
-                    type="text"
+                  <PhoneNumberInput
                     value={phone}
-                    onChange={(e) => {
-                      setPhone(e.target.value);
+                    onChange={(nextVal) => {
+                      setPhone(nextVal);
                       setProfileMsg(null);
                     }}
-                    placeholder="+92 3xx xxxxxxx"
-                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                    className="mt-1"
+                    selectClassName="shrink-0 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-2.5 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-slate-700"
+                    inputClassName="min-w-0 flex-1 rounded-xl border border-[#e6decb] bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-700"
                   />
                 </div>
                 <div>
@@ -1592,6 +1603,7 @@ export function CustomerAccountClient({
                   </label>
                   <input
                     type="text"
+                    inputMode="text"
                     value={city}
                     onChange={(e) => {
                       setCity(e.target.value);
@@ -1607,6 +1619,7 @@ export function CustomerAccountClient({
                   </label>
                   <input
                     type="text"
+                    inputMode="text"
                     value={country}
                     onChange={(e) => {
                       setCountry(e.target.value);
@@ -1665,6 +1678,7 @@ export function CustomerAccountClient({
                   </label>
                   <input
                     type="text"
+                    inputMode="text"
                     value={address}
                     onChange={(e) => {
                       setAddress(e.target.value);

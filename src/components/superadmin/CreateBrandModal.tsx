@@ -109,6 +109,8 @@ export function CreateBrandModal({ open, onClose, onCreated }: CreateBrandModalP
             <div>
               <label className="block text-xs font-medium text-slate-700">Store Name *</label>
               <input
+                type="text"
+                inputMode="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -119,6 +121,8 @@ export function CreateBrandModal({ open, onClose, onCreated }: CreateBrandModalP
             <div>
               <label className="block text-xs font-medium text-slate-700">Store Slug (optional)</label>
               <input
+                type="text"
+                inputMode="text"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
                 placeholder="lumina-skincare"
@@ -132,6 +136,7 @@ export function CreateBrandModal({ open, onClose, onCreated }: CreateBrandModalP
               <label className="block text-xs font-medium text-slate-700">Owner Email *</label>
               <input
                 type="email"
+                inputMode="email"
                 required
                 value={ownerEmail}
                 onChange={(e) => setOwnerEmail(e.target.value)}
@@ -143,6 +148,7 @@ export function CreateBrandModal({ open, onClose, onCreated }: CreateBrandModalP
               <label className="block text-xs font-medium text-slate-700">Owner Password *</label>
               <input
                 type="password"
+                inputMode="text"
                 required
                 minLength={6}
                 value={ownerPassword}
@@ -169,6 +175,7 @@ export function CreateBrandModal({ open, onClose, onCreated }: CreateBrandModalP
               <label className="block text-xs font-medium text-slate-700">Monthly Fee ($)</label>
               <input
                 type="number"
+                inputMode="decimal"
                 min={0}
                 required
                 value={monthlyFee}

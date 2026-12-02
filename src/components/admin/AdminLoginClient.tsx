@@ -114,6 +114,7 @@ export function AdminLoginClient({
             </label>
             <input
               type="email"
+              inputMode="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -128,6 +129,7 @@ export function AdminLoginClient({
             </label>
             <input
               type="password"
+              inputMode="text"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}

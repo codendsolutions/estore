@@ -105,6 +105,8 @@ export function AdminPagesClient({
           <div>
             <label className="block text-xs font-medium text-slate-700">Page Title</label>
             <input
+              type="text"
+              inputMode="text"
               value={title}
               disabled={locked}
               onChange={(e) => setTitle(e.target.value)}
@@ -114,6 +116,8 @@ export function AdminPagesClient({
           <div>
             <label className="block text-xs font-medium text-slate-700">SEO Title</label>
             <input
+              type="text"
+              inputMode="text"
               value={seoTitle}
               disabled={locked}
               onChange={(e) => setSeoTitle(e.target.value)}

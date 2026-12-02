@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Globe, Palette, Plus, Save, Tag, Trash2, Truck } from "lucide-react";
+import { PhoneNumberInput } from "@/components/ui/PhoneNumberInput";
 import type {
   CourierShippingRule,
   PromoCodeRule,
@@ -142,6 +143,8 @@ export function AdminSettingsClient({
           <div>
             <label className="block text-xs font-medium text-slate-700">Brand Store Name</label>
             <input
+              type="text"
+              inputMode="text"
               value={name}
               disabled={locked}
               onChange={(e) => setName(e.target.value)}
@@ -168,6 +171,8 @@ export function AdminSettingsClient({
         <div>
           <label className="block text-xs font-medium text-slate-700">Store Tagline</label>
           <input
+            type="text"
+            inputMode="text"
             value={tagline}
             disabled={locked}
             onChange={(e) => setTagline(e.target.value)}
@@ -181,6 +186,8 @@ export function AdminSettingsClient({
               Announcement Bar Text
             </label>
             <input
+              type="text"
+              inputMode="text"
               value={announcementBar}
               disabled={locked}
               onChange={(e) => setAnnouncementBar(e.target.value)}
@@ -239,10 +246,12 @@ export function AdminSettingsClient({
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="block text-xs font-medium text-slate-700">Support Email</label>
             <input
+              type="email"
+              inputMode="email"
               value={supportEmail}
               disabled={locked}
               onChange={(e) => setSupportEmail(e.target.value)}
@@ -250,17 +259,10 @@ export function AdminSettingsClient({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700">Support Phone</label>
-            <input
-              value={supportPhone}
-              disabled={locked}
-              onChange={(e) => setSupportPhone(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
-            />
-          </div>
-          <div>
             <label className="block text-xs font-medium text-slate-700">Footer Note</label>
             <input
+              type="text"
+              inputMode="text"
               value={footerText}
               disabled={locked}
               onChange={(e) => setFooterText(e.target.value)}
@@ -269,20 +271,31 @@ export function AdminSettingsClient({
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-slate-700">
-            WhatsApp Help Number (Floating Storefront Chat Icon)
-          </label>
-          <input
-            value={whatsappNumber}
-            disabled={locked}
-            onChange={(e) => setWhatsappNumber(e.target.value)}
-            placeholder="+923111786927 (leave blank to hide WhatsApp icon)"
-            className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
-          />
-          <p className="mt-1 text-[11px] text-slate-500">
-            Include country code (e.g. +923001234567). When set, a floating WhatsApp icon appears on every storefront page.
-          </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-medium text-slate-700">Support Phone</label>
+            <PhoneNumberInput
+              value={supportPhone}
+              disabled={locked}
+              onChange={setSupportPhone}
+              className="mt-1"
+              selectClassName="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-slate-900 disabled:bg-slate-100"
+              inputClassName="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 disabled:bg-slate-100"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700">
+              WhatsApp Help Number (Floating Chat Icon)
+            </label>
+            <PhoneNumberInput
+              value={whatsappNumber}
+              disabled={locked}
+              onChange={setWhatsappNumber}
+              className="mt-1"
+              selectClassName="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-slate-900 disabled:bg-slate-100"
+              inputClassName="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 disabled:bg-slate-100"
+            />
+          </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
@@ -290,6 +303,7 @@ export function AdminSettingsClient({
             <label className="block text-xs font-medium text-slate-700">Twitter / X URL</label>
             <input
               type="url"
+              inputMode="url"
               value={twitterUrl}
               disabled={locked}
               onChange={(e) => setTwitterUrl(e.target.value)}
@@ -301,6 +315,7 @@ export function AdminSettingsClient({
             <label className="block text-xs font-medium text-slate-700">Instagram URL</label>
             <input
               type="url"
+              inputMode="url"
               value={instagramUrl}
               disabled={locked}
               onChange={(e) => setInstagramUrl(e.target.value)}
@@ -312,6 +327,7 @@ export function AdminSettingsClient({
             <label className="block text-xs font-medium text-slate-700">Facebook URL</label>
             <input
               type="url"
+              inputMode="url"
               value={facebookUrl}
               disabled={locked}
               onChange={(e) => setFacebookUrl(e.target.value)}
@@ -360,6 +376,8 @@ export function AdminSettingsClient({
                 className="grid gap-2 rounded-lg border border-slate-200 bg-white p-2.5 sm:grid-cols-12 sm:items-center"
               >
                 <input
+                  type="text"
+                  inputMode="text"
                   value={rule.city}
                   disabled={locked}
                   placeholder="City or *"
@@ -371,6 +389,8 @@ export function AdminSettingsClient({
                   className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-3"
                 />
                 <input
+                  type="text"
+                  inputMode="text"
                   value={rule.courier_name}
                   disabled={locked}
                   placeholder="Courier Company"
@@ -383,6 +403,7 @@ export function AdminSettingsClient({
                 />
                 <input
                   type="number"
+                  inputMode="decimal"
                   min={0}
                   value={rule.fee}
                   disabled={locked}
@@ -397,6 +418,8 @@ export function AdminSettingsClient({
                   className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-2"
                 />
                 <input
+                  type="text"
+                  inputMode="text"
                   value={rule.estimated_days || ""}
                   disabled={locked}
                   placeholder="1-2 Days"
@@ -458,6 +481,8 @@ export function AdminSettingsClient({
                 className="grid gap-2 rounded-lg border border-slate-200 bg-white p-2.5 sm:grid-cols-12 sm:items-center"
               >
                 <input
+                  type="text"
+                  inputMode="text"
                   value={promo.code}
                   disabled={locked}
                   placeholder="CODE"
@@ -489,6 +514,7 @@ export function AdminSettingsClient({
                 </select>
                 <input
                   type="number"
+                  inputMode="decimal"
                   min={0}
                   value={promo.discount_value}
                   disabled={locked}
@@ -504,6 +530,7 @@ export function AdminSettingsClient({
                 />
                 <input
                   type="number"
+                  inputMode="decimal"
                   min={0}
                   value={promo.min_subtotal ?? 0}
                   disabled={locked}

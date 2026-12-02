@@ -127,6 +127,8 @@ export function DomainManagerModal({ tenant, onClose, onUpdated }: DomainManager
 
         <form onSubmit={handleAssignDomain} className="mt-4 flex gap-2">
           <input
+            type="text"
+            inputMode="url"
             value={domainInput}
             onChange={(e) => setDomainInput(e.target.value)}
             placeholder="www.branddomain.com"

@@ -115,6 +115,8 @@ export function AdminProductsClient({
           <div className="relative min-w-[200px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
             <input
+              type="search"
+              inputMode="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search title, SKU, category..."
@@ -262,6 +264,8 @@ export function AdminProductsClient({
                 <div>
                   <label className="block text-xs font-medium text-slate-700">Title *</label>
                   <input
+                    type="text"
+                    inputMode="text"
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -271,6 +275,8 @@ export function AdminProductsClient({
                 <div>
                   <label className="block text-xs font-medium text-slate-700">SKU</label>
                   <input
+                    type="text"
+                    inputMode="text"
                     value={sku}
                     onChange={(e) => setSku(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
@@ -281,6 +287,8 @@ export function AdminProductsClient({
                 <div>
                   <label className="block text-xs font-medium text-slate-700">Category</label>
                   <input
+                    type="text"
+                    inputMode="text"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm"
@@ -290,6 +298,7 @@ export function AdminProductsClient({
                   <label className="block text-xs font-medium text-slate-700">Price *</label>
                   <input
                     type="number"
+                    inputMode="decimal"
                     required
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
@@ -300,6 +309,7 @@ export function AdminProductsClient({
                   <label className="block text-xs font-medium text-slate-700">Cost Price</label>
                   <input
                     type="number"
+                    inputMode="decimal"
                     value={costPrice}
                     onChange={(e) => setCostPrice(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm"
@@ -309,6 +319,7 @@ export function AdminProductsClient({
                   <label className="block text-xs font-medium text-slate-700">Stock</label>
                   <input
                     type="number"
+                    inputMode="numeric"
                     value={stock}
                     onChange={(e) => setStock(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm"
@@ -318,6 +329,8 @@ export function AdminProductsClient({
               <div>
                 <label className="block text-xs font-medium text-slate-700">Image URL</label>
                 <input
+                  type="url"
+                  inputMode="url"
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"

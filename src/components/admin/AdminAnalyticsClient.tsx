@@ -115,6 +115,8 @@ export function AdminAnalyticsClient({
         <div>
           <label className="block text-xs font-medium text-slate-700">Campaign *</label>
           <input
+            type="text"
+            inputMode="text"
             required
             value={campaignName}
             disabled={locked}
@@ -127,6 +129,7 @@ export function AdminAnalyticsClient({
           <label className="block text-xs font-medium text-slate-700">Spend ({currency})</label>
           <input
             type="number"
+            inputMode="decimal"
             required
             value={amount}
             disabled={locked}

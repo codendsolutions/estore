@@ -201,9 +201,9 @@ export function AdminShell({
 
   return (
     <div className="min-h-screen bg-slate-100/70 text-slate-900">
-      <div className="mx-auto flex min-h-screen w-full max-w-[960px] flex-col lg:flex-row lg:items-start lg:gap-5 lg:px-6 lg:py-5">
-        {/* Desktop Sticky Narrow Sidebar Card (No Header Navigation) */}
-        <aside className="hidden lg:sticky lg:top-5 lg:flex lg:h-[calc(100vh-2.5rem)] lg:w-[216px] lg:shrink-0 lg:flex-col lg:overflow-hidden lg:rounded-2xl lg:border lg:border-slate-200 lg:bg-white lg:shadow-xs">
+      <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col lg:flex-row lg:items-start lg:gap-6 lg:px-6 lg:py-5">
+        {/* Desktop Sticky Sidebar Card matching website width */}
+        <aside className="hidden lg:sticky lg:top-5 lg:flex lg:h-[calc(100vh-2.5rem)] lg:w-[240px] lg:shrink-0 lg:flex-col lg:overflow-hidden lg:rounded-2xl lg:border lg:border-slate-200 lg:bg-white lg:shadow-xs">
           {sidebarContent}
         </aside>
 

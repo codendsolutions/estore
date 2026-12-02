@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
+import { PhoneNumberInput } from "@/components/ui/PhoneNumberInput";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
 import type {
   OrderStatus,
@@ -521,6 +522,7 @@ export function StorefrontShell({
                   <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
                   <input
                     type="search"
+                    inputMode="search"
                     autoFocus
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -1030,6 +1032,7 @@ export function StorefrontShell({
                     </label>
                     <input
                       type="text"
+                      inputMode="text"
                       required
                       autoFocus
                       value={customerName}
@@ -1044,6 +1047,7 @@ export function StorefrontShell({
                     </label>
                     <input
                       type="email"
+                      inputMode="email"
                       required
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
@@ -1055,13 +1059,13 @@ export function StorefrontShell({
                     <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
                       Phone Number
                     </label>
-                    <input
-                      type="tel"
+                    <PhoneNumberInput
                       required
                       value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value)}
-                      placeholder="+92 3xx xxxxxxx"
-                      className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+                      onChange={setCustomerPhone}
+                      className="mt-1"
+                      selectClassName="shrink-0 rounded-lg border border-[#e6decb] bg-[#faf7f2] px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-slate-700"
+                      inputClassName="min-w-0 flex-1 rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
                     />
                   </div>
                 </>
@@ -1073,6 +1077,7 @@ export function StorefrontShell({
                     </label>
                     <input
                       type="email"
+                      inputMode="email"
                       required
                       autoFocus
                       value={loginEmail}
@@ -1088,6 +1093,7 @@ export function StorefrontShell({
                     </label>
                     <input
                       type="password"
+                      inputMode="text"
                       required
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
@@ -1205,6 +1211,8 @@ export function StorefrontShell({
                 className="flex gap-2"
               >
                 <input
+                  type="text"
+                  inputMode="text"
                   value={trackingCode}
                   autoFocus
                   onChange={(e) => setTrackingCode(e.target.value)}

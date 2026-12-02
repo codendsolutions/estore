@@ -14,6 +14,12 @@ import {
   resolveCourierRule,
 } from "@/lib/checkout-pricing";
 import { normalizeAdminPermissions } from "@/lib/rbac";
+import {
+  formatPhoneValue,
+  getPhoneValidationError,
+  normalizeDigitsForComparison,
+  parsePhoneValue,
+} from "@/lib/phone";
 import { computeRoiSummary, slugify } from "@/lib/utils";
 import type {
   AdSpend,
@@ -2178,7 +2184,10 @@ export async function authenticateCustomerAccount(
   if (existingCred) {
     const matchesDirect = existingCred.password === password;
     const matchesQuickPhone =
-      Boolean(existingCred.phone) && password.trim() === existingCred.phone.trim();
+      Boolean(existingCred.phone) &&
+      (password.trim() === existingCred.phone.trim() ||
+        normalizeDigitsForComparison(password) ===
+          normalizeDigitsForComparison(existingCred.phone));
     if (!matchesDirect && !matchesQuickPhone) {
       throw new Error("Invalid email or password.");
     }
@@ -2196,10 +2205,13 @@ export async function authenticateCustomerAccount(
       .ilike("email", cleanEmail)
       .maybeSingle();
 
-    if (
-      dbCust &&
-      (password.trim() === (dbCust.phone as string)?.trim() || password === "12345678")
-    ) {
+    const dbPhone = (dbCust?.phone as string) || "";
+    const matchesDbPhone =
+      Boolean(dbPhone) &&
+      (password.trim() === dbPhone.trim() ||
+        normalizeDigitsForComparison(password) === normalizeDigitsForComparison(dbPhone));
+
+    if (dbCust && (matchesDbPhone || password === "12345678")) {
       return {
         id: dbCust.id as string,
         tenant_id: dbCust.tenant_id as string,
@@ -2282,7 +2294,16 @@ export async function registerCustomerAccount(
   }
 ): Promise<CustomerAccount> {
   const cleanEmail = input.email.trim().toLowerCase();
-  const cleanPhone = input.phone?.trim() || "";
+  const rawPhone = input.phone?.trim() || "";
+  let cleanPhone = rawPhone;
+  if (rawPhone) {
+    const parsedPhone = parsePhoneValue(rawPhone);
+    const phoneErr = getPhoneValidationError(parsedPhone.country, parsedPhone.national, true);
+    if (phoneErr) {
+      throw new Error(phoneErr);
+    }
+    cleanPhone = formatPhoneValue(parsedPhone.country, parsedPhone.national);
+  }
   const effectivePassword = input.password?.trim() || cleanPhone || "12345678";
   if (!cleanEmail || !input.full_name.trim() || (!input.password && !cleanPhone)) {
     throw new Error("Full name, email, and phone number are required.");

@@ -54,6 +54,7 @@ export default function SuperadminLoginPage() {
             <label className="block text-xs font-medium text-slate-700">Platform Email</label>
             <input
               type="email"
+              inputMode="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -66,6 +67,7 @@ export default function SuperadminLoginPage() {
             <label className="block text-xs font-medium text-slate-700">Password</label>
             <input
               type="password"
+              inputMode="text"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}

@@ -129,6 +129,8 @@ export function TenantsTableClient({
           <div className="relative min-w-[200px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
             <input
+              type="search"
+              inputMode="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search brand, domain, email..."

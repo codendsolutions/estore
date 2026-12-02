@@ -95,6 +95,8 @@ export function AdminOrdersClient({
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
           <input
+            type="search"
+            inputMode="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search order #, customer, email, city..."
@@ -171,6 +173,8 @@ export function AdminOrdersClient({
                         <div className="flex flex-col gap-1.5">
                           <div className="flex items-center gap-1.5">
                             <input
+                              type="text"
+                              inputMode="text"
                               value={draft}
                               disabled={locked || isBusy}
                               onChange={(e) =>

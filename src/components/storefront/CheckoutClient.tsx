@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Gift, Lock, Tag, Truck, User } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
+import { PhoneNumberInput } from "@/components/ui/PhoneNumberInput";
 import {
   calculateRewardRedemption,
   evaluatePromoCode,
@@ -488,6 +489,7 @@ export function CheckoutClient({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input
                     type="email"
+                    inputMode="email"
                     required
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
@@ -496,6 +498,7 @@ export function CheckoutClient({
                   />
                   <input
                     type="password"
+                    inputMode="text"
                     required
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
@@ -538,6 +541,8 @@ export function CheckoutClient({
             <div>
               <label className="block text-xs font-medium text-slate-700">Full Name *</label>
               <input
+                type="text"
+                inputMode="text"
                 required
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
@@ -548,6 +553,7 @@ export function CheckoutClient({
               <label className="block text-xs font-medium text-slate-700">Email Address *</label>
               <input
                 type="email"
+                inputMode="email"
                 required
                 readOnly={Boolean(activeCustomer)}
                 value={customerEmail}
@@ -569,6 +575,7 @@ export function CheckoutClient({
               </label>
               <input
                 type="password"
+                inputMode="text"
                 required
                 minLength={6}
                 value={accountPassword}
@@ -582,17 +589,20 @@ export function CheckoutClient({
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-slate-700">Phone Number *</label>
-              <input
+              <PhoneNumberInput
                 required
                 value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="+92 300 1234567"
-                className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2 text-sm outline-none focus:border-slate-700"
+                onChange={setCustomerPhone}
+                className="mt-1"
+                selectClassName="shrink-0 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-slate-700"
+                inputClassName="min-w-0 flex-1 rounded-xl border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700">City *</label>
               <input
+                type="text"
+                inputMode="text"
                 required
                 list="checkout-city-list"
                 value={city}
@@ -632,6 +642,8 @@ export function CheckoutClient({
                 Shipping Address *
               </label>
               <input
+                type="text"
+                inputMode="text"
                 required
                 value={shippingAddress}
                 onChange={(e) => setShippingAddress(e.target.value)}
@@ -641,8 +653,10 @@ export function CheckoutClient({
             <div>
               <label className="block text-xs font-medium text-slate-700">Postal Code</label>
               <input
+                type="text"
+                inputMode="numeric"
                 value={postalCode}
-                onChange={(e) => setPostalCode(e.target.value)}
+                onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, ""))}
                 className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2 text-sm outline-none focus:border-slate-700"
               />
             </div>
@@ -798,6 +812,8 @@ export function CheckoutClient({
           </label>
           <div className="flex gap-2">
             <input
+              type="text"
+              inputMode="text"
               value={promoInput}
               onChange={(e) => setPromoInput(e.target.value)}
               placeholder="e.g. CODEND10"
@@ -868,6 +884,7 @@ export function CheckoutClient({
               <div className="flex items-center gap-2">
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={availablePoints}
                   value={pointsToRedeem}
