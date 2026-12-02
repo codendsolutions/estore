@@ -249,6 +249,7 @@ export interface Customer {
   email: string;
   phone: string;
   city: string;
+  country?: string;
   address: string;
   orders_count: number;
   total_spent: number;
@@ -397,6 +398,7 @@ export interface CustomerAccount {
   email: string;
   phone: string;
   city: string;
+  country?: string;
   address: string;
   avatar_url?: string | null;
   bonus_points?: number;

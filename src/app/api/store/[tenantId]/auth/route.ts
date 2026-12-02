@@ -120,6 +120,7 @@ export async function PATCH(
       full_name?: string;
       phone?: string;
       city?: string;
+      country?: string;
       address?: string;
       avatar_url?: string | null;
     };

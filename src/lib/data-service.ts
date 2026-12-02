@@ -2206,6 +2206,7 @@ export async function updateCustomerPortalProfile(
     full_name?: string;
     phone?: string;
     city?: string;
+    country?: string;
     address?: string;
     avatar_url?: string | null;
   }
@@ -2223,6 +2224,7 @@ export async function updateCustomerPortalProfile(
   }
   if (patch.phone !== undefined) cred.phone = patch.phone.trim();
   if (patch.city !== undefined) cred.city = patch.city.trim();
+  if (patch.country !== undefined) cred.country = patch.country.trim();
   if (patch.address !== undefined) cred.address = patch.address.trim();
   if (patch.avatar_url !== undefined) cred.avatar_url = patch.avatar_url?.trim() || null;
 
