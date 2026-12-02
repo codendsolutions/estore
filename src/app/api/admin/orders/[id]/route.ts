@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getActiveAdminContext } from "@/lib/tenant-context";
+import { requireAdminApiAccess } from "@/lib/tenant-context";
 import { updateTenantOrderStatus } from "@/lib/data-service";
 import { getTenantLockState } from "@/lib/tenant-lock";
 import type { OrderStatus } from "@/types/store";
@@ -8,10 +8,9 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { tenant, session } = await getActiveAdminContext();
-  if (!session || !tenant || session.tenantId !== tenant.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const guard = await requireAdminApiAccess("orders");
+  if (!guard.ok) return guard.response;
+  const { tenant } = guard;
   const lock = getTenantLockState(tenant);
   if (lock.locked) {
     return NextResponse.json({ error: lock.message }, { status: 403 });

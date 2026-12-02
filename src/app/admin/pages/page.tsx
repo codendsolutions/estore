@@ -1,17 +1,13 @@
-import { redirect } from "next/navigation";
 import { AdminPagesClient } from "@/components/admin/AdminPagesClient";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { getTenantPages } from "@/lib/data-service";
-import { getActiveAdminContext } from "@/lib/tenant-context";
+import { requireAdminPageAccess } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPagesPage() {
-  const { tenant, session, isCustomDomain } = await getActiveAdminContext();
-  if (!session || !tenant || session.tenantId !== tenant.id) {
-    redirect("/admin/login");
-  }
+  const { tenant, session, isCustomDomain } = await requireAdminPageAccess("pages");
 
   const pages = await getTenantPages(tenant.id);
   const lock = getTenantLockState(tenant);
@@ -20,6 +16,9 @@ export default async function AdminPagesPage() {
     <AdminShell
       tenant={tenant}
       email={session.email}
+      fullName={session.fullName}
+      role={session.role}
+      permissions={session.permissions}
       lockedMessage={lock.locked ? lock.message : null}
       isCustomDomain={isCustomDomain}
     >

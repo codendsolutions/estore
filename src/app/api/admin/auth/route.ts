@@ -9,6 +9,7 @@ import {
   resolveTenantByHost,
   resolveTenantByIdentifier,
 } from "@/lib/data-service";
+import { getFirstAllowedAdminRoute } from "@/lib/rbac";
 
 export async function GET() {
   const session = await getTenantAdminSession();
@@ -55,9 +56,11 @@ export async function POST(request: Request) {
     await createTenantAdminCookie({
       userId: authResult.userId,
       email: authResult.email,
+      fullName: authResult.fullName,
       tenantId: tenant.id,
       tenantSlug: tenant.slug,
       role: authResult.role,
+      permissions: authResult.permissions,
     });
 
     return NextResponse.json({
@@ -65,6 +68,10 @@ export async function POST(request: Request) {
       tenantId: tenant.id,
       tenantSlug: tenant.slug,
       email: authResult.email,
+      fullName: authResult.fullName,
+      role: authResult.role,
+      permissions: authResult.permissions,
+      redirectTo: getFirstAllowedAdminRoute(authResult),
     });
   } catch (err) {
     return NextResponse.json(

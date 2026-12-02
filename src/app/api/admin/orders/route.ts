@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import { getActiveAdminContext } from "@/lib/tenant-context";
+import { requireAdminApiAccess } from "@/lib/tenant-context";
 import { getPaginatedOrders } from "@/lib/data-service";
 
 export async function GET(request: Request) {
-  const { tenant, session } = await getActiveAdminContext();
-  if (!session || !tenant || session.tenantId !== tenant.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const guard = await requireAdminApiAccess("orders");
+  if (!guard.ok) return guard.response;
+  const { tenant } = guard;
 
   try {
     const { searchParams } = new URL(request.url);

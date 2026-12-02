@@ -364,3 +364,36 @@ export interface VercelDomainStatusResponse {
   verification?: DomainVerificationRecord[];
   message: string;
 }
+
+export type AdminPermission =
+  | "overview"
+  | "orders"
+  | "products"
+  | "pages"
+  | "analytics"
+  | "users"
+  | "settings";
+
+export type AdminRole = "owner" | "manager" | "staff";
+
+export interface StoreUserAccount {
+  id: string;
+  tenant_id: string;
+  full_name: string;
+  email: string;
+  role: AdminRole;
+  permissions: AdminPermission[];
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface CustomerAccount {
+  id: string;
+  tenant_id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  city: string;
+  address: string;
+  created_at: string;
+}

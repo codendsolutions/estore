@@ -41,12 +41,12 @@ export function AdminLoginClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tenantIdentifier, email, password }),
       });
-      const json = (await res.json()) as { error?: string };
+      const json = (await res.json()) as { redirectTo?: string; error?: string };
       if (!res.ok) {
         setError(json.error || "Sign in failed.");
         return;
       }
-      router.push("/admin");
+      router.push(json.redirectTo || "/admin");
       router.refresh();
     } catch {
       setError("Network error while signing in.");
@@ -86,7 +86,7 @@ export function AdminLoginClient({
             {brandName}
           </h1>
           <p className="mt-1 text-xs tracking-[0.12em] uppercase opacity-80">
-            Admin Sign In
+            Admin &amp; Staff Sign In
           </p>
         </div>
 

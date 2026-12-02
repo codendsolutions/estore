@@ -1,9 +1,8 @@
-import { redirect } from "next/navigation";
 import { AdminProductsClient } from "@/components/admin/AdminProductsClient";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { PaginationControls } from "@/components/PaginationControls";
 import { getPaginatedProducts } from "@/lib/data-service";
-import { getActiveAdminContext } from "@/lib/tenant-context";
+import { requireAdminPageAccess } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
 export const dynamic = "force-dynamic";
@@ -13,10 +12,7 @@ export default async function AdminProductsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { tenant, session, isCustomDomain } = await getActiveAdminContext();
-  if (!session || !tenant || session.tenantId !== tenant.id) {
-    redirect("/admin/login");
-  }
+  const { tenant, session, isCustomDomain } = await requireAdminPageAccess("products");
 
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page || 1) || 1);
@@ -39,6 +35,9 @@ export default async function AdminProductsPage({
     <AdminShell
       tenant={tenant}
       email={session.email}
+      fullName={session.fullName}
+      role={session.role}
+      permissions={session.permissions}
       lockedMessage={lock.locked ? lock.message : null}
       isCustomDomain={isCustomDomain}
     >

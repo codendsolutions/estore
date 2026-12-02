@@ -1,13 +1,24 @@
+import { normalizeAdminPermissions } from "@/lib/rbac";
 import type {
   AdSpend,
   Customer,
+  CustomerAccount,
   Order,
   Product,
   StorePage,
+  StoreUserAccount,
   SubscriptionRecord,
   Tenant,
   TenantThemeSettings,
 } from "@/types/store";
+
+export interface DemoStoreUserRecord extends StoreUserAccount {
+  password: string;
+}
+
+export interface DemoCustomerCredentialRecord extends CustomerAccount {
+  password: string;
+}
 
 export interface DemoStoreState {
   tenants: Tenant[];
@@ -19,6 +30,8 @@ export interface DemoStoreState {
   marketingExpenses: AdSpend[];
   subscriptions: SubscriptionRecord[];
   ownerCredentials: Record<string, { email: string; password: string; tenantId: string }>;
+  storeUsers: DemoStoreUserRecord[];
+  customerCredentials: Record<string, DemoCustomerCredentialRecord>;
 }
 
 const nowIso = new Date().toISOString();
@@ -1168,6 +1181,65 @@ function createInitialState(): DemoStoreState {
         email: "care@velourskin.pk",
         password: "12345678",
         tenantId: THIRD_TENANT_ID,
+      },
+    },
+    storeUsers: [
+      {
+        id: "usr-admin-demo",
+        tenant_id: DEMO_TENANT_ID,
+        full_name: "Store Admin",
+        email: "test@estore.com",
+        password: "12345678",
+        role: "owner",
+        permissions: normalizeAdminPermissions("owner"),
+        is_active: true,
+        created_at: nowIso,
+      },
+      {
+        id: "usr-manager-demo",
+        tenant_id: DEMO_TENANT_ID,
+        full_name: "Operations Manager",
+        email: "manager@estore.com",
+        password: "12345678",
+        role: "manager",
+        permissions: normalizeAdminPermissions("manager"),
+        is_active: true,
+        created_at: nowIso,
+      },
+      {
+        id: "usr-staff-demo",
+        tenant_id: DEMO_TENANT_ID,
+        full_name: "Fulfillment Staff",
+        email: "staff@estore.com",
+        password: "12345678",
+        role: "staff",
+        permissions: normalizeAdminPermissions("staff"),
+        is_active: true,
+        created_at: nowIso,
+      },
+    ],
+    customerCredentials: {
+      [`${DEMO_TENANT_ID}:test@estore.com`]: {
+        id: "cust-test",
+        tenant_id: DEMO_TENANT_ID,
+        full_name: "Test Customer",
+        email: "test@estore.com",
+        password: "12345678",
+        phone: "+92 311 1786927",
+        city: "Lahore",
+        address: "Gulberg III, Lahore",
+        created_at: nowIso,
+      },
+      [`${DEMO_TENANT_ID}:ayesha.khan@example.com`]: {
+        id: "cust-1",
+        tenant_id: DEMO_TENANT_ID,
+        full_name: "Ayesha Khan",
+        email: "ayesha.khan@example.com",
+        password: "12345678",
+        phone: "+92 300 1234567",
+        city: "Islamabad",
+        address: "House 42, Street 8, F-7/2",
+        created_at: daysAgo(5),
       },
     },
   };

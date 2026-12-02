@@ -1,9 +1,12 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
+import { normalizeAdminPermissions } from "@/lib/rbac";
 import { createSupabaseServerClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
+import type { AdminPermission, AdminRole } from "@/types/store";
 
 const SUPERADMIN_COOKIE = "saas_superadmin_session";
 const ADMIN_COOKIE = "saas_admin_session";
+const CUSTOMER_COOKIE = "saas_customer_session";
 
 function getSigningSecret(): string {
   return (
@@ -55,9 +58,21 @@ export interface SuperadminSession {
 export interface TenantAdminSession {
   userId: string;
   email: string;
+  fullName?: string;
   tenantId: string;
   tenantSlug: string;
-  role: "owner" | "manager" | "staff";
+  role: AdminRole;
+  permissions: AdminPermission[];
+  exp: number;
+}
+
+export interface CustomerSession {
+  customerId: string;
+  email: string;
+  fullName: string;
+  tenantId: string;
+  tenantSlug: string;
+  role: "customer";
   exp: number;
 }
 
@@ -123,10 +138,14 @@ export async function getSuperadminSession(): Promise<SuperadminSession | null> 
   return null;
 }
 
-export async function createTenantAdminCookie(session: Omit<TenantAdminSession, "exp">): Promise<void> {
+export async function createTenantAdminCookie(
+  session: Omit<TenantAdminSession, "exp" | "permissions"> & { permissions?: AdminPermission[] }
+): Promise<void> {
   const cookieStore = await cookies();
+  const permissions = normalizeAdminPermissions(session.role, session.permissions);
   const token = encodeToken({
     ...session,
+    permissions,
     exp: Date.now() + 7 * 86400_000,
   });
   cookieStore.set(ADMIN_COOKIE, token, {
@@ -143,6 +162,43 @@ export async function clearTenantAdminCookie(): Promise<void> {
   cookieStore.delete(ADMIN_COOKIE);
 }
 
+export async function createCustomerCookie(
+  session: Omit<CustomerSession, "exp" | "role">
+): Promise<void> {
+  const cookieStore = await cookies();
+  const token = encodeToken({
+    ...session,
+    role: "customer",
+    exp: Date.now() + 7 * 86400_000,
+  });
+  cookieStore.set(CUSTOMER_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 7 * 86400,
+  });
+}
+
+export async function clearCustomerCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(CUSTOMER_COOKIE);
+}
+
+export async function getCustomerSession(
+  expectedTenantId?: string
+): Promise<CustomerSession | null> {
+  const cookieStore = await cookies();
+  const cookieSession = decodeToken<CustomerSession>(cookieStore.get(CUSTOMER_COOKIE)?.value);
+  if (!cookieSession || cookieSession.role !== "customer") {
+    return null;
+  }
+  if (expectedTenantId && cookieSession.tenantId !== expectedTenantId) {
+    return null;
+  }
+  return cookieSession;
+}
+
 export async function getTenantAdminSession(
   expectedTenantId?: string
 ): Promise<TenantAdminSession | null> {
@@ -151,7 +207,10 @@ export async function getTenantAdminSession(
 
   if (cookieSession) {
     if (!expectedTenantId || cookieSession.tenantId === expectedTenantId) {
-      return cookieSession;
+      return {
+        ...cookieSession,
+        permissions: normalizeAdminPermissions(cookieSession.role, cookieSession.permissions),
+      };
     }
   }
 
@@ -164,7 +223,7 @@ export async function getTenantAdminSession(
       if (user) {
         const metaTenantId = user.app_metadata?.tenant_id as string | undefined;
         let tenantId = metaTenantId;
-        let role: TenantAdminSession["role"] = "owner";
+        let role: AdminRole = "owner";
 
         if (!tenantId) {
           const { data: profile } = await supabase
@@ -185,6 +244,7 @@ export async function getTenantAdminSession(
             tenantId,
             tenantSlug: (user.app_metadata?.tenant_slug as string) || "",
             role,
+            permissions: normalizeAdminPermissions(role),
             exp: Date.now() + 3600_000,
           };
         }

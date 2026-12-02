@@ -8,9 +8,13 @@ import {
 import { invalidateEdgeTenantCache, normalizeHost } from "@/lib/supabase/edge-tenant";
 import { getTenantLockState } from "@/lib/tenant-lock";
 import { evaluatePromoCode, resolveCourierRule } from "@/lib/checkout-pricing";
+import { normalizeAdminPermissions } from "@/lib/rbac";
 import { computeRoiSummary, slugify } from "@/lib/utils";
 import type {
   AdSpend,
+  AdminPermission,
+  AdminRole,
+  CustomerAccount,
   Order,
   OrderItem,
   OrderStatus,
@@ -20,6 +24,7 @@ import type {
   PublicOrderTracking,
   RoiSummary,
   StorePage,
+  StoreUserAccount,
   SubscriptionPlan,
   SubscriptionStatus,
   SuperadminMetrics,
@@ -1723,14 +1728,46 @@ export async function authenticateTenantOwner(
   tenantId: string,
   email: string,
   password: string
-): Promise<{ userId: string; email: string; role: "owner" | "manager" | "staff" }> {
+): Promise<{
+  userId: string;
+  email: string;
+  fullName: string;
+  role: AdminRole;
+  permissions: AdminPermission[];
+}> {
   const cleanEmail = email.trim().toLowerCase();
 
   if (!hasLiveSupabase()) {
     const store = getDemoStore();
+    store.storeUsers ??= [];
+    const teamUser = store.storeUsers.find(
+      (u) => u.tenant_id === tenantId && u.email.toLowerCase() === cleanEmail
+    );
+    if (teamUser) {
+      if (!teamUser.is_active) {
+        throw new Error("This user account has been deactivated by the store admin.");
+      }
+      if (teamUser.password !== password) {
+        throw new Error("Invalid email or password.");
+      }
+      return {
+        userId: teamUser.id,
+        email: teamUser.email,
+        fullName: teamUser.full_name,
+        role: teamUser.role,
+        permissions: normalizeAdminPermissions(teamUser.role, teamUser.permissions),
+      };
+    }
+
     const cred = store.ownerCredentials[cleanEmail];
     if (cred && cred.tenantId === tenantId && cred.password === password) {
-      return { userId: `demo-${tenantId}`, email: cleanEmail, role: "owner" };
+      return {
+        userId: `demo-${tenantId}`,
+        email: cleanEmail,
+        fullName: "Store Admin",
+        role: "owner",
+        permissions: normalizeAdminPermissions("owner"),
+      };
     }
     const tenant = store.tenants.find((t) => t.id === tenantId);
     if (
@@ -1739,9 +1776,15 @@ export async function authenticateTenantOwner(
         cleanEmail === "test@estore.com") &&
       password === "12345678"
     ) {
-      return { userId: `demo-${tenantId}`, email: cleanEmail, role: "owner" };
+      return {
+        userId: `demo-${tenantId}`,
+        email: cleanEmail,
+        fullName: "Store Admin",
+        role: "owner",
+        permissions: normalizeAdminPermissions("owner"),
+      };
     }
-    throw new Error("Invalid store admin credentials for this tenant.");
+    throw new Error("Invalid store admin or staff credentials for this tenant.");
   }
 
   const supabase = getClient();
@@ -1756,7 +1799,7 @@ export async function authenticateTenantOwner(
   const user = signInData.user;
   const metaTenant = user.app_metadata?.tenant_id as string | undefined;
   let resolvedTenantId = metaTenant;
-  let role: "owner" | "manager" | "staff" = "owner";
+  let role: AdminRole = "owner";
 
   if (!resolvedTenantId) {
     const { data: profile } = await supabase
@@ -1774,5 +1817,348 @@ export async function authenticateTenantOwner(
     throw new Error("Access denied: this account does not belong to the selected store.");
   }
 
-  return { userId: user.id, email: user.email || cleanEmail, role };
+  return {
+    userId: user.id,
+    email: user.email || cleanEmail,
+    fullName: (user.user_metadata?.full_name as string) || user.email || cleanEmail,
+    role,
+    permissions: normalizeAdminPermissions(role),
+  };
+}
+
+// ============================================================================
+// Team Users & Role Rights Management
+// ============================================================================
+function ensureStoreUsersInitialized(tenantId: string) {
+  const store = getDemoStore();
+  store.storeUsers ??= [];
+  const hasAnyForTenant = store.storeUsers.some((u) => u.tenant_id === tenantId);
+  if (!hasAnyForTenant) {
+    const tenant = store.tenants.find((t) => t.id === tenantId);
+    store.storeUsers.push({
+      id: `usr-owner-${tenantId.slice(0, 8)}`,
+      tenant_id: tenantId,
+      full_name: tenant ? `${tenant.name} Admin` : "Store Admin",
+      email: "test@estore.com",
+      password: "12345678",
+      role: "owner",
+      permissions: normalizeAdminPermissions("owner"),
+      is_active: true,
+      created_at: new Date().toISOString(),
+    });
+  }
+  return store;
+}
+
+export async function listStoreUsers(tenantId: string): Promise<StoreUserAccount[]> {
+  if (!hasLiveSupabase()) {
+    const store = ensureStoreUsersInitialized(tenantId);
+    return store.storeUsers
+      .filter((u) => u.tenant_id === tenantId)
+      .map((u) => {
+        const { password: _removed, ...rest } = u;
+        void _removed;
+        return {
+          ...rest,
+          permissions: normalizeAdminPermissions(u.role, u.permissions),
+        };
+      });
+  }
+
+  const supabase = getClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("id, tenant_id, full_name, email, role, created_at")
+    .eq("tenant_id", tenantId);
+
+  return (data ?? []).map((row) => {
+    const role: AdminRole =
+      row.role === "manager" || row.role === "staff" ? row.role : "owner";
+    return {
+      id: row.id as string,
+      tenant_id: row.tenant_id as string,
+      full_name: (row.full_name as string) || (row.email as string) || "Team User",
+      email: (row.email as string) || "",
+      role,
+      permissions: normalizeAdminPermissions(role),
+      is_active: true,
+      created_at: (row.created_at as string) || new Date().toISOString(),
+    };
+  });
+}
+
+export async function createStoreUser(
+  tenantId: string,
+  input: {
+    full_name: string;
+    email: string;
+    password: string;
+    role: AdminRole;
+    permissions?: AdminPermission[];
+  }
+): Promise<StoreUserAccount> {
+  const cleanEmail = input.email.trim().toLowerCase();
+  if (!cleanEmail || !input.password || input.password.length < 6) {
+    throw new Error("Valid email and password (at least 6 characters) are required.");
+  }
+
+  const store = ensureStoreUsersInitialized(tenantId);
+  const exists = store.storeUsers.some(
+    (u) => u.tenant_id === tenantId && u.email.toLowerCase() === cleanEmail
+  );
+  if (exists) {
+    throw new Error("A team user with this email already exists.");
+  }
+
+  const record = {
+    id: `usr-${crypto.randomUUID().slice(0, 8)}`,
+    tenant_id: tenantId,
+    full_name: input.full_name.trim() || cleanEmail,
+    email: cleanEmail,
+    password: input.password,
+    role: input.role,
+    permissions: normalizeAdminPermissions(input.role, input.permissions),
+    is_active: true,
+    created_at: new Date().toISOString(),
+  };
+  store.storeUsers.push(record);
+  const { password: _removed, ...safe } = record;
+  void _removed;
+  return safe;
+}
+
+export async function updateStoreUser(
+  tenantId: string,
+  userId: string,
+  patch: {
+    full_name?: string;
+    role?: AdminRole;
+    permissions?: AdminPermission[];
+    is_active?: boolean;
+    password?: string;
+  }
+): Promise<StoreUserAccount> {
+  const store = ensureStoreUsersInitialized(tenantId);
+  const target = store.storeUsers.find((u) => u.id === userId && u.tenant_id === tenantId);
+  if (!target) {
+    throw new Error("Team user not found.");
+  }
+
+  if (patch.full_name !== undefined) {
+    target.full_name = patch.full_name.trim() || target.full_name;
+  }
+  if (patch.role !== undefined) {
+    target.role = patch.role;
+    target.permissions = normalizeAdminPermissions(patch.role, patch.permissions);
+  } else if (patch.permissions !== undefined) {
+    target.permissions = normalizeAdminPermissions(target.role, patch.permissions);
+  }
+  if (patch.is_active !== undefined) {
+    target.is_active = Boolean(patch.is_active);
+  }
+  if (patch.password && patch.password.trim().length >= 6) {
+    target.password = patch.password.trim();
+  }
+
+  const { password: _removed, ...safe } = target;
+  void _removed;
+  return safe;
+}
+
+export async function deleteStoreUser(tenantId: string, userId: string): Promise<void> {
+  const store = ensureStoreUsersInitialized(tenantId);
+  const idx = store.storeUsers.findIndex((u) => u.id === userId && u.tenant_id === tenantId);
+  if (idx === -1) {
+    throw new Error("Team user not found.");
+  }
+  store.storeUsers.splice(idx, 1);
+}
+
+// ============================================================================
+// Customer Auth, Orders & Saved Profile
+// ============================================================================
+function ensureCustomerMap() {
+  const store = getDemoStore();
+  store.customerCredentials ??= {};
+  return store;
+}
+
+export async function authenticateCustomerAccount(
+  tenantId: string,
+  email: string,
+  password: string
+): Promise<CustomerAccount> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !password) {
+    throw new Error("Email and password are required.");
+  }
+
+  const store = ensureCustomerMap();
+  const key = `${tenantId}:${cleanEmail}`;
+  const existingCred = store.customerCredentials[key];
+
+  if (existingCred) {
+    if (existingCred.password !== password) {
+      throw new Error("Invalid customer email or password.");
+    }
+    const { password: _removed, ...account } = existingCred;
+    void _removed;
+    return account;
+  }
+
+  // Allow test@estore.com / 12345678 across any tenant for instant customer portal verification
+  if (cleanEmail === "test@estore.com" && password === "12345678") {
+    const newAccount = {
+      id: `cust-${crypto.randomUUID().slice(0, 8)}`,
+      tenant_id: tenantId,
+      full_name: "Test Customer",
+      email: cleanEmail,
+      password,
+      phone: "+92 311 1786927",
+      city: "Lahore",
+      address: "Gulberg III, Lahore",
+      created_at: new Date().toISOString(),
+    };
+    store.customerCredentials[key] = newAccount;
+    const { password: _removed, ...safe } = newAccount;
+    void _removed;
+    return safe;
+  }
+
+  throw new Error("No customer account found for this email. Please create an account or check your password.");
+}
+
+export async function registerCustomerAccount(
+  tenantId: string,
+  input: {
+    full_name: string;
+    email: string;
+    password: string;
+    phone?: string;
+    city?: string;
+    address?: string;
+  }
+): Promise<CustomerAccount> {
+  const cleanEmail = input.email.trim().toLowerCase();
+  if (!cleanEmail || !input.full_name.trim() || input.password.length < 6) {
+    throw new Error("Name, valid email, and password (at least 6 characters) are required.");
+  }
+
+  const store = ensureCustomerMap();
+  const key = `${tenantId}:${cleanEmail}`;
+  if (store.customerCredentials[key]) {
+    throw new Error("An account with this email already exists. Please sign in.");
+  }
+
+  const created = {
+    id: `cust-${crypto.randomUUID().slice(0, 8)}`,
+    tenant_id: tenantId,
+    full_name: input.full_name.trim(),
+    email: cleanEmail,
+    password: input.password,
+    phone: input.phone?.trim() || "",
+    city: input.city?.trim() || "",
+    address: input.address?.trim() || "",
+    created_at: new Date().toISOString(),
+  };
+  store.customerCredentials[key] = created;
+
+  const existingSummary = store.customers.find(
+    (c) => c.tenant_id === tenantId && c.email.toLowerCase() === cleanEmail
+  );
+  if (!existingSummary) {
+    store.customers.unshift({
+      id: created.id,
+      tenant_id: tenantId,
+      full_name: created.full_name,
+      email: cleanEmail,
+      phone: created.phone,
+      city: created.city,
+      address: created.address,
+      orders_count: 0,
+      total_spent: 0,
+      last_order_at: null,
+      created_at: created.created_at,
+      updated_at: created.created_at,
+    });
+  }
+
+  const { password: _removed, ...safe } = created;
+  void _removed;
+  return safe;
+}
+
+export async function getCustomerPortalData(
+  tenantId: string,
+  email: string
+): Promise<{ profile: CustomerAccount | null; orders: Order[] }> {
+  const cleanEmail = email.trim().toLowerCase();
+  const store = ensureCustomerMap();
+  const cred = store.customerCredentials[`${tenantId}:${cleanEmail}`];
+  let profile: CustomerAccount | null = null;
+  if (cred) {
+    const { password: _removed, ...safe } = cred;
+    void _removed;
+    profile = safe;
+  }
+
+  if (!hasLiveSupabase()) {
+    const orders = store.orders
+      .filter(
+        (o) => o.tenant_id === tenantId && o.customer_email.toLowerCase() === cleanEmail
+      )
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    return { profile, orders };
+  }
+
+  const supabase = getClient();
+  const { data } = await supabase
+    .from("orders")
+    .select("*, items:order_items(*)")
+    .eq("tenant_id", tenantId)
+    .ilike("customer_email", cleanEmail)
+    .order("created_at", { ascending: false });
+
+  return { profile, orders: (data ?? []) as Order[] };
+}
+
+export async function updateCustomerPortalProfile(
+  tenantId: string,
+  email: string,
+  patch: {
+    full_name?: string;
+    phone?: string;
+    city?: string;
+    address?: string;
+  }
+): Promise<CustomerAccount> {
+  const cleanEmail = email.trim().toLowerCase();
+  const store = ensureCustomerMap();
+  const key = `${tenantId}:${cleanEmail}`;
+  const cred = store.customerCredentials[key];
+  if (!cred) {
+    throw new Error("Customer profile not found.");
+  }
+
+  if (patch.full_name !== undefined && patch.full_name.trim()) {
+    cred.full_name = patch.full_name.trim();
+  }
+  if (patch.phone !== undefined) cred.phone = patch.phone.trim();
+  if (patch.city !== undefined) cred.city = patch.city.trim();
+  if (patch.address !== undefined) cred.address = patch.address.trim();
+
+  const custSummary = store.customers.find(
+    (c) => c.tenant_id === tenantId && c.email.toLowerCase() === cleanEmail
+  );
+  if (custSummary) {
+    custSummary.full_name = cred.full_name;
+    custSummary.phone = cred.phone;
+    custSummary.city = cred.city;
+    custSummary.address = cred.address;
+    custSummary.updated_at = new Date().toISOString();
+  }
+
+  const { password: _removed, ...safe } = cred;
+  void _removed;
+  return safe;
 }

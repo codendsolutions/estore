@@ -1,22 +1,19 @@
 import { NextResponse } from "next/server";
-import { getActiveAdminContext } from "@/lib/tenant-context";
+import { requireAdminApiAccess } from "@/lib/tenant-context";
 import { addTenantMarketingExpense, getTenantRoiAnalytics } from "@/lib/data-service";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
 export async function GET() {
-  const { tenant, session } = await getActiveAdminContext();
-  if (!session || !tenant || session.tenantId !== tenant.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  const data = await getTenantRoiAnalytics(tenant.id);
+  const guard = await requireAdminApiAccess("analytics");
+  if (!guard.ok) return guard.response;
+  const data = await getTenantRoiAnalytics(guard.tenant.id);
   return NextResponse.json(data);
 }
 
 export async function POST(request: Request) {
-  const { tenant, session } = await getActiveAdminContext();
-  if (!session || !tenant || session.tenantId !== tenant.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const guard = await requireAdminApiAccess("analytics");
+  if (!guard.ok) return guard.response;
+  const { tenant } = guard;
   const lock = getTenantLockState(tenant);
   if (lock.locked) {
     return NextResponse.json({ error: lock.message }, { status: 403 });

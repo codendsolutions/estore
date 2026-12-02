@@ -1,7 +1,10 @@
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { NextResponse } from "next/server";
 import { getTenantAdminSession } from "@/lib/auth";
 import { resolveTenantByHost, resolveTenantByIdentifier } from "@/lib/data-service";
-import type { Tenant } from "@/types/store";
+import { getFirstAllowedAdminRoute, hasAdminPermission } from "@/lib/rbac";
+import type { AdminPermission, Tenant } from "@/types/store";
 
 export async function getStorefrontRoutingContext(tenantParam: string): Promise<{
   tenant: Tenant | null;
@@ -39,4 +42,42 @@ export async function getActiveAdminContext(): Promise<{
   }
 
   return { tenant, session, isCustomDomain };
+}
+
+export async function requireAdminPageAccess(permission: AdminPermission) {
+  const { tenant, session, isCustomDomain } = await getActiveAdminContext();
+  if (!session || !tenant || session.tenantId !== tenant.id) {
+    redirect("/admin/login");
+  }
+  if (!hasAdminPermission(session, permission)) {
+    redirect(getFirstAllowedAdminRoute(session));
+  }
+  return { tenant, session, isCustomDomain };
+}
+
+export async function requireAdminApiAccess(permission: AdminPermission): Promise<
+  | {
+      ok: true;
+      tenant: Tenant;
+      session: NonNullable<Awaited<ReturnType<typeof getTenantAdminSession>>>;
+    }
+  | { ok: false; response: NextResponse }
+> {
+  const { tenant, session } = await getActiveAdminContext();
+  if (!session || !tenant || session.tenantId !== tenant.id) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+  if (!hasAdminPermission(session, permission)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: `Access denied: missing "${permission}" permission.` },
+        { status: 403 }
+      ),
+    };
+  }
+  return { ok: true, tenant, session };
 }

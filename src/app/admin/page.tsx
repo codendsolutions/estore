@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { BarChart3, DollarSign, Package, ShoppingCart, TrendingUp } from "lucide-react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import {
@@ -7,17 +6,18 @@ import {
   getPaginatedProducts,
   getTenantRoiAnalytics,
 } from "@/lib/data-service";
-import { getActiveAdminContext } from "@/lib/tenant-context";
+import { hasAdminPermission, ROLE_LABELS } from "@/lib/rbac";
+import { requireAdminPageAccess } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage() {
-  const { tenant, session, isCustomDomain } = await getActiveAdminContext();
-  if (!session || !tenant || session.tenantId !== tenant.id) {
-    redirect("/admin/login");
-  }
+  const { tenant, session, isCustomDomain } = await requireAdminPageAccess("overview");
+  const canViewAnalytics = hasAdminPermission(session, "analytics");
+  const canViewOrders = hasAdminPermission(session, "orders");
+  const canViewProducts = hasAdminPermission(session, "products");
 
   const lock = getTenantLockState(tenant);
   const [{ summary }, ordersPage, productsPage] = await Promise.all([
@@ -27,36 +27,54 @@ export default async function AdminOverviewPage() {
   ]);
 
   const cards = [
-    {
-      label: "Total Revenue",
-      value: formatCurrency(summary.totalRevenue, tenant.currency),
-      sub: `${summary.orderCount} active orders`,
-      icon: DollarSign,
-    },
-    {
-      label: "Net Profit (Rev - COGS)",
-      value: formatCurrency(summary.netProfit, tenant.currency),
-      sub: `COGS ${formatCurrency(summary.totalCogs, tenant.currency)}`,
-      icon: TrendingUp,
-    },
-    {
-      label: "Ad Spend & ROI",
-      value: `${summary.roiPercent.toFixed(1)}%`,
-      sub: `Spend ${formatCurrency(summary.totalAdSpend, tenant.currency)}`,
-      icon: BarChart3,
-    },
-    {
-      label: "Catalog Size",
-      value: String(productsPage.total),
-      sub: "Tenant-isolated products",
-      icon: Package,
-    },
+    ...(canViewAnalytics
+      ? [
+          {
+            label: "Total Revenue",
+            value: formatCurrency(summary.totalRevenue, tenant.currency),
+            sub: `${summary.orderCount} active orders`,
+            icon: DollarSign,
+          },
+          {
+            label: "Net Profit (Rev - COGS)",
+            value: formatCurrency(summary.netProfit, tenant.currency),
+            sub: `COGS ${formatCurrency(summary.totalCogs, tenant.currency)}`,
+            icon: TrendingUp,
+          },
+          {
+            label: "Ad Spend & ROI",
+            value: `${summary.roiPercent.toFixed(1)}%`,
+            sub: `Spend ${formatCurrency(summary.totalAdSpend, tenant.currency)}`,
+            icon: BarChart3,
+          },
+        ]
+      : [
+          {
+            label: "Active Orders",
+            value: String(summary.orderCount),
+            sub: "Tenant order queue",
+            icon: ShoppingCart,
+          },
+        ]),
+    ...(canViewProducts
+      ? [
+          {
+            label: "Catalog Size",
+            value: String(productsPage.total),
+            sub: "Tenant-isolated products",
+            icon: Package,
+          },
+        ]
+      : []),
   ];
 
   return (
     <AdminShell
       tenant={tenant}
       email={session.email}
+      fullName={session.fullName}
+      role={session.role}
+      permissions={session.permissions}
       lockedMessage={lock.locked ? lock.message : null}
       isCustomDomain={isCustomDomain}
     >
@@ -64,26 +82,30 @@ export default async function AdminOverviewPage() {
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-slate-900">
-              {tenant.name} — Store Overview
+              {tenant.name} — {ROLE_LABELS[session.role]} Workspace
             </h1>
             <p className="text-xs text-slate-500">
               Plan: {tenant.subscription_plan} · Custom Domain:{" "}
               <code>{tenant.custom_domain || "Not mapped"}</code>
             </p>
           </div>
-          <div className="flex gap-2">
-            <Link
-              href="/admin/products"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Manage Products
-            </Link>
-            <Link
-              href="/admin/orders"
-              className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
-            >
-              View Orders
-            </Link>
+          <div className="flex flex-wrap gap-2">
+            {canViewProducts && (
+              <Link
+                href="/admin/products"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Manage Products
+              </Link>
+            )}
+            {canViewOrders && (
+              <Link
+                href="/admin/orders"
+                className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+              >
+                View Orders
+              </Link>
+            )}
           </div>
         </div>
 

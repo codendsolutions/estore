@@ -1,23 +1,20 @@
 import { NextResponse } from "next/server";
-import { getActiveAdminContext } from "@/lib/tenant-context";
+import { requireAdminApiAccess } from "@/lib/tenant-context";
 import { getTenantPages, upsertTenantPage } from "@/lib/data-service";
 import { getTenantLockState } from "@/lib/tenant-lock";
 import type { StorePage } from "@/types/store";
 
 export async function GET() {
-  const { tenant, session } = await getActiveAdminContext();
-  if (!session || !tenant || session.tenantId !== tenant.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  const pages = await getTenantPages(tenant.id);
+  const guard = await requireAdminApiAccess("pages");
+  if (!guard.ok) return guard.response;
+  const pages = await getTenantPages(guard.tenant.id);
   return NextResponse.json({ pages });
 }
 
 export async function POST(request: Request) {
-  const { tenant, session } = await getActiveAdminContext();
-  if (!session || !tenant || session.tenantId !== tenant.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const guard = await requireAdminApiAccess("pages");
+  if (!guard.ok) return guard.response;
+  const { tenant } = guard;
   const lock = getTenantLockState(tenant);
   if (lock.locked) {
     return NextResponse.json({ error: lock.message }, { status: 403 });
