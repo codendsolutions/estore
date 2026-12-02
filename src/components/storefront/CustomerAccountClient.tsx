@@ -17,19 +17,24 @@ import {
   LogOut,
   Mail,
   MapPin,
+  Minus,
   Package,
   Phone,
+  Plus,
   RotateCcw,
   ShoppingBag,
+  Trash2,
   Truck,
   User,
 } from "lucide-react";
+import { useCart } from "@/components/storefront/CartProvider";
 import { CUSTOMER_RIGHTS } from "@/lib/rbac";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
 import type {
   CustomerAccount,
   Order,
   OrderStatus,
+  Product,
   Tenant,
   TenantThemeSettings,
 } from "@/types/store";
@@ -65,6 +70,7 @@ export function CustomerAccountClient({
   initialAuthenticated,
   initialProfile,
   initialOrders,
+  storeProducts = [],
 }: {
   tenant: Tenant;
   theme: TenantThemeSettings | null;
@@ -72,16 +78,27 @@ export function CustomerAccountClient({
   initialAuthenticated: boolean;
   initialProfile: CustomerAccount | null;
   initialOrders: Order[];
+  storeProducts?: Product[];
 }) {
   const router = useRouter();
+  const {
+    items: cartItems,
+    totalCount: cartCount,
+    subtotal: cartSubtotal,
+    addItem,
+    updateQty,
+    removeItem,
+    setDrawerOpen,
+  } = useCart();
   const primaryColor = theme?.theme_color || tenant.theme_color || "#1d4332";
   const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
+  const brandLogoUrl = theme?.logo_url || tenant.logo_url;
 
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [profile, setProfile] = useState<CustomerAccount | null>(initialProfile);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [activeTab, setActiveTab] = useState<
-    "dashboard" | "orders" | "refunds" | "address" | "rewards"
+    "dashboard" | "orders" | "refunds" | "address" | "rewards" | "shop"
   >("dashboard");
   const [orderFilter, setOrderFilter] = useState<"all" | "active" | "delivered" | "cancelled">(
     "all"
@@ -509,6 +526,22 @@ export function CustomerAccountClient({
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setActiveTab("shop")}
+          style={activeTab === "shop" ? { backgroundColor: primaryColor } : { borderColor: "#e6decb" }}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+            activeTab === "shop" ? "border-transparent text-white" : "bg-white text-slate-700"
+          }`}
+        >
+          <ShoppingBag className="h-3.5 w-3.5" />
+          Continue Shopping
+          {cartCount > 0 && (
+            <span className="rounded-full bg-black/15 px-1.5 py-0.5 text-[10px]">
+              {cartCount}
+            </span>
+          )}
+        </button>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[250px_1fr]">
@@ -518,28 +551,30 @@ export function CustomerAccountClient({
           style={{ borderColor: "#e6decb" }}
         >
           <div className="space-y-4">
-            <div className="flex items-center gap-3 border-b border-[#f0e9da] pb-3.5">
-              <div
-                className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white"
-                style={{ backgroundColor: primaryColor }}
+            {/* Centered Website Brand Logo */}
+            <Link
+              href={basePath || "/"}
+              className="flex flex-col items-center justify-center border-b border-[#f0e9da] pb-4 text-center transition hover:opacity-85"
+            >
+              {brandLogoUrl ? (
+                <img
+                  src={brandLogoUrl}
+                  alt={tenant.name}
+                  className="h-10 w-10 rounded-xl border border-[#e6decb] bg-[#faf7f2] object-contain p-1"
+                />
+              ) : (
+                <svg viewBox="0 0 40 22" className="h-5 w-9" aria-hidden="true">
+                  <path d="M20 19C16 11 9 6 2 7c3 7 10 12 18 12Z" fill={primaryColor} />
+                  <path d="M20 19C24 11 31 6 38 7c-3 7-10 12-18 12Z" fill={accentColor} />
+                </svg>
+              )}
+              <span
+                className="font-editorial mt-1.5 text-base font-normal tracking-tight"
+                style={{ color: primaryColor }}
               >
-                {profile.avatar_url ? (
-                  <img
-                    src={profile.avatar_url}
-                    alt={profile.full_name}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span>{profile.full_name.slice(0, 2).toUpperCase()}</span>
-                )}
-              </div>
-              <div className="min-w-0">
-                <h2 className="truncate text-sm font-bold text-slate-900">
-                  {profile.full_name}
-                </h2>
-                <p className="truncate text-[11px] text-slate-500">{profile.email}</p>
-              </div>
-            </div>
+                {tenant.name}
+              </span>
+            </Link>
 
             <nav aria-label="Customer account sidebar" className="space-y-1">
               {navItems.map((item) => {
@@ -578,21 +613,34 @@ export function CustomerAccountClient({
             </nav>
           </div>
 
-          <div className="mt-5 space-y-2 border-t border-[#f0e9da] pt-4">
-            <Link
-              href={`${basePath}/shop`}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#e6decb] px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-[#faf7f2]"
+          <div className="mt-5 border-t border-[#f0e9da] pt-4">
+            <button
+              type="button"
+              onClick={() => setActiveTab("shop")}
+              style={
+                activeTab === "shop"
+                  ? { backgroundColor: primaryColor, borderColor: primaryColor }
+                  : { borderColor: "#e6decb" }
+              }
+              className={`flex w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                activeTab === "shop"
+                  ? "text-white shadow-xs"
+                  : "text-slate-700 hover:bg-[#faf7f2]"
+              }`}
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               Continue Shopping
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Sign Out
+              {cartCount > 0 && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                    activeTab === "shop"
+                      ? "bg-white/20 text-white"
+                      : "bg-[#faf7f2] text-slate-900"
+                  }`}
+                >
+                  {cartCount}
+                </span>
+              )}
             </button>
           </div>
         </aside>
@@ -1290,6 +1338,213 @@ export function CustomerAccountClient({
                     </p>
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* CONTINUE SHOPPING TAB (Add-to-Cart Items + Store Products) */}
+          {activeTab === "shop" && (
+            <div className="space-y-5">
+              {/* Added to Cart Summary */}
+              <div
+                className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                style={{ borderColor: "#e6decb" }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0e9da] pb-4">
+                  <div>
+                    <h2 className="font-editorial text-2xl text-slate-900">
+                      Your Cart ({cartCount})
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Review products added to your bag or proceed to checkout.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setDrawerOpen(true)}
+                      className="rounded-xl border border-[#e6decb] bg-[#faf7f2] px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#f2ece0]"
+                    >
+                      View Bag Modal
+                    </button>
+                    {cartItems.length > 0 && (
+                      <Link
+                        href={`${basePath}/checkout`}
+                        style={{ backgroundColor: primaryColor }}
+                        className="rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
+                      >
+                        Checkout · {formatCurrency(cartSubtotal, tenant.currency)}
+                      </Link>
+                    )}
+                  </div>
+                </div>
+
+                {cartItems.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-slate-500">
+                    Your bag is currently empty. Add products below to get started.
+                  </p>
+                ) : (
+                  <div className="mt-4 divide-y divide-[#f0e9da] rounded-xl border border-[#e6decb]">
+                    {cartItems.map((item) => (
+                      <div
+                        key={item.key}
+                        className="flex flex-wrap items-center justify-between gap-3 p-3.5"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <img
+                            src={item.imageUrl || "/images/placeholder-product.svg"}
+                            alt={item.title}
+                            className="h-12 w-12 shrink-0 rounded-lg border border-[#e6decb] object-cover"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-bold text-slate-900">
+                              {item.title}
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              {item.variantName ? `${item.variantName} · ` : ""}
+                              {formatCurrency(item.unitPrice, tenant.currency)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <div className="flex items-center rounded-lg border border-[#e6decb] bg-[#faf7f2]">
+                            <button
+                              type="button"
+                              onClick={() => updateQty(item.key, item.quantity - 1)}
+                              aria-label="Decrease quantity"
+                              className="p-1.5 text-slate-600 hover:text-slate-900"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </button>
+                            <span className="px-2 text-xs font-semibold text-slate-900">
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => updateQty(item.key, item.quantity + 1)}
+                              aria-label="Increase quantity"
+                              className="p-1.5 text-slate-600 hover:text-slate-900"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeItem(item.key)}
+                            aria-label="Remove item"
+                            className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Store Products Grid with Add to Cart */}
+              <div
+                className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                style={{ borderColor: "#e6decb" }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0e9da] pb-4">
+                  <div>
+                    <h2 className="font-editorial text-2xl text-slate-900">
+                      Store Products
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Add products straight to your cart from {tenant.name}.
+                    </p>
+                  </div>
+                  <Link
+                    href={`${basePath}/shop`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+                    style={{ color: primaryColor }}
+                  >
+                    Full Catalog
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+
+                {storeProducts.length === 0 ? (
+                  <p className="py-8 text-center text-xs text-slate-500">
+                    No active products available right now.
+                  </p>
+                ) : (
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {storeProducts.map((product) => {
+                      const firstVariant = product.variants?.[0] ?? null;
+                      const unitPrice =
+                        Number(product.price) + Number(firstVariant?.priceDelta ?? 0);
+                      const maxStock = firstVariant?.stock ?? product.stock;
+                      return (
+                        <div
+                          key={product.id}
+                          className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#e6decb] bg-[#faf7f2]/40"
+                        >
+                          <Link
+                            href={`${basePath}/products/${product.slug}`}
+                            className="block aspect-4/3 overflow-hidden bg-white"
+                          >
+                            <img
+                              src={product.image_url || "/images/placeholder-product.svg"}
+                              alt={product.title}
+                              className="h-full w-full object-cover transition hover:scale-105"
+                            />
+                          </Link>
+                          <div className="flex flex-1 flex-col justify-between p-4">
+                            <div>
+                              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                                {product.category}
+                              </span>
+                              <Link
+                                href={`${basePath}/products/${product.slug}`}
+                                className="mt-0.5 block truncate text-sm font-bold text-slate-900 hover:underline"
+                              >
+                                {product.title}
+                              </Link>
+                              <p
+                                className="mt-1 text-sm font-bold"
+                                style={{ color: primaryColor }}
+                              >
+                                {formatCurrency(unitPrice, tenant.currency)}
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={maxStock <= 0}
+                              onClick={() =>
+                                addItem({
+                                  key: `${product.id}:${firstVariant?.id || "default"}`,
+                                  productId: product.id,
+                                  title: product.title,
+                                  slug: product.slug,
+                                  sku: firstVariant?.sku || product.sku,
+                                  imageUrl: product.image_url,
+                                  variantId: firstVariant?.id ?? null,
+                                  variantName: firstVariant?.name ?? null,
+                                  unitPrice,
+                                  maxStock,
+                                  quantity: 1,
+                                })
+                              }
+                              style={
+                                maxStock > 0 ? { backgroundColor: primaryColor } : undefined
+                              }
+                              className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 disabled:bg-slate-300"
+                            >
+                              <ShoppingBag className="h-3.5 w-3.5" />
+                              {maxStock <= 0 ? "Out of Stock" : "Add to Cart"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}
