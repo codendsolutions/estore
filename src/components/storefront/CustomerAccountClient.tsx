@@ -26,6 +26,7 @@ import {
   ShoppingBag,
   Trash2,
   Truck,
+  Upload,
   User,
   X,
 } from "lucide-react";
@@ -261,6 +262,46 @@ export function CustomerAccountClient({
     setOrders([]);
     router.push(basePath || "/");
     router.refresh();
+  }
+
+  function handleAvatarFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setProfileMsg({ type: "err", text: "Please select a valid image file." });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileMsg({ type: "err", text: "Image size must be 5MB or smaller." });
+      return;
+    }
+    setProfileMsg(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawDataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!rawDataUrl) return;
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 256;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          setAvatarUrl(canvas.toDataURL("image/jpeg", 0.85));
+        } else {
+          setAvatarUrl(rawDataUrl);
+        }
+      };
+      img.onerror = () => setAvatarUrl(rawDataUrl);
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
   }
 
   function handleCopyTracking(code: string) {
@@ -1484,15 +1525,43 @@ export function CustomerAccountClient({
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Profile Photo URL (Optional)
+                    Profile Photo
                   </label>
-                  <input
-                    type="url"
-                    value={avatarUrl}
-                    onChange={(e) => setAvatarUrl(e.target.value)}
-                    placeholder="https://example.com/avatar.jpg"
-                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
-                  />
+                  <div className="mt-1 flex items-center gap-3 rounded-xl border border-[#e6decb] bg-[#faf7f2]/50 px-3 py-1.5">
+                    <div
+                      className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-bold text-white"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      {avatarUrl ? (
+                        <img
+                          src={avatarUrl}
+                          alt={fullName || profile.full_name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span>{(fullName || profile.full_name).slice(0, 2).toUpperCase()}</span>
+                      )}
+                    </div>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#e6decb] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-[#faf7f2]">
+                      <Upload className="h-3.5 w-3.5" />
+                      {avatarUrl ? "Change Photo" : "Upload Photo"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleAvatarFileChange}
+                        className="hidden"
+                      />
+                    </label>
+                    {avatarUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setAvatarUrl("")}
+                        className="ml-auto text-[11px] font-semibold text-red-600 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
@@ -1519,7 +1588,7 @@ export function CustomerAccountClient({
                   </div>
                 )}
 
-                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
+                <div className="sm:col-span-2">
                   <button
                     type="submit"
                     disabled={savingProfile}
@@ -1527,14 +1596,6 @@ export function CustomerAccountClient({
                     className="rounded-xl px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:opacity-60"
                   >
                     {savingProfile ? "Saving..." : "Save Address"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                    Sign Out
                   </button>
                 </div>
               </form>
