@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -170,6 +170,16 @@ export function CustomerAccountClient({
   const [profileMsg, setProfileMsg] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
+
+  useEffect(() => {
+    if (!profileMsg || profileMsg.type !== "ok") return;
+    const timer = setTimeout(() => setProfileMsg(null), 3000);
+    return () => clearTimeout(timer);
+  }, [profileMsg]);
+
+  useEffect(() => {
+    setProfileMsg(null);
+  }, [activeTab]);
 
   async function handleCustomerAuth(e: React.FormEvent) {
     e.preventDefault();
@@ -1472,7 +1482,10 @@ export function CustomerAccountClient({
                     type="text"
                     required
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      setProfileMsg(null);
+                    }}
                     className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                   />
                 </div>
@@ -1494,7 +1507,10 @@ export function CustomerAccountClient({
                   <input
                     type="text"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      setProfileMsg(null);
+                    }}
                     placeholder="+92 3xx xxxxxxx"
                     className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                   />
@@ -1506,7 +1522,10 @@ export function CustomerAccountClient({
                   <input
                     type="text"
                     value={city}
-                    onChange={(e) => setCity(e.target.value)}
+                    onChange={(e) => {
+                      setCity(e.target.value);
+                      setProfileMsg(null);
+                    }}
                     placeholder="Lahore"
                     className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                   />
@@ -1518,7 +1537,10 @@ export function CustomerAccountClient({
                   <input
                     type="text"
                     value={country}
-                    onChange={(e) => setCountry(e.target.value)}
+                    onChange={(e) => {
+                      setCountry(e.target.value);
+                      setProfileMsg(null);
+                    }}
                     placeholder="Pakistan"
                     className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                   />
@@ -1555,7 +1577,10 @@ export function CustomerAccountClient({
                     {avatarUrl && (
                       <button
                         type="button"
-                        onClick={() => setAvatarUrl("")}
+                        onClick={() => {
+                          setAvatarUrl("");
+                          setProfileMsg(null);
+                        }}
                         className="ml-auto text-[11px] font-semibold text-red-600 hover:underline"
                       >
                         Remove
@@ -1570,7 +1595,10 @@ export function CustomerAccountClient({
                   <input
                     type="text"
                     value={address}
-                    onChange={(e) => setAddress(e.target.value)}
+                    onChange={(e) => {
+                      setAddress(e.target.value);
+                      setProfileMsg(null);
+                    }}
                     placeholder="House / Apt, Street, Sector"
                     className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                   />

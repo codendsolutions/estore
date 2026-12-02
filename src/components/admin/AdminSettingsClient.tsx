@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Globe, Palette, Plus, Save, Tag, Trash2, Truck } from "lucide-react";
 import type {
@@ -44,6 +44,12 @@ export function AdminSettingsClient({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 3000);
+    return () => clearTimeout(timer);
+  }, [message]);
 
   function applyPreset(preset: "botanical" | "minimal") {
     if (preset === "botanical") {

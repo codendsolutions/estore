@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Search, Truck } from "lucide-react";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
@@ -79,6 +79,12 @@ export function AdminOrdersClient({
       setBusyId(null);
     }
   }
+
+  useEffect(() => {
+    if (!savedId) return;
+    const timer = setTimeout(() => setSavedId(null), 3000);
+    return () => clearTimeout(timer);
+  }, [savedId]);
 
   return (
     <div className="space-y-4">

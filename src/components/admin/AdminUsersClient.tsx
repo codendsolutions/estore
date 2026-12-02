@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Shield, Trash2, UserCheck, UserX } from "lucide-react";
 import {
   ADMIN_MODULES,
@@ -30,6 +30,12 @@ export function AdminUsersClient({
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!message || message.type !== "ok") return;
+    const timer = setTimeout(() => setMessage(null), 3000);
+    return () => clearTimeout(timer);
+  }, [message]);
 
   function handleRoleChange(nextRole: AdminRole) {
     setRole(nextRole);
