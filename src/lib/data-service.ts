@@ -2130,6 +2130,7 @@ export async function updateCustomerPortalProfile(
     phone?: string;
     city?: string;
     address?: string;
+    avatar_url?: string | null;
   }
 ): Promise<CustomerAccount> {
   const cleanEmail = email.trim().toLowerCase();
@@ -2146,6 +2147,7 @@ export async function updateCustomerPortalProfile(
   if (patch.phone !== undefined) cred.phone = patch.phone.trim();
   if (patch.city !== undefined) cred.city = patch.city.trim();
   if (patch.address !== undefined) cred.address = patch.address.trim();
+  if (patch.avatar_url !== undefined) cred.avatar_url = patch.avatar_url?.trim() || null;
 
   const custSummary = store.customers.find(
     (c) => c.tenant_id === tenantId && c.email.toLowerCase() === cleanEmail

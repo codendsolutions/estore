@@ -120,6 +120,7 @@ export async function PATCH(
       phone?: string;
       city?: string;
       address?: string;
+      avatar_url?: string | null;
     };
     const updated = await updateCustomerPortalProfile(tenant.id, session.email, body);
     await createCustomerCookie({

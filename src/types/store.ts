@@ -395,5 +395,6 @@ export interface CustomerAccount {
   phone: string;
   city: string;
   address: string;
+  avatar_url?: string | null;
   created_at: string;
 }

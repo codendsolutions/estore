@@ -5,25 +5,25 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  Award,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Copy,
   CreditCard,
+  Gift,
   LayoutDashboard,
-  Lock,
   LogOut,
   MapPin,
   Package,
   Phone,
-  ShieldCheck,
+  RotateCcw,
   ShoppingBag,
-  Sparkles,
   Truck,
   User,
 } from "lucide-react";
-import { ADMIN_MODULES, CUSTOMER_RIGHTS } from "@/lib/rbac";
+import { CUSTOMER_RIGHTS } from "@/lib/rbac";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
 import type {
   CustomerAccount,
@@ -79,9 +79,9 @@ export function CustomerAccountClient({
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [profile, setProfile] = useState<CustomerAccount | null>(initialProfile);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
-  const [activeTab, setActiveTab] = useState<"overview" | "orders" | "profile" | "rights">(
-    "overview"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "dashboard" | "orders" | "refunds" | "address" | "rewards"
+  >("dashboard");
   const [orderFilter, setOrderFilter] = useState<"all" | "active" | "delivered" | "cancelled">(
     "all"
   );
@@ -89,6 +89,11 @@ export function CustomerAccountClient({
     initialOrders[0]?.id || null
   );
   const [copiedTracking, setCopiedTracking] = useState<string | null>(null);
+  const [refundOrderNumber, setRefundOrderNumber] = useState("");
+  const [refundReason, setRefundReason] = useState("");
+  const [refundRequests, setRefundRequests] = useState<
+    { id: string; orderNumber: string; reason: string; status: string; date: string }[]
+  >([]);
 
   // Unauthenticated Customer Login/Register state
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
@@ -98,11 +103,12 @@ export function CustomerAccountClient({
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
-  // Editable Profile state
+  // Editable Profile / Address state
   const [fullName, setFullName] = useState(initialProfile?.full_name || "");
   const [phone, setPhone] = useState(initialProfile?.phone || "");
   const [city, setCity] = useState(initialProfile?.city || "");
   const [address, setAddress] = useState(initialProfile?.address || "");
+  const [avatarUrl, setAvatarUrl] = useState(initialProfile?.avatar_url || "");
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
@@ -145,6 +151,7 @@ export function CustomerAccountClient({
         setPhone(portalJson.profile.phone || "");
         setCity(portalJson.profile.city || "");
         setAddress(portalJson.profile.address || "");
+        setAvatarUrl(portalJson.profile.avatar_url || "");
       }
       router.refresh();
     } catch {
@@ -167,15 +174,16 @@ export function CustomerAccountClient({
           phone,
           city,
           address,
+          avatar_url: avatarUrl || null,
         }),
       });
       const json = (await res.json()) as { profile?: CustomerAccount; error?: string };
       if (!res.ok || !json.profile) {
-        setProfileMsg({ type: "err", text: json.error || "Failed to update profile." });
+        setProfileMsg({ type: "err", text: json.error || "Failed to update address." });
         return;
       }
       setProfile(json.profile);
-      setProfileMsg({ type: "ok", text: "Delivery profile updated successfully." });
+      setProfileMsg({ type: "ok", text: "Saved address & profile details." });
       router.refresh();
     } catch {
       setProfileMsg({ type: "err", text: "Network error saving profile." });
@@ -201,6 +209,23 @@ export function CustomerAccountClient({
     setTimeout(() => setCopiedTracking((prev) => (prev === code ? null : prev)), 1800);
   }
 
+  function handleSubmitRefundRequest(e: React.FormEvent) {
+    e.preventDefault();
+    if (!refundOrderNumber.trim() || !refundReason.trim()) return;
+    setRefundRequests((prev) => [
+      {
+        id: `ref-${Date.now()}`,
+        orderNumber: refundOrderNumber.trim(),
+        reason: refundReason.trim(),
+        status: "Under Review",
+        date: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+    setRefundOrderNumber("");
+    setRefundReason("");
+  }
+
   if (!authenticated || !profile) {
     return (
       <div className="mx-auto max-w-md px-4 py-12 sm:px-6">
@@ -209,16 +234,13 @@ export function CustomerAccountClient({
           style={{ borderColor: accentColor }}
         >
           <div
-            className="px-6 py-6 text-center text-[#faf7f2]"
+            className="px-6 py-5 text-center text-[#faf7f2]"
             style={{ backgroundColor: primaryColor }}
           >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-white/10">
-              <User className="h-6 w-6" />
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-white/10">
+              <User className="h-5 w-5" />
             </div>
-            <h1 className="font-editorial mt-3 text-2xl font-normal">Customer Portal</h1>
-            <p className="mt-1 text-xs opacity-80">
-              View orders, track shipments, and manage your saved delivery address.
-            </p>
+            <h1 className="font-editorial mt-2.5 text-xl font-normal">Customer Login</h1>
           </div>
 
           <div className="p-6">
@@ -327,8 +349,11 @@ export function CustomerAccountClient({
   const activeOrdersCount = orders.filter(
     (o) => o.status !== "Delivered" && o.status !== "Cancelled"
   ).length;
-  const deliveredOrdersCount = orders.filter((o) => o.status === "Delivered").length;
+  const cancelledOrders = orders.filter((o) => o.status === "Cancelled");
   const latestOrder = orders[0] || null;
+  const rewardPoints = Math.floor(totalSpent / 100);
+  const rewardTier =
+    rewardPoints >= 500 ? "Platinum Member" : rewardPoints >= 150 ? "Gold Member" : "Silver Member";
 
   const filteredOrders = orders.filter((order) => {
     if (orderFilter === "active") {
@@ -344,70 +369,34 @@ export function CustomerAccountClient({
   });
 
   const navItems: {
-    id: "overview" | "orders" | "profile" | "rights";
+    id: "dashboard" | "orders" | "refunds" | "address" | "rewards";
     label: string;
     icon: typeof LayoutDashboard;
     badge?: string;
   }[] = [
-    { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "orders", label: "My Orders", icon: Package, badge: String(orders.length) },
-    { id: "profile", label: "Saved Address", icon: MapPin },
-    { id: "rights", label: "My Rights", icon: ShieldCheck },
+    { id: "refunds", label: "Refunds", icon: RotateCcw },
+    { id: "address", label: "Address", icon: MapPin },
+    { id: "rewards", label: "Rewards", icon: Gift },
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-      {/* Luxury Botanical Customer Welcome Banner */}
+    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
+      {/* Compact Welcome Banner */}
       <div
-        className="relative overflow-hidden rounded-2xl border p-6 text-[#faf7f2] shadow-md sm:p-8"
+        className="flex items-center justify-between rounded-2xl border px-5 py-3.5 text-[#faf7f2] shadow-sm sm:px-6 sm:py-4"
         style={{ backgroundColor: primaryColor, borderColor: accentColor }}
       >
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-          <div className="space-y-2">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]"
-              style={{ backgroundColor: "rgba(255,255,255,0.14)", color: accentColor }}
-            >
-              <Sparkles className="h-3 w-3" />
-              Customer Member Portal
-            </span>
-            <h1 className="font-editorial text-2xl font-normal tracking-tight sm:text-3xl">
-              Welcome back, {profile.full_name}
-            </h1>
-            <p className="text-xs text-[#faf7f2]/80">
-              {profile.email}
-              {profile.city ? ` · ${profile.city}` : ""}
-              {profile.phone ? ` · ${profile.phone}` : ""}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-            <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-3 backdrop-blur-xs">
-              <span className="block text-[10px] uppercase tracking-wider text-white/70">
-                Total Orders
-              </span>
-              <span className="mt-1 block text-lg font-bold sm:text-xl">
-                {orders.length}
-              </span>
-            </div>
-            <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-3 backdrop-blur-xs">
-              <span className="block text-[10px] uppercase tracking-wider text-white/70">
-                Active
-              </span>
-              <span className="mt-1 block text-lg font-bold sm:text-xl">
-                {activeOrdersCount}
-              </span>
-            </div>
-            <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-3 backdrop-blur-xs">
-              <span className="block text-[10px] uppercase tracking-wider text-white/70">
-                Total Spent
-              </span>
-              <span className="mt-1 block text-base font-bold sm:text-xl">
-                {formatCurrency(totalSpent, tenant.currency)}
-              </span>
-            </div>
-          </div>
-        </div>
+        <h1 className="font-editorial text-lg font-normal tracking-tight sm:text-xl">
+          Welcome back, {profile.full_name}
+        </h1>
+        <Link
+          href={`${basePath}/shop`}
+          className="rounded-xl border border-white/25 bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-white transition hover:bg-white/20"
+        >
+          Shop Store
+        </Link>
       </div>
 
       {/* Mobile Pill Navigation */}
@@ -437,19 +426,27 @@ export function CustomerAccountClient({
         })}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[250px_1fr]">
         {/* Customer Portal Left Sidebar (Desktop) */}
         <aside
-          className="hidden h-fit flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs lg:sticky lg:top-24 lg:flex"
+          className="hidden h-fit flex-col justify-between rounded-2xl border bg-white p-4 shadow-xs lg:sticky lg:top-24 lg:flex"
           style={{ borderColor: "#e6decb" }}
         >
           <div className="space-y-4">
-            <div className="flex items-center gap-3 border-b border-[#f0e9da] pb-4">
+            <div className="flex items-center gap-3 border-b border-[#f0e9da] pb-3.5">
               <div
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white"
+                className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white"
                 style={{ backgroundColor: primaryColor }}
               >
-                {profile.full_name.slice(0, 2).toUpperCase()}
+                {profile.avatar_url ? (
+                  <img
+                    src={profile.avatar_url}
+                    alt={profile.full_name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span>{profile.full_name.slice(0, 2).toUpperCase()}</span>
+                )}
               </div>
               <div className="min-w-0">
                 <h2 className="truncate text-sm font-bold text-slate-900">
@@ -496,7 +493,7 @@ export function CustomerAccountClient({
             </nav>
           </div>
 
-          <div className="mt-6 space-y-2 border-t border-[#f0e9da] pt-4">
+          <div className="mt-5 space-y-2 border-t border-[#f0e9da] pt-4">
             <Link
               href={`${basePath}/shop`}
               className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#e6decb] px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-[#faf7f2]"
@@ -517,9 +514,48 @@ export function CustomerAccountClient({
 
         {/* Main Content Panel */}
         <section className="space-y-5">
-          {/* OVERVIEW TAB */}
-          {activeTab === "overview" && (
+          {/* DASHBOARD TAB */}
+          {activeTab === "dashboard" && (
             <div className="space-y-5">
+              {/* Compact Dashboard KPI Row */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div
+                  className="rounded-2xl border bg-white p-4 shadow-xs"
+                  style={{ borderColor: "#e6decb" }}
+                >
+                  <span className="text-[11px] font-medium text-slate-500">Total Orders</span>
+                  <p className="mt-1 text-xl font-bold text-slate-900">{orders.length}</p>
+                </div>
+                <div
+                  className="rounded-2xl border bg-white p-4 shadow-xs"
+                  style={{ borderColor: "#e6decb" }}
+                >
+                  <span className="text-[11px] font-medium text-slate-500">Active</span>
+                  <p className="mt-1 text-xl font-bold text-slate-900">
+                    {activeOrdersCount}
+                  </p>
+                </div>
+                <div
+                  className="rounded-2xl border bg-white p-4 shadow-xs"
+                  style={{ borderColor: "#e6decb" }}
+                >
+                  <span className="text-[11px] font-medium text-slate-500">Total Spent</span>
+                  <p
+                    className="mt-1 text-lg font-bold sm:text-xl"
+                    style={{ color: primaryColor }}
+                  >
+                    {formatCurrency(totalSpent, tenant.currency)}
+                  </p>
+                </div>
+                <div
+                  className="rounded-2xl border bg-white p-4 shadow-xs"
+                  style={{ borderColor: "#e6decb" }}
+                >
+                  <span className="text-[11px] font-medium text-slate-500">Rewards</span>
+                  <p className="mt-1 text-xl font-bold text-amber-700">{rewardPoints} pts</p>
+                </div>
+              </div>
+
               {/* Latest Order Snapshot */}
               <div
                 className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
@@ -531,7 +567,7 @@ export function CustomerAccountClient({
                       Latest Order &amp; Shipment Status
                     </h2>
                     <p className="text-xs text-slate-500">
-                      Real-time fulfillment status for your most recent order.
+                      Real-time fulfillment progress for your most recent order.
                     </p>
                   </div>
                   <button
@@ -540,7 +576,7 @@ export function CustomerAccountClient({
                     className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
                     style={{ color: primaryColor }}
                   >
-                    View All Orders
+                    View My Orders
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -553,8 +589,7 @@ export function CustomerAccountClient({
                           {latestOrder.order_number}
                         </p>
                         <p className="text-xs text-slate-500">
-                          Placed {formatShortDate(latestOrder.created_at)} ·{" "}
-                          {latestOrder.city}
+                          Placed {formatShortDate(latestOrder.created_at)} · {latestOrder.city}
                           {latestOrder.courier_company
                             ? ` · ${latestOrder.courier_company}`
                             : ""}
@@ -621,19 +656,17 @@ export function CustomerAccountClient({
                 )}
               </div>
 
-              {/* Quick Cards: Saved Address + Quick Actions + Mobile Sign Out */}
+              {/* Saved Address + Customer Rights */}
               <div className="grid gap-5 md:grid-cols-2">
                 <div
                   className="rounded-2xl border bg-white p-5 shadow-xs"
                   style={{ borderColor: "#e6decb" }}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Default Delivery Address
-                    </h3>
+                    <h3 className="text-sm font-bold text-slate-900">Delivery Address</h3>
                     <button
                       type="button"
-                      onClick={() => setActiveTab("profile")}
+                      onClick={() => setActiveTab("address")}
                       className="text-xs font-semibold hover:underline"
                       style={{ color: primaryColor }}
                     >
@@ -655,38 +688,17 @@ export function CustomerAccountClient({
                   className="rounded-2xl border bg-white p-5 shadow-xs"
                   style={{ borderColor: "#e6decb" }}
                 >
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Customer Portal Summary
-                  </h3>
-                  <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs">
-                    <div className="rounded-xl bg-[#faf7f2] p-3">
-                      <span className="block text-[11px] text-slate-500">Delivered</span>
-                      <span className="mt-0.5 block text-base font-bold text-slate-900">
-                        {deliveredOrdersCount}
-                      </span>
-                    </div>
-                    <div className="rounded-xl bg-[#faf7f2] p-3">
-                      <span className="block text-[11px] text-slate-500">Account Type</span>
-                      <span className="mt-0.5 block text-sm font-bold text-emerald-700">
-                        Customer
-                      </span>
-                    </div>
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <Link
-                      href={`${basePath}/shop`}
-                      style={{ backgroundColor: primaryColor }}
-                      className="flex-1 rounded-xl px-3 py-2 text-center text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
-                    >
-                      Shop Now
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 lg:hidden"
-                    >
-                      Sign Out
-                    </button>
+                  <h3 className="text-sm font-bold text-slate-900">Your Customer Rights</h3>
+                  <div className="mt-3 grid grid-cols-1 gap-1.5">
+                    {CUSTOMER_RIGHTS.map((r) => (
+                      <div
+                        key={r.key}
+                        className="flex items-center gap-2 text-xs text-slate-700"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                        {r.label}
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -701,9 +713,9 @@ export function CustomerAccountClient({
             >
               <div className="flex flex-col justify-between gap-3 border-b border-[#f0e9da] pb-4 sm:flex-row sm:items-center">
                 <div>
-                  <h2 className="font-editorial text-2xl text-slate-900">Order History</h2>
+                  <h2 className="font-editorial text-2xl text-slate-900">My Orders</h2>
                   <p className="text-xs text-slate-500">
-                    Orders placed using {profile.email} at {tenant.name}.
+                    Orders placed using {profile.email}.
                   </p>
                 </div>
 
@@ -916,17 +928,106 @@ export function CustomerAccountClient({
             </div>
           )}
 
-          {/* SAVED ADDRESS & PROFILE TAB */}
-          {activeTab === "profile" && (
+          {/* REFUNDS TAB */}
+          {activeTab === "refunds" && (
+            <div className="space-y-5">
+              <div
+                className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                style={{ borderColor: "#e6decb" }}
+              >
+                <h2 className="font-editorial text-2xl text-slate-900">
+                  Refunds &amp; Return Requests
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Submit a refund or return inquiry for an eligible order, or review cancelled orders.
+                </p>
+
+                <form onSubmit={handleSubmitRefundRequest} className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <input
+                    type="text"
+                    required
+                    value={refundOrderNumber}
+                    onChange={(e) => setRefundOrderNumber(e.target.value)}
+                    placeholder="Order # (e.g. ORD-2026-1001)"
+                    className="rounded-xl border border-[#e6decb] px-3 py-2 text-xs outline-none focus:border-slate-700"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={refundReason}
+                    onChange={(e) => setRefundReason(e.target.value)}
+                    placeholder="Reason for refund / return"
+                    className="rounded-xl border border-[#e6decb] px-3 py-2 text-xs outline-none focus:border-slate-700 sm:col-span-2"
+                  />
+                  <button
+                    type="submit"
+                    style={{ backgroundColor: primaryColor }}
+                    className="rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 sm:w-fit"
+                  >
+                    Submit Refund Request
+                  </button>
+                </form>
+              </div>
+
+              <div
+                className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                style={{ borderColor: "#e6decb" }}
+              >
+                <h3 className="text-sm font-bold text-slate-900">Refund Activity</h3>
+                {refundRequests.length === 0 && cancelledOrders.length === 0 ? (
+                  <p className="mt-3 text-xs text-slate-500">
+                    No active refund requests or cancelled orders right now.
+                  </p>
+                ) : (
+                  <div className="mt-3 space-y-2.5">
+                    {refundRequests.map((req) => (
+                      <div
+                        key={req.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e6decb] bg-[#faf7f2]/60 px-4 py-3 text-xs"
+                      >
+                        <div>
+                          <p className="font-bold text-slate-900">{req.orderNumber}</p>
+                          <p className="text-slate-600">{req.reason}</p>
+                        </div>
+                        <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                          {req.status}
+                        </span>
+                      </div>
+                    ))}
+                    {cancelledOrders.map((ord) => (
+                      <div
+                        key={ord.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50/50 px-4 py-3 text-xs"
+                      >
+                        <div>
+                          <p className="font-bold text-slate-900">{ord.order_number}</p>
+                          <p className="text-slate-500">
+                            {formatShortDate(ord.created_at)} ·{" "}
+                            {formatCurrency(ord.total_amount, tenant.currency)}
+                          </p>
+                        </div>
+                        <span className="rounded-full border border-red-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
+                          Cancelled / Refunded
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ADDRESS TAB */}
+          {activeTab === "address" && (
             <div
               className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
               style={{ borderColor: "#e6decb" }}
             >
               <h2 className="font-editorial text-2xl text-slate-900">
-                Saved Address &amp; Profile
+                Address &amp; Profile Details
               </h2>
               <p className="mt-0.5 text-xs text-slate-500">
-                Keep your contact details and shipping address up to date.
+                Update your delivery address, contact number, and profile photo.
               </p>
 
               <form onSubmit={handleSaveProfile} className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -944,7 +1045,7 @@ export function CustomerAccountClient({
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Account Email
+                    Email Address
                   </label>
                   <input
                     type="email"
@@ -989,6 +1090,18 @@ export function CustomerAccountClient({
                     className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                   />
                 </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                    Profile Photo URL (Optional)
+                  </label>
+                  <input
+                    type="url"
+                    value={avatarUrl}
+                    onChange={(e) => setAvatarUrl(e.target.value)}
+                    placeholder="https://example.com/avatar.jpg"
+                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                  />
+                </div>
 
                 {profileMsg && (
                   <div
@@ -1009,7 +1122,7 @@ export function CustomerAccountClient({
                     style={{ backgroundColor: primaryColor }}
                     className="rounded-xl px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:opacity-60"
                   >
-                    {savingProfile ? "Saving..." : "Save Delivery Profile"}
+                    {savingProfile ? "Saving..." : "Save Address"}
                   </button>
                   <button
                     type="button"
@@ -1024,57 +1137,63 @@ export function CustomerAccountClient({
             </div>
           )}
 
-          {/* MY ACCOUNT RIGHTS TAB */}
-          {activeTab === "rights" && (
-            <div className="grid gap-5 md:grid-cols-2">
+          {/* REWARDS TAB */}
+          {activeTab === "rewards" && (
+            <div className="space-y-5">
               <div
                 className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
                 style={{ borderColor: "#e6decb" }}
               >
-                <h2 className="font-editorial text-xl text-slate-900">
-                  Granted Customer Rights
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  Permissions enabled for your <strong>Customer</strong> session:
-                </p>
-                <div className="mt-4 space-y-2.5">
-                  {CUSTOMER_RIGHTS.map((r) => (
-                    <div
-                      key={r.key}
-                      className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs font-medium text-emerald-900"
-                    >
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                      {r.label}
-                    </div>
-                  ))}
-                </div>
-              </div>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-900">
+                      <Award className="h-3.5 w-3.5" />
+                      {rewardTier}
+                    </span>
+                    <h2 className="font-editorial mt-2 text-2xl text-slate-900">
+                      Member Rewards &amp; Points
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Earn 1 reward point for every {formatCurrency(100, tenant.currency)} spent at{" "}
+                      {tenant.name}.
+                    </p>
+                  </div>
 
-              <div
-                className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
-                style={{ borderColor: "#e6decb" }}
-              >
-                <h2 className="font-editorial text-xl text-slate-900">
-                  Protected Store Admin Controls
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  Restricted strictly to authorized Admin &amp; Team Staff accounts:
-                </p>
-                <div className="mt-4 space-y-2.5">
-                  {ADMIN_MODULES.map((m) => (
-                    <div
-                      key={m.permission}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500"
+                  <div
+                    className="rounded-2xl border px-5 py-3 text-center"
+                    style={{ borderColor: accentColor, backgroundColor: "#faf7f2" }}
+                  >
+                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Points Balance
+                    </span>
+                    <span
+                      className="text-2xl font-bold"
+                      style={{ color: primaryColor }}
                     >
-                      <span className="flex items-center gap-2 font-medium">
-                        <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                        {m.label}
-                      </span>
-                      <span className="text-[10px] uppercase tracking-wider text-slate-400">
-                        Admin / Staff Only
-                      </span>
-                    </div>
-                  ))}
+                      {rewardPoints}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl border border-[#e6decb] bg-[#faf7f2]/60 p-4">
+                    <p className="text-xs font-bold text-slate-900">Birthday Gift</p>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Exclusive seasonal sample box for active members.
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#e6decb] bg-[#faf7f2]/60 p-4">
+                    <p className="text-xs font-bold text-slate-900">Priority Dispatch</p>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Fast same-day dispatch on orders above {formatCurrency(4500, tenant.currency)}.
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#e6decb] bg-[#faf7f2]/60 p-4">
+                    <p className="text-xs font-bold text-slate-900">Member Promo</p>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Ask support or apply store promo codes directly at checkout.
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
