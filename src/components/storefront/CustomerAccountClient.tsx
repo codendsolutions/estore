@@ -13,6 +13,7 @@ import {
   CreditCard,
   Gift,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Mail,
   MapPin,
@@ -30,7 +31,6 @@ import {
 import { useCart } from "@/components/storefront/CartProvider";
 import { CheckoutClient } from "@/components/storefront/CheckoutClient";
 import { getRewardPointValue } from "@/lib/checkout-pricing";
-import { CUSTOMER_RIGHTS } from "@/lib/rbac";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
 import type {
   CourierShippingRule,
@@ -40,6 +40,7 @@ import type {
   OrderStatus,
   Product,
   PromoCodeRule,
+  PublicOrderTracking,
   Tenant,
   TenantThemeSettings,
 } from "@/types/store";
@@ -89,7 +90,15 @@ export function CustomerAccountClient({
   initialProfile: CustomerAccount | null;
   initialOrders: Order[];
   initialPointsSummary?: CustomerPointsSummary | null;
-  initialTab?: "dashboard" | "orders" | "refunds" | "address" | "rewards" | "shop" | "checkout";
+  initialTab?:
+    | "dashboard"
+    | "orders"
+    | "refunds"
+    | "tracking"
+    | "address"
+    | "rewards"
+    | "shop"
+    | "checkout";
   storeProducts?: Product[];
   shippingRules?: CourierShippingRule[];
   promoCodes?: PromoCodeRule[];
@@ -116,10 +125,14 @@ export function CustomerAccountClient({
     initialPointsSummary
   );
   const [activeTab, setActiveTab] = useState<
-    "dashboard" | "orders" | "refunds" | "address" | "rewards" | "shop" | "checkout"
+    "dashboard" | "orders" | "refunds" | "tracking" | "address" | "rewards" | "shop" | "checkout"
   >(initialTab);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [quickViewVariantId, setQuickViewVariantId] = useState<string | null>(null);
+  const [trackingCode, setTrackingCode] = useState("");
+  const [trackingLoading, setTrackingLoading] = useState(false);
+  const [trackingError, setTrackingError] = useState("");
+  const [trackingResult, setTrackingResult] = useState<PublicOrderTracking | null>(null);
   const [orderFilter, setOrderFilter] = useState<"all" | "active" | "delivered" | "cancelled">(
     "all"
   );
@@ -267,6 +280,35 @@ export function CustomerAccountClient({
     setRefundReason("");
   }
 
+  async function lookupTracking(codeToCheck?: string) {
+    const code = (codeToCheck ?? trackingCode).trim();
+    if (!code) {
+      setTrackingError("Please enter a tracking number.");
+      return;
+    }
+    setTrackingLoading(true);
+    setTrackingError("");
+    setTrackingResult(null);
+    try {
+      const res = await fetch(
+        `/api/store/${tenant.id}/track?trackingNumber=${encodeURIComponent(code)}`
+      );
+      const json = (await res.json()) as {
+        tracking?: PublicOrderTracking;
+        error?: string;
+      };
+      if (!res.ok || !json.tracking) {
+        setTrackingError(json.error || "Tracking details unavailable.");
+        return;
+      }
+      setTrackingResult(json.tracking);
+    } catch {
+      setTrackingError("Network error while checking tracking.");
+    } finally {
+      setTrackingLoading(false);
+    }
+  }
+
   if (!authenticated || !profile) {
     return (
       <div className="mx-auto max-w-md px-4 py-12 sm:px-6">
@@ -412,7 +454,7 @@ export function CustomerAccountClient({
   });
 
   const navItems: {
-    id: "dashboard" | "orders" | "refunds" | "address" | "rewards";
+    id: "dashboard" | "orders" | "refunds" | "tracking" | "address" | "rewards";
     label: string;
     icon: typeof LayoutDashboard;
     badge?: string;
@@ -420,6 +462,7 @@ export function CustomerAccountClient({
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "orders", label: "My Orders", icon: Package, badge: String(orders.length) },
     { id: "refunds", label: "Refunds", icon: RotateCcw },
+    { id: "tracking", label: "Tracking", icon: Truck },
     { id: "address", label: "Address", icon: MapPin },
     { id: "rewards", label: "Rewards", icon: Gift },
   ];
@@ -814,53 +857,6 @@ export function CustomerAccountClient({
                   </div>
                 )}
               </div>
-
-              {/* Saved Address + Customer Rights */}
-              <div className="grid gap-5 md:grid-cols-2">
-                <div
-                  className="rounded-2xl border bg-white p-5 shadow-xs"
-                  style={{ borderColor: "#e6decb" }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-slate-900">Delivery Address</h3>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("address")}
-                      className="text-xs font-semibold hover:underline"
-                      style={{ color: primaryColor }}
-                    >
-                      Edit
-                    </button>
-                  </div>
-                  <div className="mt-3 space-y-1.5 text-xs text-slate-600">
-                    <p className="font-semibold text-slate-900">{profile.full_name}</p>
-                    <p>{profile.address || "No street address saved yet."}</p>
-                    <p>{profile.city || "City not set"}</p>
-                    <p className="flex items-center gap-1.5 pt-1 text-slate-500">
-                      <Phone className="h-3.5 w-3.5" />
-                      {profile.phone || "Phone not set"}
-                    </p>
-                  </div>
-                </div>
-
-                <div
-                  className="rounded-2xl border bg-white p-5 shadow-xs"
-                  style={{ borderColor: "#e6decb" }}
-                >
-                  <h3 className="text-sm font-bold text-slate-900">Your Customer Rights</h3>
-                  <div className="mt-3 grid grid-cols-1 gap-1.5">
-                    {CUSTOMER_RIGHTS.map((r) => (
-                      <div
-                        key={r.key}
-                        className="flex items-center gap-2 text-xs text-slate-700"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                        {r.label}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
             </div>
           )}
 
@@ -1182,6 +1178,218 @@ export function CustomerAccountClient({
                         </span>
                       </div>
                     ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TRACKING TAB (Same Website Live Tracking Logic) */}
+          {activeTab === "tracking" && (
+            <div
+              className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+              style={{ borderColor: "#e6decb" }}
+            >
+              <div className="flex items-center gap-3 border-b border-[#f0e9da] pb-4">
+                <div
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  <Truck
+                    className={`h-5 w-5 ${
+                      trackingLoading || trackingResult?.status === "Shipped"
+                        ? "animate-truck-glide"
+                        : ""
+                    }`}
+                  />
+                </div>
+                <div>
+                  <h2 className="font-editorial text-2xl text-slate-900">Track Your Order</h2>
+                  <p className="text-xs text-slate-500">
+                    Live Dispatch &amp; Shipment Status — {tenant.name}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 space-y-4">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void lookupTracking();
+                  }}
+                  className="flex flex-wrap gap-2 sm:flex-nowrap"
+                >
+                  <input
+                    value={trackingCode}
+                    onChange={(e) => setTrackingCode(e.target.value)}
+                    placeholder="Enter tracking number (e.g. TRK-MZ-1002)"
+                    className="min-w-[200px] flex-1 rounded-xl border border-[#e6decb] bg-white px-3.5 py-2.5 font-mono text-sm text-slate-900 outline-none focus:border-slate-700"
+                  />
+                  <button
+                    type="submit"
+                    disabled={trackingLoading}
+                    style={{ backgroundColor: primaryColor }}
+                    className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:opacity-60"
+                  >
+                    {trackingLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    {trackingLoading ? "Checking" : "Track"}
+                  </button>
+                </form>
+
+                {tenant.slug === "demo" && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    <span>Allowed demo codes:</span>
+                    {["TRK-MZ-1001", "TRK-MZ-1002"].map((sample) => (
+                      <button
+                        key={sample}
+                        type="button"
+                        onClick={() => {
+                          setTrackingCode(sample);
+                          void lookupTracking(sample);
+                        }}
+                        className="rounded-lg border border-[#e6decb] bg-[#faf7f2] px-2.5 py-1 font-mono text-xs font-semibold text-slate-800 hover:bg-[#f1eadc]"
+                      >
+                        {sample}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {trackingLoading && (
+                  <div className="space-y-3 rounded-xl border border-[#e6decb] bg-[#faf7f2] p-4">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="flex h-9 w-9 items-center justify-center rounded-full text-white"
+                        style={{ backgroundColor: primaryColor }}
+                      >
+                        <Truck className="h-4 w-4 animate-truck-glide" />
+                      </div>
+                      <div className="flex-1 space-y-1.5">
+                        <div className="h-3 w-40 animate-pulse rounded bg-[#e6decb]" />
+                        <div className="h-2.5 w-28 animate-pulse rounded bg-[#ede6d7]" />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-5 gap-2 pt-2">
+                      {[0, 1, 2, 3, 4].map((i) => (
+                        <div
+                          key={i}
+                          className="h-2 animate-pulse rounded-full bg-[#e6decb]"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {trackingError && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">
+                    {trackingError}
+                  </div>
+                )}
+
+                {trackingResult && !trackingLoading && (
+                  <div className="space-y-4 rounded-xl border border-[#e6decb] bg-[#faf7f2] p-4 transition-all duration-300">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e6decb] pb-3">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                          Tracking #{trackingResult.tracking_number}
+                        </p>
+                        <p className="text-base font-semibold text-slate-900">
+                          Order {trackingResult.order_number}
+                        </p>
+                      </div>
+                      <span
+                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white"
+                        style={{
+                          backgroundColor:
+                            trackingResult.status === "Cancelled" ? "#dc2626" : primaryColor,
+                        }}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5 animate-pulse" />
+                        {trackingResult.status}
+                      </span>
+                    </div>
+
+                    {trackingResult.status !== "Cancelled" && (
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-5 gap-1.5 text-center">
+                          {TRACKING_STEPS.map((step, idx) => {
+                            const currentIdx = TRACKING_STEPS.indexOf(trackingResult.status);
+                            const done = currentIdx >= idx;
+                            const isCurrent = currentIdx === idx;
+                            return (
+                              <div key={step} className="space-y-1.5">
+                                <div className="relative h-2 w-full overflow-hidden rounded-full bg-[#e6decb]">
+                                  <div
+                                    className="h-full rounded-full transition-all duration-700 ease-out"
+                                    style={{
+                                      width: done ? "100%" : "0%",
+                                      backgroundColor: primaryColor,
+                                    }}
+                                  />
+                                </div>
+                                <div className="flex items-center justify-center gap-1">
+                                  {isCurrent && (
+                                    <span
+                                      className="inline-block h-2 w-2 animate-ping rounded-full"
+                                      style={{ backgroundColor: primaryColor }}
+                                    />
+                                  )}
+                                  <span
+                                    className={`block break-words text-[10px] font-semibold leading-tight sm:text-xs ${
+                                      done ? "text-slate-900" : "text-slate-400"
+                                    }`}
+                                  >
+                                    {step}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="grid gap-2 text-sm sm:grid-cols-2">
+                      <div>
+                        <span className="text-slate-500">Destination:</span>{" "}
+                        <strong className="text-slate-900">{trackingResult.city}</strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500">Last Updated:</span>{" "}
+                        <strong className="text-slate-900">
+                          {formatShortDate(trackingResult.updated_at)}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500">Payment:</span>{" "}
+                        <strong className="uppercase text-slate-900">
+                          {trackingResult.payment_method}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500">Total:</span>{" "}
+                        <strong style={{ color: primaryColor }}>
+                          {formatCurrency(trackingResult.total_amount, tenant.currency)}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {trackingResult.items.length > 0 && (
+                      <div className="space-y-1.5 border-t border-[#e6decb] pt-3">
+                        {trackingResult.items.map((item) => (
+                          <div key={item.id} className="flex justify-between text-xs">
+                            <span className="text-slate-700">
+                              {item.product_title}
+                              {item.variant_name ? ` (${item.variant_name})` : ""} ×{" "}
+                              {item.quantity}
+                            </span>
+                            <span className="font-semibold text-slate-900">
+                              {formatCurrency(item.line_total, tenant.currency)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

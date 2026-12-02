@@ -21,9 +21,26 @@ export default async function CustomerAccountPage({
   const { tenantId } = await params;
   const sp = await searchParams;
   const rawTab = typeof sp.tab === "string" ? sp.tab : "dashboard";
-  const allowedTabs = new Set(["dashboard", "orders", "refunds", "address", "rewards", "shop", "checkout"]);
+  const allowedTabs = new Set([
+    "dashboard",
+    "orders",
+    "refunds",
+    "tracking",
+    "address",
+    "rewards",
+    "shop",
+    "checkout",
+  ]);
   const initialTab = allowedTabs.has(rawTab)
-    ? (rawTab as "dashboard" | "orders" | "refunds" | "address" | "rewards" | "shop" | "checkout")
+    ? (rawTab as
+        | "dashboard"
+        | "orders"
+        | "refunds"
+        | "tracking"
+        | "address"
+        | "rewards"
+        | "shop"
+        | "checkout")
     : "dashboard";
 
   const { tenant, basePath } = await getStorefrontRoutingContext(tenantId);
