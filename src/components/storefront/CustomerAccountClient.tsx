@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -26,15 +25,21 @@ import {
   Trash2,
   Truck,
   User,
+  X,
 } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
+import { CheckoutClient } from "@/components/storefront/CheckoutClient";
+import { getRewardPointValue } from "@/lib/checkout-pricing";
 import { CUSTOMER_RIGHTS } from "@/lib/rbac";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
 import type {
+  CourierShippingRule,
   CustomerAccount,
+  CustomerPointsSummary,
   Order,
   OrderStatus,
   Product,
+  PromoCodeRule,
   Tenant,
   TenantThemeSettings,
 } from "@/types/store";
@@ -70,7 +75,12 @@ export function CustomerAccountClient({
   initialAuthenticated,
   initialProfile,
   initialOrders,
+  initialPointsSummary = null,
+  initialTab = "dashboard",
   storeProducts = [],
+  shippingRules = [],
+  promoCodes = [],
+  lockedMessage = null,
 }: {
   tenant: Tenant;
   theme: TenantThemeSettings | null;
@@ -78,7 +88,12 @@ export function CustomerAccountClient({
   initialAuthenticated: boolean;
   initialProfile: CustomerAccount | null;
   initialOrders: Order[];
+  initialPointsSummary?: CustomerPointsSummary | null;
+  initialTab?: "dashboard" | "orders" | "refunds" | "address" | "rewards" | "shop" | "checkout";
   storeProducts?: Product[];
+  shippingRules?: CourierShippingRule[];
+  promoCodes?: PromoCodeRule[];
+  lockedMessage?: string | null;
 }) {
   const router = useRouter();
   const {
@@ -97,9 +112,14 @@ export function CustomerAccountClient({
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [profile, setProfile] = useState<CustomerAccount | null>(initialProfile);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [pointsSummary, setPointsSummary] = useState<CustomerPointsSummary | null>(
+    initialPointsSummary
+  );
   const [activeTab, setActiveTab] = useState<
-    "dashboard" | "orders" | "refunds" | "address" | "rewards" | "shop"
-  >("dashboard");
+    "dashboard" | "orders" | "refunds" | "address" | "rewards" | "shop" | "checkout"
+  >(initialTab);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [quickViewVariantId, setQuickViewVariantId] = useState<string | null>(null);
   const [orderFilter, setOrderFilter] = useState<"all" | "active" | "delivered" | "cancelled">(
     "all"
   );
@@ -159,10 +179,12 @@ export function CustomerAccountClient({
         authenticated?: boolean;
         profile?: CustomerAccount | null;
         orders?: Order[];
+        pointsSummary?: CustomerPointsSummary;
       };
       if (portalJson.authenticated && portalJson.profile) {
         setAuthenticated(true);
         setProfile(portalJson.profile);
+        setPointsSummary(portalJson.pointsSummary ?? null);
         const loadedOrders = portalJson.orders ?? [];
         setOrders(loadedOrders);
         setExpandedOrderId(loadedOrders[0]?.id || null);
@@ -370,7 +392,9 @@ export function CustomerAccountClient({
   ).length;
   const cancelledOrders = orders.filter((o) => o.status === "Cancelled");
   const latestOrder = orders[0] || null;
-  const rewardPoints = Math.floor(totalSpent / 100);
+  const fallbackEarned = Math.floor(totalSpent / 100);
+  const pointValue = pointsSummary?.pointValue ?? getRewardPointValue(tenant.currency);
+  const rewardPoints = pointsSummary?.availablePoints ?? fallbackEarned;
   const rewardTier =
     rewardPoints >= 500 ? "Platinum Member" : rewardPoints >= 150 ? "Gold Member" : "Silver Member";
 
@@ -551,10 +575,11 @@ export function CustomerAccountClient({
           style={{ borderColor: "#e6decb" }}
         >
           <div className="space-y-4">
-            {/* Centered Website Brand Logo */}
-            <Link
-              href={basePath || "/"}
-              className="flex flex-col items-center justify-center border-b border-[#f0e9da] pb-4 text-center transition hover:opacity-85"
+            {/* Centered Website Brand Logo (Keeps navigation inside Customer Portal) */}
+            <button
+              type="button"
+              onClick={() => setActiveTab("dashboard")}
+              className="flex w-full flex-col items-center justify-center border-b border-[#f0e9da] pb-4 text-center transition hover:opacity-85"
             >
               {brandLogoUrl ? (
                 <img
@@ -574,7 +599,7 @@ export function CustomerAccountClient({
               >
                 {tenant.name}
               </span>
-            </Link>
+            </button>
 
             <nav aria-label="Customer account sidebar" className="space-y-1">
               {navItems.map((item) => {
@@ -777,14 +802,15 @@ export function CustomerAccountClient({
                     <p className="mt-2 text-sm font-medium text-slate-700">
                       No orders placed yet.
                     </p>
-                    <Link
-                      href={`${basePath}/shop`}
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("shop")}
                       style={{ backgroundColor: primaryColor }}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
                     >
                       Explore Catalog
                       <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
+                    </button>
                   </div>
                 )}
               </div>
@@ -881,14 +907,15 @@ export function CustomerAccountClient({
                       </button>
                     ))}
                   </div>
-                  <Link
-                    href={`${basePath}/shop`}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("shop")}
                     style={{ backgroundColor: primaryColor }}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
                   >
                     <ShoppingBag className="h-3.5 w-3.5" />
                     Shop Now
-                  </Link>
+                  </button>
                 </div>
               </div>
 
@@ -898,13 +925,14 @@ export function CustomerAccountClient({
                   <p className="mt-2 text-sm font-medium text-slate-700">
                     No matching orders found.
                   </p>
-                  <Link
-                    href={`${basePath}/shop`}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("shop")}
                     style={{ backgroundColor: primaryColor }}
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white"
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
                   >
                     Browse Products
-                  </Link>
+                  </button>
                 </div>
               ) : (
                 <div className="mt-4 space-y-3">
@@ -1307,7 +1335,7 @@ export function CustomerAccountClient({
                     style={{ borderColor: accentColor, backgroundColor: "#faf7f2" }}
                   >
                     <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      Points Balance
+                      Available Points
                     </span>
                     <span
                       className="text-2xl font-bold"
@@ -1315,8 +1343,30 @@ export function CustomerAccountClient({
                     >
                       {rewardPoints}
                     </span>
+                    <span className="block text-[10px] text-slate-500">
+                      Worth {formatCurrency(rewardPoints * pointValue, tenant.currency)}
+                    </span>
                   </div>
                 </div>
+
+                {pointsSummary && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-4 py-3 text-xs">
+                    <div className="flex flex-wrap gap-4 text-slate-600">
+                      <span>Earned: <strong>{pointsSummary.earnedPoints}</strong></span>
+                      <span>Bonus: <strong>{pointsSummary.bonusPoints}</strong></span>
+                      <span>Redeemed: <strong>{pointsSummary.redeemedPoints}</strong></span>
+                      <span>Rate: <strong>1 pt = {formatCurrency(pointValue, tenant.currency)}</strong></span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab(cartItems.length > 0 ? "checkout" : "shop")}
+                      style={{ backgroundColor: primaryColor }}
+                      className="rounded-xl px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
+                    >
+                      {cartItems.length > 0 ? "Redeem at Checkout" : "Shop & Earn"}
+                    </button>
+                  </div>
+                )}
 
                 <div className="mt-5 grid gap-3 sm:grid-cols-3">
                   <div className="rounded-xl border border-[#e6decb] bg-[#faf7f2]/60 p-4">
@@ -1368,13 +1418,14 @@ export function CustomerAccountClient({
                       View Bag Modal
                     </button>
                     {cartItems.length > 0 && (
-                      <Link
-                        href={`${basePath}/checkout`}
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("checkout")}
                         style={{ backgroundColor: primaryColor }}
                         className="rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
                       >
                         Checkout · {formatCurrency(cartSubtotal, tenant.currency)}
-                      </Link>
+                      </button>
                     )}
                   </div>
                 </div>
@@ -1458,14 +1509,17 @@ export function CustomerAccountClient({
                       Add products straight to your cart from {tenant.name}.
                     </p>
                   </div>
-                  <Link
-                    href={`${basePath}/shop`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-                    style={{ color: primaryColor }}
-                  >
-                    Full Catalog
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+                  {cartItems.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("checkout")}
+                      className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+                      style={{ color: primaryColor }}
+                    >
+                      Go to Checkout ({cartCount})
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 {storeProducts.length === 0 ? (
@@ -1484,27 +1538,35 @@ export function CustomerAccountClient({
                           key={product.id}
                           className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#e6decb] bg-[#faf7f2]/40"
                         >
-                          <Link
-                            href={`${basePath}/products/${product.slug}`}
-                            className="block aspect-4/3 overflow-hidden bg-white"
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuickViewProduct(product);
+                              setQuickViewVariantId(firstVariant?.id ?? null);
+                            }}
+                            className="block aspect-4/3 w-full overflow-hidden bg-white text-left"
                           >
                             <img
                               src={product.image_url || "/images/placeholder-product.svg"}
                               alt={product.title}
                               className="h-full w-full object-cover transition hover:scale-105"
                             />
-                          </Link>
+                          </button>
                           <div className="flex flex-1 flex-col justify-between p-4">
                             <div>
                               <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                                 {product.category}
                               </span>
-                              <Link
-                                href={`${basePath}/products/${product.slug}`}
-                                className="mt-0.5 block truncate text-sm font-bold text-slate-900 hover:underline"
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setQuickViewProduct(product);
+                                  setQuickViewVariantId(firstVariant?.id ?? null);
+                                }}
+                                className="mt-0.5 block w-full truncate text-left text-sm font-bold text-slate-900 hover:underline"
                               >
                                 {product.title}
-                              </Link>
+                              </button>
                               <p
                                 className="mt-1 text-sm font-bold"
                                 style={{ color: primaryColor }}
@@ -1548,8 +1610,162 @@ export function CustomerAccountClient({
               </div>
             </div>
           )}
+
+          {/* IN-PORTAL CHECKOUT TAB (Rewards Points Redemption + Stay Inside Portal) */}
+          {activeTab === "checkout" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-editorial text-2xl text-slate-900">Checkout</h2>
+                  <p className="text-xs text-slate-500">
+                    Complete your order and redeem your Rewards points inside your portal.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("shop")}
+                  className="rounded-xl border border-[#e6decb] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-[#faf7f2]"
+                >
+                  Back to Cart &amp; Products
+                </button>
+              </div>
+
+              <CheckoutClient
+                tenantId={tenant.id}
+                tenantName={tenant.name}
+                currency={tenant.currency}
+                basePath={basePath}
+                primaryColor={primaryColor}
+                accentColor={accentColor}
+                shippingRules={shippingRules}
+                promoCodes={promoCodes}
+                lockedMessage={lockedMessage}
+                initialCustomer={profile}
+                initialPointsSummary={pointsSummary}
+                embeddedInPortal={true}
+                onOrderPlacedInPortal={(newOrder, nextPoints) => {
+                  setOrders((prev) => [newOrder, ...prev]);
+                  setExpandedOrderId(newOrder.id);
+                  if (nextPoints) setPointsSummary(nextPoints);
+                }}
+                onViewOrdersInPortal={() => setActiveTab("orders")}
+                onContinueShoppingInPortal={() => setActiveTab("shop")}
+              />
+            </div>
+          )}
         </section>
       </div>
+
+      {/* In-Portal Product Quick View Modal */}
+      {quickViewProduct && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+          onClick={() => setQuickViewProduct(null)}
+        >
+          <div
+            className="no-scrollbar max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border bg-white shadow-2xl"
+            style={{ borderColor: accentColor }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative aspect-4/3 bg-[#faf7f2]">
+              <img
+                src={quickViewProduct.image_url || "/images/placeholder-product.svg"}
+                alt={quickViewProduct.title}
+                className="h-full w-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => setQuickViewProduct(null)}
+                aria-label="Close product quick view"
+                className="absolute right-3 top-3 rounded-full bg-white/90 p-1.5 text-slate-700 shadow hover:bg-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-4 p-5">
+              <div>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  {quickViewProduct.category}
+                </span>
+                <h3 className="font-editorial mt-0.5 text-xl text-slate-900">
+                  {quickViewProduct.title}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  {quickViewProduct.description}
+                </p>
+              </div>
+
+              {quickViewProduct.variants && quickViewProduct.variants.length > 0 && (
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                    Select Variant
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {quickViewProduct.variants.map((v) => {
+                      const active = v.id === quickViewVariantId;
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => setQuickViewVariantId(v.id)}
+                          style={active ? { backgroundColor: primaryColor } : { borderColor: "#e6decb" }}
+                          className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+                            active ? "border-transparent text-white" : "bg-[#faf7f2] text-slate-700"
+                          }`}
+                        >
+                          {v.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {(() => {
+                const variant =
+                  quickViewProduct.variants?.find((v) => v.id === quickViewVariantId) ??
+                  quickViewProduct.variants?.[0] ??
+                  null;
+                const price =
+                  Number(quickViewProduct.price) + Number(variant?.priceDelta ?? 0);
+                const maxStock = variant?.stock ?? quickViewProduct.stock;
+                return (
+                  <div className="flex items-center justify-between border-t border-[#f0e9da] pt-4">
+                    <span className="text-lg font-bold" style={{ color: primaryColor }}>
+                      {formatCurrency(price, tenant.currency)}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={maxStock <= 0}
+                      onClick={() => {
+                        addItem({
+                          key: `${quickViewProduct.id}:${variant?.id || "default"}`,
+                          productId: quickViewProduct.id,
+                          title: quickViewProduct.title,
+                          slug: quickViewProduct.slug,
+                          sku: variant?.sku || quickViewProduct.sku,
+                          imageUrl: quickViewProduct.image_url,
+                          variantId: variant?.id ?? null,
+                          variantName: variant?.name ?? null,
+                          unitPrice: price,
+                          maxStock,
+                          quantity: 1,
+                        });
+                        setQuickViewProduct(null);
+                      }}
+                      style={maxStock > 0 ? { backgroundColor: primaryColor } : undefined}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 disabled:bg-slate-300"
+                    >
+                      <ShoppingBag className="h-3.5 w-3.5" />
+                      {maxStock <= 0 ? "Out of Stock" : "Add to Cart"}
+                    </button>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

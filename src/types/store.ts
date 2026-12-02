@@ -229,6 +229,9 @@ export interface Order {
   subtotal: number;
   discount_amount?: number;
   promo_code?: string | null;
+  rewards_points_redeemed?: number;
+  rewards_discount?: number;
+  rewards_points_earned?: number;
   shipping_fee: number;
   courier_company?: string | null;
   total_amount: number;
@@ -396,5 +399,15 @@ export interface CustomerAccount {
   city: string;
   address: string;
   avatar_url?: string | null;
+  bonus_points?: number;
+  redeemed_points?: number;
   created_at: string;
+}
+
+export interface CustomerPointsSummary {
+  earnedPoints: number;
+  bonusPoints: number;
+  redeemedPoints: number;
+  availablePoints: number;
+  pointValue: number;
 }

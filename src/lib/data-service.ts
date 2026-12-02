@@ -7,7 +7,12 @@ import {
 } from "@/lib/supabase/server";
 import { invalidateEdgeTenantCache, normalizeHost } from "@/lib/supabase/edge-tenant";
 import { getTenantLockState } from "@/lib/tenant-lock";
-import { evaluatePromoCode, resolveCourierRule } from "@/lib/checkout-pricing";
+import {
+  calculateRewardRedemption,
+  evaluatePromoCode,
+  getRewardPointValue,
+  resolveCourierRule,
+} from "@/lib/checkout-pricing";
 import { normalizeAdminPermissions } from "@/lib/rbac";
 import { computeRoiSummary, slugify } from "@/lib/utils";
 import type {
@@ -15,6 +20,7 @@ import type {
   AdminPermission,
   AdminRole,
   CustomerAccount,
+  CustomerPointsSummary,
   Order,
   OrderItem,
   OrderStatus,
@@ -818,6 +824,8 @@ export interface CheckoutInput {
   payment_method: PaymentMethod;
   promo_code?: string;
   courier_rule_id?: string;
+  redeem_points?: number;
+  authenticated_customer_email?: string;
   notes?: string;
   items: {
     productId: string;
@@ -898,7 +906,39 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
       : { valid: false, promo: null, discountAmount: 0 };
     const discountAmount = promoEval.valid ? promoEval.discountAmount : 0;
     const appliedPromoCode = promoEval.valid && promoEval.promo ? promoEval.promo.code : null;
-    const totalAmount = Math.max(0, subtotal - discountAmount) + shippingFee;
+
+    let rewardsPointsRedeemed = 0;
+    let rewardsDiscount = 0;
+    const customerKey = `${tenant.id}:${(
+      input.authenticated_customer_email || input.customer_email
+    )
+      .trim()
+      .toLowerCase()}`;
+    const customerCred = store.customerCredentials?.[customerKey];
+
+    if (input.redeem_points && input.redeem_points > 0 && input.authenticated_customer_email) {
+      const portal = await getCustomerPortalData(
+        tenant.id,
+        input.authenticated_customer_email,
+        tenant.currency
+      );
+      const redemption = calculateRewardRedemption({
+        requestedPoints: input.redeem_points,
+        availablePoints: portal.pointsSummary.availablePoints,
+        remainingSubtotal: Math.max(0, subtotal - discountAmount),
+        pointValue: portal.pointsSummary.pointValue,
+      });
+      rewardsPointsRedeemed = redemption.redeemedPoints;
+      rewardsDiscount = redemption.rewardsDiscount;
+      if (customerCred && rewardsPointsRedeemed > 0) {
+        customerCred.redeemed_points =
+          Number(customerCred.redeemed_points || 0) + rewardsPointsRedeemed;
+      }
+    }
+
+    const discountedMerchandise = Math.max(0, subtotal - discountAmount - rewardsDiscount);
+    const totalAmount = discountedMerchandise + shippingFee;
+    const rewardsPointsEarned = Math.floor(totalAmount / 100);
 
     const order: Order = {
       id: orderId,
@@ -917,6 +957,9 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
       subtotal,
       discount_amount: discountAmount,
       promo_code: appliedPromoCode,
+      rewards_points_redeemed: rewardsPointsRedeemed,
+      rewards_discount: rewardsDiscount,
+      rewards_points_earned: rewardsPointsEarned,
       shipping_fee: shippingFee,
       courier_company: courierCompany,
       total_amount: totalAmount,
@@ -2059,6 +2102,8 @@ export async function registerCustomerAccount(
     phone: input.phone?.trim() || "",
     city: input.city?.trim() || "",
     address: input.address?.trim() || "",
+    bonus_points: 50,
+    redeemed_points: 0,
     created_at: new Date().toISOString(),
   };
   store.customerCredentials[key] = created;
@@ -2088,10 +2133,20 @@ export async function registerCustomerAccount(
   return safe;
 }
 
+export function hasRegisteredCustomerAccount(tenantId: string, email: string): boolean {
+  const store = ensureCustomerMap();
+  return Boolean(store.customerCredentials[`${tenantId}:${email.trim().toLowerCase()}`]);
+}
+
 export async function getCustomerPortalData(
   tenantId: string,
-  email: string
-): Promise<{ profile: CustomerAccount | null; orders: Order[] }> {
+  email: string,
+  currency = "PKR"
+): Promise<{
+  profile: CustomerAccount | null;
+  orders: Order[];
+  pointsSummary: CustomerPointsSummary;
+}> {
   const cleanEmail = email.trim().toLowerCase();
   const store = ensureCustomerMap();
   const cred = store.customerCredentials[`${tenantId}:${cleanEmail}`];
@@ -2102,24 +2157,46 @@ export async function getCustomerPortalData(
     profile = safe;
   }
 
+  let orders: Order[] = [];
   if (!hasLiveSupabase()) {
-    const orders = store.orders
+    orders = store.orders
       .filter(
         (o) => o.tenant_id === tenantId && o.customer_email.toLowerCase() === cleanEmail
       )
       .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
-    return { profile, orders };
+  } else {
+    const supabase = getClient();
+    const { data } = await supabase
+      .from("orders")
+      .select("*, items:order_items(*)")
+      .eq("tenant_id", tenantId)
+      .ilike("customer_email", cleanEmail)
+      .order("created_at", { ascending: false });
+    orders = (data ?? []) as Order[];
   }
 
-  const supabase = getClient();
-  const { data } = await supabase
-    .from("orders")
-    .select("*, items:order_items(*)")
-    .eq("tenant_id", tenantId)
-    .ilike("customer_email", cleanEmail)
-    .order("created_at", { ascending: false });
+  const earnedPoints = orders
+    .filter((o) => o.status !== "Cancelled")
+    .reduce((sum, o) => sum + Math.floor(Number(o.total_amount || 0) / 100), 0);
+  const bonusPoints = Number(profile?.bonus_points || 0);
+  const redeemedFromOrders = orders.reduce(
+    (sum, o) => sum + Number(o.rewards_points_redeemed || 0),
+    0
+  );
+  const redeemedPoints = Math.max(Number(profile?.redeemed_points || 0), redeemedFromOrders);
+  const availablePoints = Math.max(0, earnedPoints + bonusPoints - redeemedPoints);
 
-  return { profile, orders: (data ?? []) as Order[] };
+  return {
+    profile,
+    orders,
+    pointsSummary: {
+      earnedPoints,
+      bonusPoints,
+      redeemedPoints,
+      availablePoints,
+      pointValue: getRewardPointValue(currency),
+    },
+  };
 }
 
 export async function updateCustomerPortalProfile(

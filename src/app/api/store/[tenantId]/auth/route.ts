@@ -31,12 +31,13 @@ export async function GET(
     );
   }
 
-  const portal = await getCustomerPortalData(tenant.id, session.email);
+  const portal = await getCustomerPortalData(tenant.id, session.email, tenant.currency);
   return NextResponse.json({
     authenticated: true,
     session,
     profile: portal.profile,
     orders: portal.orders,
+    pointsSummary: portal.pointsSummary,
   });
 }
 

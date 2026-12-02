@@ -77,3 +77,27 @@ export function evaluatePromoCode(
   const discountAmount = Math.max(0, Math.min(subtotal, rawDiscount));
   return { valid: true, promo: rule, discountAmount };
 }
+
+export function getRewardPointValue(currency: string): number {
+  return currency.trim().toUpperCase() === "PKR" ? 5 : 0.5;
+}
+
+export function calculateRewardRedemption({
+  requestedPoints,
+  availablePoints,
+  remainingSubtotal,
+  pointValue,
+}: {
+  requestedPoints: number;
+  availablePoints: number;
+  remainingSubtotal: number;
+  pointValue: number;
+}): { redeemedPoints: number; rewardsDiscount: number } {
+  const safeRequested = Math.max(0, Math.floor(Number(requestedPoints) || 0));
+  const safeAvailable = Math.max(0, Math.floor(Number(availablePoints) || 0));
+  const safeValue = Math.max(0.01, Number(pointValue) || 1);
+  const maxBySubtotal = Math.max(0, Math.floor(Math.max(0, remainingSubtotal) / safeValue));
+  const redeemedPoints = Math.min(safeRequested, safeAvailable, maxBySubtotal);
+  const rewardsDiscount = Number((redeemedPoints * safeValue).toFixed(2));
+  return { redeemedPoints, rewardsDiscount };
+}

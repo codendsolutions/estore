@@ -1228,6 +1228,8 @@ function createInitialState(): DemoStoreState {
         phone: "+92 311 1786927",
         city: "Lahore",
         address: "Gulberg III, Lahore",
+        bonus_points: 100,
+        redeemed_points: 0,
         created_at: nowIso,
       },
       [`${DEMO_TENANT_ID}:ayesha.khan@example.com`]: {
@@ -1239,6 +1241,8 @@ function createInitialState(): DemoStoreState {
         phone: "+92 300 1234567",
         city: "Islamabad",
         address: "House 42, Street 8, F-7/2",
+        bonus_points: 50,
+        redeemed_points: 0,
         created_at: daysAgo(5),
       },
     },

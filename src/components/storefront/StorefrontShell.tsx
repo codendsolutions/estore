@@ -932,7 +932,7 @@ export function StorefrontShell({
               </div>
 
               <Link
-                href={`${basePath}/checkout`}
+                href={loggedInCustomer ? `${accountHref}?tab=checkout` : `${basePath}/checkout`}
                 onClick={() => setDrawerOpen(false)}
                 style={
                   items.length === 0 || lockedMessage
@@ -948,7 +948,7 @@ export function StorefrontShell({
                 {!lockedMessage && items.length > 0 && <ArrowRight className="h-3.5 w-3.5" />}
               </Link>
 
-              {items.length > 0 && (
+              {items.length > 0 && !loggedInCustomer && (
                 <Link
                   href={`${basePath}/bag`}
                   onClick={() => setDrawerOpen(false)}

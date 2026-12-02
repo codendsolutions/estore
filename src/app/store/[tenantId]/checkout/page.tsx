@@ -1,6 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CheckoutClient } from "@/components/storefront/CheckoutClient";
-import { getTenantThemeSettings } from "@/lib/data-service";
+import { getCustomerSession } from "@/lib/auth";
+import { getCustomerPortalData, getTenantThemeSettings } from "@/lib/data-service";
 import { getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
@@ -15,10 +16,18 @@ export default async function StorefrontCheckoutPage({
   const { tenant, basePath } = await getStorefrontRoutingContext(tenantId);
   if (!tenant) notFound();
 
-  const [theme, lock] = await Promise.all([
+  const [theme, lock, customerSession] = await Promise.all([
     getTenantThemeSettings(tenant.id),
     Promise.resolve(getTenantLockState(tenant)),
+    getCustomerSession(tenant.id),
   ]);
+
+  if (customerSession) {
+    const portal = await getCustomerPortalData(tenant.id, customerSession.email, tenant.currency);
+    if (portal.profile) {
+      redirect(`${basePath}/account?tab=checkout`);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
