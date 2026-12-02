@@ -200,61 +200,63 @@ export function AdminShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      {/* Desktop Sticky Sidebar (No Header Navigation) */}
-      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-slate-200 lg:bg-white">
-        {sidebarContent}
-      </aside>
+    <div className="min-h-screen bg-slate-100/70 text-slate-900">
+      <div className="mx-auto flex min-h-screen w-full max-w-[960px] flex-col lg:flex-row lg:items-start lg:gap-5 lg:px-6 lg:py-5">
+        {/* Desktop Sticky Narrow Sidebar Card (No Header Navigation) */}
+        <aside className="hidden lg:sticky lg:top-5 lg:flex lg:h-[calc(100vh-2.5rem)] lg:w-[216px] lg:shrink-0 lg:flex-col lg:overflow-hidden lg:rounded-2xl lg:border lg:border-slate-200 lg:bg-white lg:shadow-xs">
+          {sidebarContent}
+        </aside>
 
-      {/* Mobile / Tablet Slide-Over Sidebar */}
-      {mobileSidebarOpen && (
-        <div
-          className="fixed inset-0 z-50 flex lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Admin sidebar drawer"
-        >
+        {/* Mobile / Tablet Slide-Over Sidebar */}
+        {mobileSidebarOpen && (
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
-            onClick={() => setMobileSidebarOpen(false)}
-          />
-          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white shadow-2xl">
-            {sidebarContent}
-          </aside>
-        </div>
-      )}
-
-      {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Compact Mobile Trigger Bar (Hidden on Desktop where Sidebar is always visible) */}
-        <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
-          <button
-            type="button"
-            onClick={() => setMobileSidebarOpen(true)}
-            aria-label="Open admin sidebar"
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="fixed inset-0 z-50 flex lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Admin sidebar drawer"
           >
-            <Menu className="h-4 w-4" />
-            Menu
-          </button>
-          <span className="truncate text-sm font-bold text-slate-900">{tenant.name}</span>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-700">
-            {roleLabel}
-          </span>
-        </div>
-
-        {lockedMessage && (
-          <div className="border-b border-red-200 bg-red-50 px-4 py-2.5 text-center text-xs font-medium text-red-800">
-            <span className="inline-flex items-center gap-1.5">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
-              {lockedMessage} Editing and storefront checkout are disabled until renewed.
-            </span>
+            <div
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
+              onClick={() => setMobileSidebarOpen(false)}
+            />
+            <aside className="relative z-10 flex h-full w-64 max-w-[85vw] flex-col border-r border-slate-200 bg-white shadow-2xl">
+              {sidebarContent}
+            </aside>
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          {children}
-        </main>
+        {/* Main Content Area */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Compact Mobile Trigger Bar (Hidden on Desktop where Sidebar is always visible) */}
+          <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              aria-label="Open admin sidebar"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <Menu className="h-4 w-4" />
+              Menu
+            </button>
+            <span className="truncate text-sm font-bold text-slate-900">{tenant.name}</span>
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-700">
+              {roleLabel}
+            </span>
+          </div>
+
+          {lockedMessage && (
+            <div className="border-b border-red-200 bg-red-50 px-4 py-2.5 text-center text-xs font-medium text-red-800 lg:mb-4 lg:rounded-xl lg:border">
+              <span className="inline-flex items-center gap-1.5">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
+                {lockedMessage} Editing and storefront checkout are disabled until renewed.
+              </span>
+            </div>
+          )}
+
+          <main className="w-full flex-1 px-4 py-5 sm:px-6 lg:px-0 lg:py-0">
+            {children}
+          </main>
+        </div>
       </div>
     </div>
   );

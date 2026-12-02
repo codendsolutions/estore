@@ -581,7 +581,7 @@ export function CustomerAccountClient({
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-[940px] space-y-4 px-4 py-5 sm:px-6">
       {/* Compact Welcome Banner with Customer Profile Icon */}
       <div
         className="flex items-center justify-between rounded-2xl border px-5 py-3 text-[#faf7f2] shadow-sm sm:px-6 sm:py-3.5"
@@ -729,10 +729,10 @@ export function CustomerAccountClient({
         </button>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[250px_1fr] lg:items-stretch">
+      <div className="grid gap-5 lg:grid-cols-[216px_1fr] lg:items-stretch">
         {/* Customer Portal Left Sidebar (Desktop) */}
         <aside
-          className="hidden flex-col justify-between rounded-2xl border bg-white p-4 shadow-xs lg:flex lg:h-[520px]"
+          className="hidden flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-xs lg:flex lg:h-[520px]"
           style={{ borderColor: "#e6decb" }}
         >
           <div className="space-y-4">
