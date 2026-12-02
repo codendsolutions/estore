@@ -224,16 +224,28 @@ export async function getTenantAdminSession(
         const metaTenantId = user.app_metadata?.tenant_id as string | undefined;
         let tenantId = metaTenantId;
         let role: AdminRole = "owner";
+        let fullName = (user.user_metadata?.full_name as string) || user.email || "";
+        let explicitPermissions: AdminPermission[] | undefined;
 
-        if (!tenantId) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("tenant_id, role")
-            .eq("id", user.id)
-            .maybeSingle();
-          tenantId = profile?.tenant_id;
-          if (profile?.role === "manager" || profile?.role === "staff") {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("tenant_id, full_name, role, permissions, is_active")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (profile) {
+          if (profile.is_active === false) {
+            return null;
+          }
+          tenantId = tenantId || (profile.tenant_id as string | undefined);
+          if (profile.role === "manager" || profile.role === "staff" || profile.role === "owner") {
             role = profile.role;
+          }
+          if (typeof profile.full_name === "string" && profile.full_name.trim()) {
+            fullName = profile.full_name;
+          }
+          if (Array.isArray(profile.permissions)) {
+            explicitPermissions = profile.permissions as AdminPermission[];
           }
         }
 
@@ -241,10 +253,11 @@ export async function getTenantAdminSession(
           return {
             userId: user.id,
             email: user.email || "",
+            fullName,
             tenantId,
             tenantSlug: (user.app_metadata?.tenant_slug as string) || "",
             role,
-            permissions: normalizeAdminPermissions(role),
+            permissions: normalizeAdminPermissions(role, explicitPermissions),
             exp: Date.now() + 3600_000,
           };
         }

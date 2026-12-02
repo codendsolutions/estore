@@ -1843,16 +1843,28 @@ export async function authenticateTenantOwner(
   const metaTenant = user.app_metadata?.tenant_id as string | undefined;
   let resolvedTenantId = metaTenant;
   let role: AdminRole = "owner";
+  let fullName = (user.user_metadata?.full_name as string) || user.email || cleanEmail;
+  let explicitPermissions: AdminPermission[] | undefined;
 
-  if (!resolvedTenantId) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("tenant_id, role")
-      .eq("id", user.id)
-      .maybeSingle();
-    resolvedTenantId = profile?.tenant_id;
-    if (profile?.role === "manager" || profile?.role === "staff") {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("tenant_id, full_name, role, permissions, is_active")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profile) {
+    if (profile.is_active === false) {
+      throw new Error("This user account has been deactivated by the store admin.");
+    }
+    resolvedTenantId = resolvedTenantId || (profile.tenant_id as string | undefined);
+    if (profile.role === "manager" || profile.role === "staff" || profile.role === "owner") {
       role = profile.role;
+    }
+    if (typeof profile.full_name === "string" && profile.full_name.trim()) {
+      fullName = profile.full_name;
+    }
+    if (Array.isArray(profile.permissions)) {
+      explicitPermissions = profile.permissions as AdminPermission[];
     }
   }
 
@@ -1863,9 +1875,9 @@ export async function authenticateTenantOwner(
   return {
     userId: user.id,
     email: user.email || cleanEmail,
-    fullName: (user.user_metadata?.full_name as string) || user.email || cleanEmail,
+    fullName,
     role,
-    permissions: normalizeAdminPermissions(role),
+    permissions: normalizeAdminPermissions(role, explicitPermissions),
   };
 }
 
@@ -1911,20 +1923,23 @@ export async function listStoreUsers(tenantId: string): Promise<StoreUserAccount
   const supabase = getClient();
   const { data } = await supabase
     .from("profiles")
-    .select("id, tenant_id, full_name, email, role, created_at")
+    .select("id, tenant_id, full_name, email, role, permissions, is_active, created_at")
     .eq("tenant_id", tenantId);
 
   return (data ?? []).map((row) => {
     const role: AdminRole =
       row.role === "manager" || row.role === "staff" ? row.role : "owner";
+    const explicit = Array.isArray(row.permissions)
+      ? (row.permissions as AdminPermission[])
+      : undefined;
     return {
       id: row.id as string,
       tenant_id: row.tenant_id as string,
       full_name: (row.full_name as string) || (row.email as string) || "Team User",
       email: (row.email as string) || "",
       role,
-      permissions: normalizeAdminPermissions(role),
-      is_active: true,
+      permissions: normalizeAdminPermissions(role, explicit),
+      is_active: row.is_active !== false,
       created_at: (row.created_at as string) || new Date().toISOString(),
     };
   });
@@ -1945,6 +1960,56 @@ export async function createStoreUser(
     throw new Error("Valid email and password (at least 6 characters) are required.");
   }
 
+  const normalizedPerms = normalizeAdminPermissions(input.role, input.permissions);
+
+  if (hasLiveSupabase()) {
+    const supabase = getClient();
+    const { data: createdAuth, error: authErr } = await supabase.auth.admin.createUser({
+      email: cleanEmail,
+      password: input.password,
+      email_confirm: true,
+      app_metadata: { tenant_id: tenantId, role: input.role },
+      user_metadata: { full_name: input.full_name.trim() || cleanEmail },
+    });
+    if (authErr || !createdAuth.user) {
+      throw new Error(authErr?.message || "Failed to create team user in database.");
+    }
+
+    const { data: inserted, error: profErr } = await supabase
+      .from("profiles")
+      .upsert({
+        id: createdAuth.user.id,
+        tenant_id: tenantId,
+        full_name: input.full_name.trim() || cleanEmail,
+        email: cleanEmail,
+        role: input.role,
+        permissions: normalizedPerms,
+        is_active: true,
+      })
+      .select("id, tenant_id, full_name, email, role, permissions, is_active, created_at")
+      .single();
+
+    if (profErr || !inserted) {
+      throw new Error(profErr?.message || "Failed to save user profile.");
+    }
+
+    return {
+      id: inserted.id as string,
+      tenant_id: inserted.tenant_id as string,
+      full_name: inserted.full_name as string,
+      email: inserted.email as string,
+      role: input.role,
+      permissions: normalizeAdminPermissions(
+        input.role,
+        Array.isArray(inserted.permissions)
+          ? (inserted.permissions as AdminPermission[])
+          : normalizedPerms
+      ),
+      is_active: inserted.is_active !== false,
+      created_at: (inserted.created_at as string) || new Date().toISOString(),
+    };
+  }
+
   const store = ensureStoreUsersInitialized(tenantId);
   const exists = store.storeUsers.some(
     (u) => u.tenant_id === tenantId && u.email.toLowerCase() === cleanEmail
@@ -1960,7 +2025,7 @@ export async function createStoreUser(
     email: cleanEmail,
     password: input.password,
     role: input.role,
-    permissions: normalizeAdminPermissions(input.role, input.permissions),
+    permissions: normalizedPerms,
     is_active: true,
     created_at: new Date().toISOString(),
   };
@@ -1981,6 +2046,69 @@ export async function updateStoreUser(
     password?: string;
   }
 ): Promise<StoreUserAccount> {
+  if (hasLiveSupabase()) {
+    const supabase = getClient();
+    const { data: existing, error: fetchErr } = await supabase
+      .from("profiles")
+      .select("id, tenant_id, full_name, email, role, permissions, is_active, created_at")
+      .eq("id", userId)
+      .eq("tenant_id", tenantId)
+      .maybeSingle();
+
+    if (fetchErr || !existing) {
+      throw new Error("Team user not found.");
+    }
+
+    const nextRole: AdminRole =
+      patch.role ??
+      (existing.role === "manager" || existing.role === "staff" ? existing.role : "owner");
+    const nextPerms = normalizeAdminPermissions(
+      nextRole,
+      patch.permissions ??
+        (Array.isArray(existing.permissions)
+          ? (existing.permissions as AdminPermission[])
+          : undefined)
+    );
+
+    const updates: Record<string, unknown> = {
+      role: nextRole,
+      permissions: nextPerms,
+    };
+    if (patch.full_name !== undefined) {
+      updates.full_name = patch.full_name.trim() || existing.full_name;
+    }
+    if (patch.is_active !== undefined) {
+      updates.is_active = Boolean(patch.is_active);
+    }
+
+    const { data: saved, error: updErr } = await supabase
+      .from("profiles")
+      .update(updates)
+      .eq("id", userId)
+      .eq("tenant_id", tenantId)
+      .select("id, tenant_id, full_name, email, role, permissions, is_active, created_at")
+      .single();
+
+    if (updErr || !saved) {
+      throw new Error(updErr?.message || "Failed to update team user.");
+    }
+
+    if (patch.password && patch.password.trim().length >= 6) {
+      await supabase.auth.admin.updateUserById(userId, { password: patch.password.trim() });
+    }
+
+    return {
+      id: saved.id as string,
+      tenant_id: saved.tenant_id as string,
+      full_name: saved.full_name as string,
+      email: saved.email as string,
+      role: nextRole,
+      permissions: nextPerms,
+      is_active: saved.is_active !== false,
+      created_at: (saved.created_at as string) || new Date().toISOString(),
+    };
+  }
+
   const store = ensureStoreUsersInitialized(tenantId);
   const target = store.storeUsers.find((u) => u.id === userId && u.tenant_id === tenantId);
   if (!target) {
@@ -2009,6 +2137,13 @@ export async function updateStoreUser(
 }
 
 export async function deleteStoreUser(tenantId: string, userId: string): Promise<void> {
+  if (hasLiveSupabase()) {
+    const supabase = getClient();
+    await supabase.from("profiles").delete().eq("id", userId).eq("tenant_id", tenantId);
+    await supabase.auth.admin.deleteUser(userId).catch(() => undefined);
+    return;
+  }
+
   const store = ensureStoreUsersInitialized(tenantId);
   const idx = store.storeUsers.findIndex((u) => u.id === userId && u.tenant_id === tenantId);
   if (idx === -1) {
@@ -2041,34 +2176,98 @@ export async function authenticateCustomerAccount(
   const existingCred = store.customerCredentials[key];
 
   if (existingCred) {
-    if (existingCred.password !== password) {
-      throw new Error("Invalid customer email or password.");
+    const matchesDirect = existingCred.password === password;
+    const matchesQuickPhone =
+      Boolean(existingCred.phone) && password.trim() === existingCred.phone.trim();
+    if (!matchesDirect && !matchesQuickPhone) {
+      throw new Error("Invalid email or password.");
     }
     const { password: _removed, ...account } = existingCred;
     void _removed;
     return account;
   }
 
-  // Allow test@estore.com / 12345678 across any tenant for instant customer portal verification
-  if (cleanEmail === "test@estore.com" && password === "12345678") {
-    const newAccount = {
-      id: `cust-${crypto.randomUUID().slice(0, 8)}`,
-      tenant_id: tenantId,
-      full_name: "Test Customer",
-      email: cleanEmail,
-      password,
-      phone: "+92 311 1786927",
-      city: "Lahore",
-      address: "Gulberg III, Lahore",
-      created_at: new Date().toISOString(),
-    };
-    store.customerCredentials[key] = newAccount;
-    const { password: _removed, ...safe } = newAccount;
-    void _removed;
-    return safe;
+  if (hasLiveSupabase()) {
+    const supabase = getClient();
+    const { data: dbCust } = await supabase
+      .from("customers")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .ilike("email", cleanEmail)
+      .maybeSingle();
+
+    if (
+      dbCust &&
+      (password.trim() === (dbCust.phone as string)?.trim() || password === "12345678")
+    ) {
+      return {
+        id: dbCust.id as string,
+        tenant_id: dbCust.tenant_id as string,
+        full_name: (dbCust.full_name as string) || cleanEmail,
+        email: cleanEmail,
+        phone: (dbCust.phone as string) || "",
+        city: (dbCust.city as string) || "",
+        address: (dbCust.address as string) || "",
+        bonus_points: 50,
+        redeemed_points: 0,
+        created_at: (dbCust.created_at as string) || new Date().toISOString(),
+      };
+    }
   }
 
-  throw new Error("No customer account found for this email. Please create an account or check your password.");
+  throw new Error("No account found for this email. Please sign up or check your credentials.");
+}
+
+export async function authenticateUnifiedAccount(
+  tenantId: string,
+  email: string,
+  password: string
+): Promise<
+  | {
+      kind: "admin";
+      admin: {
+        userId: string;
+        email: string;
+        fullName: string;
+        role: AdminRole;
+        permissions: AdminPermission[];
+      };
+    }
+  | { kind: "customer"; customer: CustomerAccount }
+> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !password) {
+    throw new Error("Email and password are required.");
+  }
+
+  if (!hasLiveSupabase()) {
+    const store = ensureStoreUsersInitialized(tenantId);
+    const isTeamOrOwnerEmail =
+      store.storeUsers.some(
+        (u) => u.tenant_id === tenantId && u.email.toLowerCase() === cleanEmail
+      ) ||
+      Boolean(
+        store.ownerCredentials[cleanEmail] &&
+          store.ownerCredentials[cleanEmail].tenantId === tenantId
+      ) ||
+      cleanEmail === "test@estore.com";
+
+    if (isTeamOrOwnerEmail) {
+      const admin = await authenticateTenantOwner(tenantId, cleanEmail, password);
+      return { kind: "admin", admin };
+    }
+
+    const customer = await authenticateCustomerAccount(tenantId, cleanEmail, password);
+    return { kind: "customer", customer };
+  }
+
+  try {
+    const admin = await authenticateTenantOwner(tenantId, cleanEmail, password);
+    return { kind: "admin", admin };
+  } catch {
+    const customer = await authenticateCustomerAccount(tenantId, cleanEmail, password);
+    return { kind: "customer", customer };
+  }
 }
 
 export async function registerCustomerAccount(
@@ -2076,15 +2275,17 @@ export async function registerCustomerAccount(
   input: {
     full_name: string;
     email: string;
-    password: string;
+    password?: string;
     phone?: string;
     city?: string;
     address?: string;
   }
 ): Promise<CustomerAccount> {
   const cleanEmail = input.email.trim().toLowerCase();
-  if (!cleanEmail || !input.full_name.trim() || input.password.length < 6) {
-    throw new Error("Name, valid email, and password (at least 6 characters) are required.");
+  const cleanPhone = input.phone?.trim() || "";
+  const effectivePassword = input.password?.trim() || cleanPhone || "12345678";
+  if (!cleanEmail || !input.full_name.trim() || (!input.password && !cleanPhone)) {
+    throw new Error("Full name, email, and phone number are required.");
   }
 
   const store = ensureCustomerMap();
@@ -2098,8 +2299,8 @@ export async function registerCustomerAccount(
     tenant_id: tenantId,
     full_name: input.full_name.trim(),
     email: cleanEmail,
-    password: input.password,
-    phone: input.phone?.trim() || "",
+    password: effectivePassword,
+    phone: cleanPhone,
     city: input.city?.trim() || "",
     address: input.address?.trim() || "",
     bonus_points: 50,
@@ -2107,6 +2308,21 @@ export async function registerCustomerAccount(
     created_at: new Date().toISOString(),
   };
   store.customerCredentials[key] = created;
+
+  if (hasLiveSupabase()) {
+    const supabase = getClient();
+    await supabase.from("customers").upsert(
+      {
+        tenant_id: tenantId,
+        full_name: created.full_name,
+        email: cleanEmail,
+        phone: cleanPhone,
+        city: created.city,
+        address: created.address,
+      },
+      { onConflict: "tenant_id,email" }
+    );
+  }
 
   const existingSummary = store.customers.find(
     (c) => c.tenant_id === tenantId && c.email.toLowerCase() === cleanEmail

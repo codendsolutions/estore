@@ -13,11 +13,9 @@ import {
   Minus,
   Plus,
   Search,
-  ShieldCheck,
   ShoppingBag,
   Trash2,
   Truck,
-  User,
   X,
 } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
@@ -68,9 +66,9 @@ export function StorefrontShell({
   const [searching, setSearching] = useState(false);
 
   const [loginOpen, setLoginOpen] = useState(false);
-  const [loginRole, setLoginRole] = useState<"customer" | "admin">("customer");
   const [customerMode, setCustomerMode] = useState<"login" | "register">("login");
   const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
@@ -215,15 +213,15 @@ export function StorefrontShell({
     setLoginError("");
     setLoginLoading(true);
     try {
-      if (loginRole === "customer") {
+      if (customerMode === "register") {
         const res = await fetch(`/api/store/${tenant.id}/auth`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            mode: customerMode,
+            mode: "register",
             full_name: customerName,
             email: loginEmail,
-            password: loginPassword,
+            phone: customerPhone,
           }),
         });
         const json = (await res.json()) as {
@@ -231,7 +229,7 @@ export function StorefrontShell({
           error?: string;
         };
         if (!res.ok || !json.customer) {
-          setLoginError(json.error || "Invalid customer credentials.");
+          setLoginError(json.error || "Sign up failed.");
           return;
         }
         setLoggedInCustomer({
@@ -239,29 +237,46 @@ export function StorefrontShell({
           email: json.customer.email,
         });
         setLoginOpen(false);
+        setCustomerMode("login");
+        setCustomerName("");
+        setCustomerPhone("");
+        setLoginEmail("");
         setLoginPassword("");
         router.push(accountHref);
         router.refresh();
         return;
       }
 
-      const res = await fetch("/api/admin/auth", {
+      const res = await fetch(`/api/store/${tenant.id}/unified-auth`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          tenantIdentifier: tenant.slug,
           email: loginEmail,
           password: loginPassword,
         }),
       });
-      const json = (await res.json()) as { redirectTo?: string; error?: string };
+      const json = (await res.json()) as {
+        kind?: "admin" | "customer";
+        customer?: { full_name: string; email: string };
+        redirectTo?: string;
+        error?: string;
+      };
       if (!res.ok) {
-        setLoginError(json.error || "Invalid admin or staff credentials.");
+        setLoginError(json.error || "Invalid email or password.");
         return;
       }
+
       setLoginOpen(false);
       setLoginPassword("");
-      router.push(json.redirectTo || "/admin");
+      if (json.kind === "customer" && json.customer) {
+        setLoggedInCustomer({
+          fullName: json.customer.full_name,
+          email: json.customer.email,
+        });
+        router.push(accountHref);
+      } else {
+        router.push(json.redirectTo || "/admin");
+      }
       router.refresh();
     } catch {
       setLoginError("Network error while signing in.");
@@ -1004,107 +1019,84 @@ export function StorefrontShell({
               <h2 className="font-editorial mt-3 text-2xl font-normal tracking-wide">
                 {tenant.name}
               </h2>
-              <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] opacity-85">
-                {loginRole === "customer" ? "Customer Account" : "Admin & Team Panel"}
-              </p>
             </div>
 
             <form onSubmit={handleLoginSubmit} className="space-y-4 p-6">
-              {/* Role Switcher: Separate UI & Rights for Customer vs Admin/User */}
-              <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#e6decb] bg-[#faf7f2] p-1 text-xs font-semibold">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginRole("customer");
-                    setLoginError("");
-                  }}
-                  style={loginRole === "customer" ? { backgroundColor: primaryColor } : undefined}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 transition ${
-                    loginRole === "customer" ? "text-white" : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <User className="h-3.5 w-3.5" />
-                  Customer
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginRole("admin");
-                    setLoginError("");
-                  }}
-                  style={loginRole === "admin" ? { backgroundColor: primaryColor } : undefined}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 transition ${
-                    loginRole === "admin" ? "text-white" : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Admin / User
-                </button>
-              </div>
+              {customerMode === "register" ? (
+                <>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      autoFocus
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder="Enter your name"
+                      className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+                      Email Address
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      placeholder="Enter your email"
+                      className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+                      Phone Number
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="+92 3xx xxxxxxx"
+                      className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+                      Email Address
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      autoFocus
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      placeholder="Enter your email"
+                      className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+                    />
+                  </div>
 
-              {loginRole === "customer" && (
-                <div className="flex items-center justify-between rounded-xl border border-[#e6decb] bg-[#faf7f2]/60 px-3 py-2 text-[11px] text-slate-600">
-                  <span>
-                    {customerMode === "login" ? "New customer?" : "Already registered?"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCustomerMode((m) => (m === "login" ? "register" : "login"));
-                      setLoginError("");
-                    }}
-                    className="font-semibold underline underline-offset-2"
-                    style={{ color: primaryColor }}
-                  >
-                    {customerMode === "login" ? "Create Account" : "Back to Sign In"}
-                  </button>
-                </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+                      Password
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+                    />
+                  </div>
+                </>
               )}
-
-              {loginRole === "customer" && customerMode === "register" && (
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="Enter your name"
-                    className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  required
-                  autoFocus
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="Enter your email"
-                  className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
-                />
-              </div>
 
               {loginError && (
                 <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
@@ -1120,14 +1112,46 @@ export function StorefrontShell({
               >
                 <Lock className="h-3.5 w-3.5" />
                 {loginLoading
-                  ? "Signing In..."
-                  : loginRole === "customer"
-                    ? customerMode === "register"
-                      ? "Create Customer Account"
-                      : "Sign In as Customer"
-                    : "Sign In to Admin Panel"}
+                  ? "Please wait..."
+                  : customerMode === "register"
+                    ? "Sign Up & Enter Portal"
+                    : "Sign In"}
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
+
+              <p className="text-center text-xs text-slate-500">
+                {customerMode === "login" ? (
+                  <>
+                    If you are new,{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomerMode("register");
+                        setLoginError("");
+                      }}
+                      className="font-semibold underline underline-offset-2"
+                      style={{ color: primaryColor }}
+                    >
+                      Sign Up
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Already have an account?{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomerMode("login");
+                        setLoginError("");
+                      }}
+                      className="font-semibold underline underline-offset-2"
+                      style={{ color: primaryColor }}
+                    >
+                      Sign In
+                    </button>
+                  </>
+                )}
+              </p>
             </form>
           </div>
         </div>

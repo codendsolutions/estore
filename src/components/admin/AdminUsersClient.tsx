@@ -114,6 +114,35 @@ export function AdminUsersClient({
     }
   }
 
+  async function handleChangeUserRole(user: StoreUserAccount, nextRole: AdminRole) {
+    if (locked || user.id === currentUserId || user.role === nextRole) return;
+    setBusyId(user.id);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: user.id,
+          role: nextRole,
+          permissions: ROLE_DEFAULT_PERMISSIONS[nextRole],
+        }),
+      });
+      const json = (await res.json()) as { user?: StoreUserAccount; error?: string };
+      if (!res.ok || !json.user) {
+        setMessage({ type: "err", text: json.error || "Failed to change role." });
+        return;
+      }
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? json.user! : u)));
+      setMessage({
+        type: "ok",
+        text: `Updated ${user.email} role to ${ROLE_LABELS[nextRole]}.`,
+      });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function handleToggleActive(user: StoreUserAccount) {
     if (locked || user.id === currentUserId) return;
     setBusyId(user.id);
@@ -298,7 +327,18 @@ export function AdminUsersClient({
                 </div>
 
                 {!isSelf && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label={`Role for ${user.full_name}`}
+                      value={user.role}
+                      disabled={locked || isBusy}
+                      onChange={(e) => handleChangeUserRole(user, e.target.value as AdminRole)}
+                      className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-slate-900 disabled:opacity-50"
+                    >
+                      <option value="staff">User / Staff</option>
+                      <option value="manager">Manager</option>
+                      <option value="owner">Admin (Full Rights)</option>
+                    </select>
                     <button
                       type="button"
                       disabled={locked || isBusy}

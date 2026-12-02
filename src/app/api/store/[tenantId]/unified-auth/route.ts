@@ -1,0 +1,68 @@
+import { NextResponse } from "next/server";
+import { createCustomerCookie, createTenantAdminCookie } from "@/lib/auth";
+import { authenticateUnifiedAccount, resolveTenantByIdentifier } from "@/lib/data-service";
+import { getFirstAllowedAdminRoute } from "@/lib/rbac";
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ tenantId: string }> }
+) {
+  const { tenantId } = await context.params;
+  const tenant = await resolveTenantByIdentifier(tenantId);
+  if (!tenant) {
+    return NextResponse.json({ error: "Store not found." }, { status: 404 });
+  }
+
+  try {
+    const body = (await request.json()) as { email?: string; password?: string };
+    const email = body.email?.trim().toLowerCase() || "";
+    const password = body.password || "";
+    if (!email || !password) {
+      return NextResponse.json(
+        { error: "Email and password are required." },
+        { status: 400 }
+      );
+    }
+
+    const result = await authenticateUnifiedAccount(tenant.id, email, password);
+
+    if (result.kind === "admin") {
+      await createTenantAdminCookie({
+        userId: result.admin.userId,
+        email: result.admin.email,
+        fullName: result.admin.fullName,
+        tenantId: tenant.id,
+        tenantSlug: tenant.slug,
+        role: result.admin.role,
+        permissions: result.admin.permissions,
+      });
+
+      return NextResponse.json({
+        ok: true,
+        kind: "admin",
+        role: result.admin.role,
+        permissions: result.admin.permissions,
+        redirectTo: getFirstAllowedAdminRoute(result.admin),
+      });
+    }
+
+    await createCustomerCookie({
+      customerId: result.customer.id,
+      email: result.customer.email,
+      fullName: result.customer.full_name,
+      tenantId: tenant.id,
+      tenantSlug: tenant.slug,
+    });
+
+    return NextResponse.json({
+      ok: true,
+      kind: "customer",
+      customer: result.customer,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Invalid email or password." },
+      { status: 401 }
+    );
+  }
+}

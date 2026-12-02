@@ -153,6 +153,7 @@ export function CustomerAccountClient({
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
+  const [authPhone, setAuthPhone] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
@@ -186,19 +187,37 @@ export function CustomerAccountClient({
     setAuthError("");
     setAuthLoading(true);
     try {
-      const res = await fetch(`/api/store/${tenant.id}/auth`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: authMode,
-          full_name: authName,
-          email: authEmail,
-          password: authPassword,
-        }),
-      });
-      const json = (await res.json()) as { error?: string };
+      const res = await fetch(
+        authMode === "login"
+          ? `/api/store/${tenant.id}/unified-auth`
+          : `/api/store/${tenant.id}/auth`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            authMode === "login"
+              ? { email: authEmail, password: authPassword }
+              : {
+                  mode: "register",
+                  full_name: authName,
+                  email: authEmail,
+                  phone: authPhone,
+                }
+          ),
+        }
+      );
+      const json = (await res.json()) as {
+        kind?: "admin" | "customer";
+        redirectTo?: string;
+        error?: string;
+      };
       if (!res.ok) {
         setAuthError(json.error || "Sign in failed.");
+        return;
+      }
+      if (json.kind === "admin") {
+        router.push(json.redirectTo || "/admin");
+        router.refresh();
         return;
       }
 
@@ -386,78 +405,79 @@ export function CustomerAccountClient({
           </div>
 
           <div className="p-6">
-            <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl border border-[#e6decb] bg-[#faf7f2] p-1 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode("login");
-                  setAuthError("");
-                }}
-                style={authMode === "login" ? { backgroundColor: primaryColor } : undefined}
-                className={`rounded-lg py-2 transition ${
-                  authMode === "login" ? "text-white" : "text-slate-600"
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode("register");
-                  setAuthError("");
-                }}
-                style={authMode === "register" ? { backgroundColor: primaryColor } : undefined}
-                className={`rounded-lg py-2 transition ${
-                  authMode === "register" ? "text-white" : "text-slate-600"
-                }`}
-              >
-                Create Account
-              </button>
-            </div>
-
             <form onSubmit={handleCustomerAuth} className="space-y-4">
-              {authMode === "register" && (
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={authName}
-                    onChange={(e) => setAuthName(e.target.value)}
-                    placeholder="Enter your full name"
-                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
-                  />
-                </div>
+              {authMode === "register" ? (
+                <>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      placeholder="Enter your full name"
+                      className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                      Email Address
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      placeholder="Enter your email"
+                      className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                      Phone Number
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={authPhone}
+                      onChange={(e) => setAuthPhone(e.target.value)}
+                      placeholder="+92 3xx xxxxxxx"
+                      className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                      Email Address
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      placeholder="Enter your email"
+                      className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                      Password
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                    />
+                  </div>
+                </>
               )}
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  placeholder="Enter your email"
-                  className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={authPassword}
-                  onChange={(e) => setAuthPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
-                />
-              </div>
 
               {authError && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
@@ -474,10 +494,44 @@ export function CustomerAccountClient({
                 {authLoading
                   ? "Please wait..."
                   : authMode === "register"
-                    ? "Create Customer Account"
-                    : "Sign In as Customer"}
+                    ? "Sign Up & Enter Portal"
+                    : "Sign In"}
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
+
+              <p className="text-center text-xs text-slate-500">
+                {authMode === "login" ? (
+                  <>
+                    If you are new,{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("register");
+                        setAuthError("");
+                      }}
+                      className="font-semibold underline underline-offset-2"
+                      style={{ color: primaryColor }}
+                    >
+                      Sign Up
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Already have an account?{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("login");
+                        setAuthError("");
+                      }}
+                      className="font-semibold underline underline-offset-2"
+                      style={{ color: primaryColor }}
+                    >
+                      Sign In
+                    </button>
+                  </>
+                )}
+              </p>
             </form>
           </div>
         </div>
@@ -1616,7 +1670,7 @@ export function CustomerAccountClient({
                   </div>
                 )}
 
-                <div className="sm:col-span-2">
+                <div className="flex justify-end sm:col-span-2">
                   <button
                     type="submit"
                     disabled={savingProfile}
