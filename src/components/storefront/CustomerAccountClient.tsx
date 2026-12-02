@@ -624,10 +624,10 @@ export function CustomerAccountClient({
         </button>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[250px_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[250px_1fr] lg:items-stretch">
         {/* Customer Portal Left Sidebar (Desktop) */}
         <aside
-          className="hidden h-fit flex-col justify-between rounded-2xl border bg-white p-4 shadow-xs lg:sticky lg:top-24 lg:flex"
+          className="hidden flex-col justify-between rounded-2xl border bg-white p-4 shadow-xs lg:flex lg:h-[520px]"
           style={{ borderColor: "#e6decb" }}
         >
           <div className="space-y-4">
@@ -726,11 +726,11 @@ export function CustomerAccountClient({
           </div>
         </aside>
 
-        {/* Main Content Panel */}
-        <section className="space-y-5">
+        {/* Main Content Panel (Matched to Sidebar Height on Desktop) */}
+        <section className="no-scrollbar flex flex-col lg:h-[520px] lg:overflow-y-auto">
           {/* DASHBOARD TAB */}
           {activeTab === "dashboard" && (
-            <div className="space-y-5">
+            <div className="flex flex-1 flex-col gap-5">
               {/* Compact Dashboard KPI Row */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div
@@ -772,7 +772,7 @@ export function CustomerAccountClient({
 
               {/* Latest Order Snapshot */}
               <div
-                className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                className="flex flex-1 flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
                 style={{ borderColor: "#e6decb" }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0e9da] pb-4">
@@ -876,7 +876,7 @@ export function CustomerAccountClient({
           {/* MY ORDERS TAB */}
           {activeTab === "orders" && (
             <div
-              className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+              className="flex flex-1 flex-col rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
               style={{ borderColor: "#e6decb" }}
             >
               <div className="flex flex-col justify-between gap-3 border-b border-[#f0e9da] pb-4 sm:flex-row sm:items-center">
@@ -1110,7 +1110,7 @@ export function CustomerAccountClient({
 
           {/* REFUNDS TAB */}
           {activeTab === "refunds" && (
-            <div className="space-y-5">
+            <div className="flex flex-1 flex-col gap-5">
               <div
                 className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
                 style={{ borderColor: "#e6decb" }}
@@ -1150,7 +1150,7 @@ export function CustomerAccountClient({
               </div>
 
               <div
-                className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                className="flex-1 rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
                 style={{ borderColor: "#e6decb" }}
               >
                 <h3 className="text-sm font-bold text-slate-900">Refund Activity</h3>
@@ -1200,7 +1200,7 @@ export function CustomerAccountClient({
           {/* TRACKING TAB (Same Website Live Tracking Logic) */}
           {activeTab === "tracking" && (
             <div
-              className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+              className="flex flex-1 flex-col rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
               style={{ borderColor: "#e6decb" }}
             >
               <div className="flex items-center gap-3 border-b border-[#f0e9da] pb-4">
@@ -1412,7 +1412,7 @@ export function CustomerAccountClient({
           {/* ADDRESS TAB */}
           {activeTab === "address" && (
             <div
-              className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+              className="flex flex-1 flex-col rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
               style={{ borderColor: "#e6decb" }}
             >
               <h2 className="font-editorial text-2xl text-slate-900">
@@ -1543,9 +1543,9 @@ export function CustomerAccountClient({
 
           {/* REWARDS TAB */}
           {activeTab === "rewards" && (
-            <div className="space-y-5">
+            <div className="flex flex-1 flex-col gap-5">
               <div
-                className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                className="flex flex-1 flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
                 style={{ borderColor: "#e6decb" }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -1627,7 +1627,7 @@ export function CustomerAccountClient({
 
           {/* CONTINUE SHOPPING TAB (Add-to-Cart Items + Store Products) */}
           {activeTab === "shop" && (
-            <div className="space-y-5">
+            <div className="flex flex-1 flex-col gap-5">
               {/* Added to Cart Summary */}
               <div
                 className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
