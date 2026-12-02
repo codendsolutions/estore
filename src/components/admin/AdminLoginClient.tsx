@@ -57,18 +57,18 @@ export function AdminLoginClient({
 
   return (
     <div
-      className="flex min-h-screen items-center justify-center px-4 py-12"
+      className="flex min-h-screen items-center justify-center px-4 py-8 sm:px-6 sm:py-10"
       style={{ backgroundColor: pageBg }}
     >
       <div
-        className="w-full max-w-md overflow-hidden rounded-2xl border bg-white shadow-lg"
+        className="mx-auto grid w-full max-w-6xl overflow-hidden rounded-2xl border bg-white shadow-lg md:grid-cols-12"
         style={{ borderColor: accentColor }}
       >
         <div
-          className="px-6 py-6 text-center text-[#faf7f2]"
+          className="flex flex-col items-center justify-center px-6 py-8 text-center text-[#faf7f2] sm:px-8 sm:py-12 md:col-span-5"
           style={{ backgroundColor: primaryColor }}
         >
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-white p-2 shadow-xs">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-white p-2.5 shadow-xs">
             {logoUrl ? (
               <img
                 src={logoUrl}
@@ -76,18 +76,24 @@ export function AdminLoginClient({
                 className="h-full w-full object-contain"
               />
             ) : (
-              <svg viewBox="0 0 40 22" className="h-5 w-9" aria-hidden="true">
+              <svg viewBox="0 0 40 22" className="h-6 w-10" aria-hidden="true">
                 <path d="M20 19C16 11 9 6 2 7c3 7 10 12 18 12Z" fill={primaryColor} />
                 <path d="M20 19C24 11 31 6 38 7c-3 7-10 12-18 12Z" fill={accentColor} />
               </svg>
             )}
           </div>
-          <h1 className="font-editorial mt-3 text-2xl font-normal tracking-wide">
+          <h1 className="font-editorial mt-4 text-2xl font-normal tracking-wide sm:text-3xl">
             {brandName}
           </h1>
+          {initialTenant?.tagline && (
+            <p className="mt-2 max-w-xs text-xs leading-relaxed opacity-85 sm:text-sm">
+              {initialTenant.tagline}
+            </p>
+          )}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-6 sm:p-7">
+        <div className="flex items-center justify-center p-6 sm:p-10 md:col-span-7">
+          <form onSubmit={handleSubmit} className="w-full max-w-md space-y-4">
           {!isCustomDomain && (
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
@@ -156,6 +162,7 @@ export function AdminLoginClient({
             </Link>
           </div>
         </form>
+        </div>
       </div>
     </div>
   );
