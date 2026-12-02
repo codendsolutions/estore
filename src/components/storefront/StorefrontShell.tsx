@@ -9,11 +9,8 @@ import {
   CheckCircle2,
   Loader2,
   Lock,
-  LogOut,
-  Mail,
   Menu,
   Minus,
-  Phone,
   Plus,
   Search,
   ShieldCheck,
@@ -81,10 +78,7 @@ export function StorefrontShell({
   const [loggedInCustomer, setLoggedInCustomer] = useState<{
     fullName: string;
     email: string;
-    phone: string;
-    avatarUrl?: string | null;
   } | null>(null);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const accountHref = `${basePath}/account`;
 
@@ -199,40 +193,22 @@ export function StorefrontShell({
     let active = true;
     fetch(`/api/store/${tenant.id}/auth?quiet=1`)
       .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          json: {
-            authenticated?: boolean;
-            session?: { fullName: string; email: string };
-            profile?: { full_name: string; email: string; phone: string; avatar_url?: string | null } | null;
-          } | null
-        ) => {
-          if (!active) return;
-          if (json?.authenticated && json.session) {
-            setLoggedInCustomer({
-              fullName: json.profile?.full_name || json.session.fullName,
-              email: json.profile?.email || json.session.email,
-              phone: json.profile?.phone || "",
-              avatarUrl: json.profile?.avatar_url || null,
-            });
-          } else {
-            setLoggedInCustomer(null);
-          }
+      .then((json: { authenticated?: boolean; session?: { fullName: string; email: string } } | null) => {
+        if (!active) return;
+        if (json?.authenticated && json.session) {
+          setLoggedInCustomer({
+            fullName: json.session.fullName,
+            email: json.session.email,
+          });
+        } else {
+          setLoggedInCustomer(null);
         }
-      )
+      })
       .catch(() => undefined);
     return () => {
       active = false;
     };
   }, [tenant.id, pathname]);
-
-  async function handleCustomerLogout() {
-    await fetch(`/api/store/${tenant.id}/auth`, { method: "DELETE" });
-    setLoggedInCustomer(null);
-    setProfileMenuOpen(false);
-    router.push(homeHref);
-    router.refresh();
-  }
 
   async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -251,7 +227,7 @@ export function StorefrontShell({
           }),
         });
         const json = (await res.json()) as {
-          customer?: { full_name: string; email: string; phone?: string; avatar_url?: string | null };
+          customer?: { full_name: string; email: string };
           error?: string;
         };
         if (!res.ok || !json.customer) {
@@ -261,8 +237,6 @@ export function StorefrontShell({
         setLoggedInCustomer({
           fullName: json.customer.full_name,
           email: json.customer.email,
-          phone: json.customer.phone || "",
-          avatarUrl: json.customer.avatar_url || null,
         });
         setLoginOpen(false);
         setLoginPassword("");
@@ -517,99 +491,6 @@ export function StorefrontShell({
                 {totalCount}
               </span>
             </button>
-
-            {loggedInCustomer && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setProfileMenuOpen((prev) => !prev)}
-                  aria-label="Customer profile menu"
-                  aria-expanded={profileMenuOpen}
-                  className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border-2 text-[11px] font-bold text-white shadow-xs transition hover:opacity-90"
-                  style={{
-                    backgroundColor: primaryColor,
-                    borderColor: accentColor,
-                  }}
-                >
-                  {loggedInCustomer.avatarUrl ? (
-                    <img
-                      src={loggedInCustomer.avatarUrl}
-                      alt={loggedInCustomer.fullName}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span>{loggedInCustomer.fullName.slice(0, 2).toUpperCase()}</span>
-                  )}
-                </button>
-
-                {profileMenuOpen && (
-                  <>
-                    <div
-                      className="fixed inset-0 z-40"
-                      onClick={() => setProfileMenuOpen(false)}
-                    />
-                    <div
-                      className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border bg-white normal-case tracking-normal text-slate-900 shadow-2xl"
-                      style={{ borderColor: accentColor }}
-                    >
-                      <div
-                        className="flex items-center gap-3 px-4 py-3.5 text-[#faf7f2]"
-                        style={{ backgroundColor: primaryColor }}
-                      >
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/30 bg-white/15 text-sm font-bold text-white">
-                          {loggedInCustomer.avatarUrl ? (
-                            <img
-                              src={loggedInCustomer.avatarUrl}
-                              alt={loggedInCustomer.fullName}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <span>{loggedInCustomer.fullName.slice(0, 2).toUpperCase()}</span>
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold">{loggedInCustomer.fullName}</p>
-                          <p className="text-[10px] uppercase tracking-wider opacity-80">
-                            Customer Profile
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2.5 p-4 text-xs">
-                        <div className="flex items-center gap-2 text-slate-600">
-                          <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                          <span className="truncate">
-                            {loggedInCustomer.phone || "No phone saved"}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-slate-600">
-                          <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                          <span className="truncate">{loggedInCustomer.email}</span>
-                        </div>
-
-                        <div className="flex gap-2 border-t border-[#f0e9da] pt-3">
-                          <Link
-                            href={accountHref}
-                            onClick={() => setProfileMenuOpen(false)}
-                            className="flex-1 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-3 py-2 text-center text-[11px] font-semibold text-slate-800 hover:bg-[#f2ece0]"
-                          >
-                            Dashboard
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={handleCustomerLogout}
-                            className="inline-flex items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700 hover:bg-red-100"
-                          >
-                            <LogOut className="h-3.5 w-3.5" />
-                            Sign Out
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
           </div>
         </div>
 

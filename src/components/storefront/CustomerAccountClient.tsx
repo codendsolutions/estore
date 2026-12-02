@@ -15,6 +15,7 @@ import {
   Gift,
   LayoutDashboard,
   LogOut,
+  Mail,
   MapPin,
   Package,
   Phone,
@@ -94,6 +95,7 @@ export function CustomerAccountClient({
   const [refundRequests, setRefundRequests] = useState<
     { id: string; orderNumber: string; reason: string; status: string; date: string }[]
   >([]);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   // Unauthenticated Customer Login/Register state
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
@@ -383,20 +385,103 @@ export function CustomerAccountClient({
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
-      {/* Compact Welcome Banner */}
+      {/* Compact Welcome Banner with Customer Profile Icon */}
       <div
-        className="flex items-center justify-between rounded-2xl border px-5 py-3.5 text-[#faf7f2] shadow-sm sm:px-6 sm:py-4"
+        className="flex items-center justify-between rounded-2xl border px-5 py-3 text-[#faf7f2] shadow-sm sm:px-6 sm:py-3.5"
         style={{ backgroundColor: primaryColor, borderColor: accentColor }}
       >
         <h1 className="font-editorial text-lg font-normal tracking-tight sm:text-xl">
           Welcome back, {profile.full_name}
         </h1>
-        <Link
-          href={`${basePath}/shop`}
-          className="rounded-xl border border-white/25 bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-white transition hover:bg-white/20"
-        >
-          Shop Store
-        </Link>
+
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setProfileMenuOpen((prev) => !prev)}
+            aria-label="Customer profile details"
+            aria-expanded={profileMenuOpen}
+            className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 bg-white/15 text-xs font-bold text-white shadow-xs transition hover:bg-white/25"
+            style={{ borderColor: accentColor }}
+          >
+            {profile.avatar_url ? (
+              <img
+                src={profile.avatar_url}
+                alt={profile.full_name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span>{profile.full_name.slice(0, 2).toUpperCase()}</span>
+            )}
+          </button>
+
+          {profileMenuOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-40"
+                onClick={() => setProfileMenuOpen(false)}
+              />
+              <div
+                className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border bg-white text-slate-900 shadow-2xl"
+                style={{ borderColor: accentColor }}
+              >
+                <div
+                  className="flex items-center gap-3 px-4 py-3.5 text-[#faf7f2]"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/30 bg-white/15 text-sm font-bold text-white">
+                    {profile.avatar_url ? (
+                      <img
+                        src={profile.avatar_url}
+                        alt={profile.full_name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span>{profile.full_name.slice(0, 2).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold">{profile.full_name}</p>
+                    <p className="text-[10px] uppercase tracking-wider opacity-80">
+                      Customer Profile
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 p-4 text-xs">
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <span className="truncate">{profile.phone || "No phone saved"}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <span className="truncate">{profile.email}</span>
+                  </div>
+
+                  <div className="flex gap-2 border-t border-[#f0e9da] pt-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        setActiveTab("address");
+                      }}
+                      className="flex-1 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-3 py-2 text-center text-[11px] font-semibold text-slate-800 hover:bg-[#f2ece0]"
+                    >
+                      Edit Profile
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="inline-flex items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700 hover:bg-red-100"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Sign Out
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Mobile Pill Navigation */}
@@ -719,33 +804,43 @@ export function CustomerAccountClient({
                   </p>
                 </div>
 
-                <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
-                  {(
-                    [
-                      { key: "all", label: "All" },
-                      { key: "active", label: "Active" },
-                      { key: "delivered", label: "Delivered" },
-                      { key: "cancelled", label: "Cancelled" },
-                    ] as const
-                  ).map((f) => (
-                    <button
-                      key={f.key}
-                      type="button"
-                      onClick={() => setOrderFilter(f.key)}
-                      style={
-                        orderFilter === f.key
-                          ? { backgroundColor: primaryColor }
-                          : { borderColor: "#e6decb" }
-                      }
-                      className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                        orderFilter === f.key
-                          ? "border-transparent text-white"
-                          : "bg-[#faf7f2] text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
+                    {(
+                      [
+                        { key: "all", label: "All" },
+                        { key: "active", label: "Active" },
+                        { key: "delivered", label: "Delivered" },
+                        { key: "cancelled", label: "Cancelled" },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.key}
+                        type="button"
+                        onClick={() => setOrderFilter(f.key)}
+                        style={
+                          orderFilter === f.key
+                            ? { backgroundColor: primaryColor }
+                            : { borderColor: "#e6decb" }
+                        }
+                        className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                          orderFilter === f.key
+                            ? "border-transparent text-white"
+                            : "bg-[#faf7f2] text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                  <Link
+                    href={`${basePath}/shop`}
+                    style={{ backgroundColor: primaryColor }}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
+                  >
+                    <ShoppingBag className="h-3.5 w-3.5" />
+                    Shop Now
+                  </Link>
                 </div>
               </div>
 
