@@ -454,12 +454,11 @@ export function StorefrontShell({
             {loggedInCustomer ? (
               <Link
                 href={accountHref}
-                className={`inline-flex items-center gap-1 ${navItemClass(pathname === accountHref)}`}
+                className={navItemClass(pathname === accountHref)}
                 style={{ color: pathname === accountHref ? primaryColor : undefined }}
-                title={loggedInCustomer.email}
+                title={`Signed in as ${loggedInCustomer.email}`}
               >
-                <User className="h-3.5 w-3.5" />
-                ACCOUNT
+                LOGIN
               </Link>
             ) : (
               <button

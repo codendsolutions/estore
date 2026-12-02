@@ -4,18 +4,58 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  CreditCard,
+  LayoutDashboard,
+  Lock,
   LogOut,
   MapPin,
   Package,
+  Phone,
   ShieldCheck,
   ShoppingBag,
+  Sparkles,
   Truck,
   User,
 } from "lucide-react";
-import { CUSTOMER_RIGHTS } from "@/lib/rbac";
+import { ADMIN_MODULES, CUSTOMER_RIGHTS } from "@/lib/rbac";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
-import type { CustomerAccount, Order, Tenant, TenantThemeSettings } from "@/types/store";
+import type {
+  CustomerAccount,
+  Order,
+  OrderStatus,
+  Tenant,
+  TenantThemeSettings,
+} from "@/types/store";
+
+const TRACKING_STEPS: OrderStatus[] = [
+  "Pending",
+  "Confirmed",
+  "Packed",
+  "Shipped",
+  "Delivered",
+];
+
+function getStatusBadgeClass(status: OrderStatus): string {
+  switch (status) {
+    case "Delivered":
+      return "border-emerald-200 bg-emerald-50 text-emerald-800";
+    case "Shipped":
+      return "border-blue-200 bg-blue-50 text-blue-800";
+    case "Packed":
+    case "Confirmed":
+      return "border-amber-200 bg-amber-50 text-amber-800";
+    case "Cancelled":
+      return "border-red-200 bg-red-50 text-red-700";
+    default:
+      return "border-[#e6decb] bg-[#faf7f2] text-slate-700";
+  }
+}
 
 export function CustomerAccountClient({
   tenant,
@@ -39,7 +79,16 @@ export function CustomerAccountClient({
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [profile, setProfile] = useState<CustomerAccount | null>(initialProfile);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
-  const [activeTab, setActiveTab] = useState<"orders" | "profile" | "rights">("orders");
+  const [activeTab, setActiveTab] = useState<"overview" | "orders" | "profile" | "rights">(
+    "overview"
+  );
+  const [orderFilter, setOrderFilter] = useState<"all" | "active" | "delivered" | "cancelled">(
+    "all"
+  );
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(
+    initialOrders[0]?.id || null
+  );
+  const [copiedTracking, setCopiedTracking] = useState<string | null>(null);
 
   // Unauthenticated Customer Login/Register state
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
@@ -55,7 +104,9 @@ export function CustomerAccountClient({
   const [city, setCity] = useState(initialProfile?.city || "");
   const [address, setAddress] = useState(initialProfile?.address || "");
   const [savingProfile, setSavingProfile] = useState(false);
-  const [profileMsg, setProfileMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [profileMsg, setProfileMsg] = useState<{ type: "ok" | "err"; text: string } | null>(
+    null
+  );
 
   async function handleCustomerAuth(e: React.FormEvent) {
     e.preventDefault();
@@ -87,7 +138,9 @@ export function CustomerAccountClient({
       if (portalJson.authenticated && portalJson.profile) {
         setAuthenticated(true);
         setProfile(portalJson.profile);
-        setOrders(portalJson.orders ?? []);
+        const loadedOrders = portalJson.orders ?? [];
+        setOrders(loadedOrders);
+        setExpandedOrderId(loadedOrders[0]?.id || null);
         setFullName(portalJson.profile.full_name || "");
         setPhone(portalJson.profile.phone || "");
         setCity(portalJson.profile.city || "");
@@ -122,7 +175,7 @@ export function CustomerAccountClient({
         return;
       }
       setProfile(json.profile);
-      setProfileMsg({ type: "ok", text: "Saved your delivery profile." });
+      setProfileMsg({ type: "ok", text: "Delivery profile updated successfully." });
       router.refresh();
     } catch {
       setProfileMsg({ type: "err", text: "Network error saving profile." });
@@ -140,28 +193,36 @@ export function CustomerAccountClient({
     router.refresh();
   }
 
+  function handleCopyTracking(code: string) {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(code).catch(() => undefined);
+    }
+    setCopiedTracking(code);
+    setTimeout(() => setCopiedTracking((prev) => (prev === code ? null : prev)), 1800);
+  }
+
   if (!authenticated || !profile) {
     return (
       <div className="mx-auto max-w-md px-4 py-12 sm:px-6">
         <div
-          className="overflow-hidden rounded-2xl border bg-white shadow-lg"
+          className="overflow-hidden rounded-2xl border bg-white shadow-xl"
           style={{ borderColor: accentColor }}
         >
           <div
-            className="px-6 py-5 text-center text-[#faf7f2]"
+            className="px-6 py-6 text-center text-[#faf7f2]"
             style={{ backgroundColor: primaryColor }}
           >
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-white/10">
-              <User className="h-5 w-5" />
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-white/10">
+              <User className="h-6 w-6" />
             </div>
-            <h1 className="font-editorial mt-2 text-2xl font-normal">Customer Account</h1>
-            <p className="mt-0.5 text-xs opacity-80">
-              View your orders, track deliveries, and manage your address.
+            <h1 className="font-editorial mt-3 text-2xl font-normal">Customer Portal</h1>
+            <p className="mt-1 text-xs opacity-80">
+              View orders, track shipments, and manage your saved delivery address.
             </p>
           </div>
 
           <div className="p-6">
-            <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-[#e6decb] bg-[#faf7f2] p-1 text-xs font-semibold">
+            <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl border border-[#e6decb] bg-[#faf7f2] p-1 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => {
@@ -190,7 +251,7 @@ export function CustomerAccountClient({
               </button>
             </div>
 
-            <form onSubmit={handleCustomerAuth} className="space-y-3.5">
+            <form onSubmit={handleCustomerAuth} className="space-y-4">
               {authMode === "register" && (
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
@@ -201,8 +262,8 @@ export function CustomerAccountClient({
                     required
                     value={authName}
                     onChange={(e) => setAuthName(e.target.value)}
-                    placeholder="Ayesha Khan"
-                    className="mt-1 w-full rounded-lg border border-[#e6decb] px-3 py-2 text-sm outline-none focus:border-slate-700"
+                    placeholder="Enter your full name"
+                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                   />
                 </div>
               )}
@@ -216,7 +277,7 @@ export function CustomerAccountClient({
                   value={authEmail}
                   onChange={(e) => setAuthEmail(e.target.value)}
                   placeholder="Enter your email"
-                  className="mt-1 w-full rounded-lg border border-[#e6decb] px-3 py-2 text-sm outline-none focus:border-slate-700"
+                  className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                 />
               </div>
               <div>
@@ -230,12 +291,12 @@ export function CustomerAccountClient({
                   value={authPassword}
                   onChange={(e) => setAuthPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="mt-1 w-full rounded-lg border border-[#e6decb] px-3 py-2 text-sm outline-none focus:border-slate-700"
+                  className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                 />
               </div>
 
               {authError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                   {authError}
                 </div>
               )}
@@ -244,13 +305,14 @@ export function CustomerAccountClient({
                 type="submit"
                 disabled={authLoading}
                 style={{ backgroundColor: primaryColor }}
-                className="w-full rounded-lg px-4 py-2.5 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:opacity-60"
               >
                 {authLoading
                   ? "Please wait..."
                   : authMode === "register"
                     ? "Create Customer Account"
                     : "Sign In as Customer"}
+                <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </form>
           </div>
@@ -259,80 +321,185 @@ export function CustomerAccountClient({
     );
   }
 
+  const totalSpent = orders
+    .filter((o) => o.status !== "Cancelled")
+    .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+  const activeOrdersCount = orders.filter(
+    (o) => o.status !== "Delivered" && o.status !== "Cancelled"
+  ).length;
+  const deliveredOrdersCount = orders.filter((o) => o.status === "Delivered").length;
+  const latestOrder = orders[0] || null;
+
+  const filteredOrders = orders.filter((order) => {
+    if (orderFilter === "active") {
+      return order.status !== "Delivered" && order.status !== "Cancelled";
+    }
+    if (orderFilter === "delivered") {
+      return order.status === "Delivered";
+    }
+    if (orderFilter === "cancelled") {
+      return order.status === "Cancelled";
+    }
+    return true;
+  });
+
+  const navItems: {
+    id: "overview" | "orders" | "profile" | "rights";
+    label: string;
+    icon: typeof LayoutDashboard;
+    badge?: string;
+  }[] = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "orders", label: "My Orders", icon: Package, badge: String(orders.length) },
+    { id: "profile", label: "Saved Address", icon: MapPin },
+    { id: "rights", label: "My Rights", icon: ShieldCheck },
+  ];
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+      {/* Luxury Botanical Customer Welcome Banner */}
+      <div
+        className="relative overflow-hidden rounded-2xl border p-6 text-[#faf7f2] shadow-md sm:p-8"
+        style={{ backgroundColor: primaryColor, borderColor: accentColor }}
+      >
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="space-y-2">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]"
+              style={{ backgroundColor: "rgba(255,255,255,0.14)", color: accentColor }}
+            >
+              <Sparkles className="h-3 w-3" />
+              Customer Member Portal
+            </span>
+            <h1 className="font-editorial text-2xl font-normal tracking-tight sm:text-3xl">
+              Welcome back, {profile.full_name}
+            </h1>
+            <p className="text-xs text-[#faf7f2]/80">
+              {profile.email}
+              {profile.city ? ` · ${profile.city}` : ""}
+              {profile.phone ? ` · ${profile.phone}` : ""}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+            <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-3 backdrop-blur-xs">
+              <span className="block text-[10px] uppercase tracking-wider text-white/70">
+                Total Orders
+              </span>
+              <span className="mt-1 block text-lg font-bold sm:text-xl">
+                {orders.length}
+              </span>
+            </div>
+            <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-3 backdrop-blur-xs">
+              <span className="block text-[10px] uppercase tracking-wider text-white/70">
+                Active
+              </span>
+              <span className="mt-1 block text-lg font-bold sm:text-xl">
+                {activeOrdersCount}
+              </span>
+            </div>
+            <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-3 backdrop-blur-xs">
+              <span className="block text-[10px] uppercase tracking-wider text-white/70">
+                Total Spent
+              </span>
+              <span className="mt-1 block text-base font-bold sm:text-xl">
+                {formatCurrency(totalSpent, tenant.currency)}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Pill Navigation */}
+      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 lg:hidden">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              style={active ? { backgroundColor: primaryColor } : { borderColor: "#e6decb" }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                active ? "border-transparent text-white" : "bg-white text-slate-700"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {item.label}
+              {item.badge !== undefined && (
+                <span className="rounded-full bg-black/15 px-1.5 py-0.5 text-[10px]">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-        {/* Customer Portal Left Sidebar */}
+        {/* Customer Portal Left Sidebar (Desktop) */}
         <aside
-          className="flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs"
+          className="hidden h-fit flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs lg:sticky lg:top-24 lg:flex"
           style={{ borderColor: "#e6decb" }}
         >
           <div className="space-y-4">
             <div className="flex items-center gap-3 border-b border-[#f0e9da] pb-4">
               <div
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white"
                 style={{ backgroundColor: primaryColor }}
               >
                 {profile.full_name.slice(0, 2).toUpperCase()}
               </div>
               <div className="min-w-0">
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-800">
-                  Customer Account
-                </span>
-                <h2 className="mt-1 truncate text-sm font-bold text-slate-900">
+                <h2 className="truncate text-sm font-bold text-slate-900">
                   {profile.full_name}
                 </h2>
                 <p className="truncate text-[11px] text-slate-500">{profile.email}</p>
               </div>
             </div>
 
-            <nav className="space-y-1">
-              <button
-                type="button"
-                onClick={() => setActiveTab("orders")}
-                style={activeTab === "orders" ? { backgroundColor: primaryColor } : undefined}
-                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-medium transition ${
-                  activeTab === "orders"
-                    ? "text-white"
-                    : "text-slate-600 hover:bg-[#faf7f2] hover:text-slate-900"
-                }`}
-              >
-                <Package className="h-4 w-4" />
-                My Orders ({orders.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("profile")}
-                style={activeTab === "profile" ? { backgroundColor: primaryColor } : undefined}
-                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-medium transition ${
-                  activeTab === "profile"
-                    ? "text-white"
-                    : "text-slate-600 hover:bg-[#faf7f2] hover:text-slate-900"
-                }`}
-              >
-                <MapPin className="h-4 w-4" />
-                Saved Address &amp; Profile
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("rights")}
-                style={activeTab === "rights" ? { backgroundColor: primaryColor } : undefined}
-                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-medium transition ${
-                  activeTab === "rights"
-                    ? "text-white"
-                    : "text-slate-600 hover:bg-[#faf7f2] hover:text-slate-900"
-                }`}
-              >
-                <ShieldCheck className="h-4 w-4" />
-                My Account Rights
-              </button>
+            <nav aria-label="Customer account sidebar" className="space-y-1">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    style={active ? { backgroundColor: primaryColor } : undefined}
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-medium transition ${
+                      active
+                        ? "text-white shadow-xs"
+                        : "text-slate-600 hover:bg-[#faf7f2] hover:text-slate-900"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {item.label}
+                    </span>
+                    {item.badge !== undefined && (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          active
+                            ? "bg-white/20 text-white"
+                            : "bg-[#faf7f2] text-slate-700"
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </nav>
           </div>
 
           <div className="mt-6 space-y-2 border-t border-[#f0e9da] pt-4">
             <Link
               href={`${basePath}/shop`}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#e6decb] px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#faf7f2]"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#e6decb] px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-[#faf7f2]"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               Continue Shopping
@@ -340,7 +507,7 @@ export function CustomerAccountClient({
             <button
               type="button"
               onClick={handleLogout}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100"
             >
               <LogOut className="h-3.5 w-3.5" />
               Sign Out
@@ -348,103 +515,423 @@ export function CustomerAccountClient({
           </div>
         </aside>
 
-        {/* Customer Portal Main Panel */}
-        <section className="space-y-4">
+        {/* Main Content Panel */}
+        <section className="space-y-5">
+          {/* OVERVIEW TAB */}
+          {activeTab === "overview" && (
+            <div className="space-y-5">
+              {/* Latest Order Snapshot */}
+              <div
+                className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                style={{ borderColor: "#e6decb" }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0e9da] pb-4">
+                  <div>
+                    <h2 className="font-editorial text-xl text-slate-900">
+                      Latest Order &amp; Shipment Status
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Real-time fulfillment status for your most recent order.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("orders")}
+                    className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+                    style={{ color: primaryColor }}
+                  >
+                    View All Orders
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {latestOrder ? (
+                  <div className="mt-4 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-bold text-slate-900">
+                          {latestOrder.order_number}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          Placed {formatShortDate(latestOrder.created_at)} ·{" "}
+                          {latestOrder.city}
+                          {latestOrder.courier_company
+                            ? ` · ${latestOrder.courier_company}`
+                            : ""}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${getStatusBadgeClass(latestOrder.status)}`}
+                        >
+                          {latestOrder.status}
+                        </span>
+                        <span
+                          className="text-base font-bold"
+                          style={{ color: primaryColor }}
+                        >
+                          {formatCurrency(latestOrder.total_amount, tenant.currency)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {latestOrder.status !== "Cancelled" && (
+                      <div className="rounded-xl border border-[#f0e9da] bg-[#faf7f2]/70 p-4">
+                        <div className="grid grid-cols-5 gap-1.5 text-center">
+                          {TRACKING_STEPS.map((step, idx) => {
+                            const currentIdx = TRACKING_STEPS.indexOf(latestOrder.status);
+                            const done = idx <= currentIdx;
+                            return (
+                              <div key={step} className="space-y-1.5">
+                                <div
+                                  className="h-1.5 w-full rounded-full transition-colors"
+                                  style={{
+                                    backgroundColor: done ? primaryColor : "#e6decb",
+                                  }}
+                                />
+                                <span
+                                  className={`block break-words text-[10px] font-semibold leading-tight sm:text-xs ${
+                                    done ? "text-slate-900" : "text-slate-400"
+                                  }`}
+                                >
+                                  {step}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="py-8 text-center">
+                    <Package className="mx-auto h-8 w-8 text-slate-300" />
+                    <p className="mt-2 text-sm font-medium text-slate-700">
+                      No orders placed yet.
+                    </p>
+                    <Link
+                      href={`${basePath}/shop`}
+                      style={{ backgroundColor: primaryColor }}
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white"
+                    >
+                      Explore Catalog
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              {/* Quick Cards: Saved Address + Quick Actions + Mobile Sign Out */}
+              <div className="grid gap-5 md:grid-cols-2">
+                <div
+                  className="rounded-2xl border bg-white p-5 shadow-xs"
+                  style={{ borderColor: "#e6decb" }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Default Delivery Address
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("profile")}
+                      className="text-xs font-semibold hover:underline"
+                      style={{ color: primaryColor }}
+                    >
+                      Edit
+                    </button>
+                  </div>
+                  <div className="mt-3 space-y-1.5 text-xs text-slate-600">
+                    <p className="font-semibold text-slate-900">{profile.full_name}</p>
+                    <p>{profile.address || "No street address saved yet."}</p>
+                    <p>{profile.city || "City not set"}</p>
+                    <p className="flex items-center gap-1.5 pt-1 text-slate-500">
+                      <Phone className="h-3.5 w-3.5" />
+                      {profile.phone || "Phone not set"}
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  className="rounded-2xl border bg-white p-5 shadow-xs"
+                  style={{ borderColor: "#e6decb" }}
+                >
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Customer Portal Summary
+                  </h3>
+                  <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs">
+                    <div className="rounded-xl bg-[#faf7f2] p-3">
+                      <span className="block text-[11px] text-slate-500">Delivered</span>
+                      <span className="mt-0.5 block text-base font-bold text-slate-900">
+                        {deliveredOrdersCount}
+                      </span>
+                    </div>
+                    <div className="rounded-xl bg-[#faf7f2] p-3">
+                      <span className="block text-[11px] text-slate-500">Account Type</span>
+                      <span className="mt-0.5 block text-sm font-bold text-emerald-700">
+                        Customer
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Link
+                      href={`${basePath}/shop`}
+                      style={{ backgroundColor: primaryColor }}
+                      className="flex-1 rounded-xl px-3 py-2 text-center text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
+                    >
+                      Shop Now
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 lg:hidden"
+                    >
+                      Sign Out
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MY ORDERS TAB */}
           {activeTab === "orders" && (
             <div
               className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
               style={{ borderColor: "#e6decb" }}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0e9da] pb-4">
+              <div className="flex flex-col justify-between gap-3 border-b border-[#f0e9da] pb-4 sm:flex-row sm:items-center">
                 <div>
-                  <h1 className="font-editorial text-2xl text-slate-900">My Orders</h1>
+                  <h2 className="font-editorial text-2xl text-slate-900">Order History</h2>
                   <p className="text-xs text-slate-500">
-                    Orders placed under {profile.email} at {tenant.name}.
+                    Orders placed using {profile.email} at {tenant.name}.
                   </p>
                 </div>
-                <Link
-                  href={`${basePath}/shop`}
-                  style={{ backgroundColor: primaryColor }}
-                  className="rounded-xl px-4 py-2 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
-                >
-                  Shop Products
-                </Link>
+
+                <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
+                  {(
+                    [
+                      { key: "all", label: "All" },
+                      { key: "active", label: "Active" },
+                      { key: "delivered", label: "Delivered" },
+                      { key: "cancelled", label: "Cancelled" },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={() => setOrderFilter(f.key)}
+                      style={
+                        orderFilter === f.key
+                          ? { backgroundColor: primaryColor }
+                          : { borderColor: "#e6decb" }
+                      }
+                      className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                        orderFilter === f.key
+                          ? "border-transparent text-white"
+                          : "bg-[#faf7f2] text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {orders.length === 0 ? (
+              {filteredOrders.length === 0 ? (
                 <div className="py-12 text-center">
                   <Package className="mx-auto h-8 w-8 text-slate-300" />
                   <p className="mt-2 text-sm font-medium text-slate-700">
-                    You have not placed any orders yet.
+                    No matching orders found.
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Orders placed using {profile.email} appear automatically here.
-                  </p>
+                  <Link
+                    href={`${basePath}/shop`}
+                    style={{ backgroundColor: primaryColor }}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white"
+                  >
+                    Browse Products
+                  </Link>
                 </div>
               ) : (
                 <div className="mt-4 space-y-3">
-                  {orders.map((order) => (
-                    <div
-                      key={order.id}
-                      className="rounded-xl border border-[#e6decb] bg-[#faf7f2]/50 p-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <span className="text-sm font-bold text-slate-900">
-                            {order.order_number}
-                          </span>
-                          <span className="ml-2 text-xs text-slate-500">
-                            {formatShortDate(order.created_at)}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 border border-[#e6decb]">
-                            {order.status}
-                          </span>
-                          <span
-                            className="text-sm font-bold"
-                            style={{ color: primaryColor }}
-                          >
-                            {formatCurrency(order.total_amount, tenant.currency)}
-                          </span>
-                        </div>
-                      </div>
+                  {filteredOrders.map((order) => {
+                    const isExpanded = expandedOrderId === order.id;
+                    return (
+                      <div
+                        key={order.id}
+                        className="overflow-hidden rounded-2xl border border-[#e6decb] bg-[#faf7f2]/45"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-bold text-slate-900">
+                                {order.order_number}
+                              </span>
+                              <span
+                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${getStatusBadgeClass(order.status)}`}
+                              >
+                                {order.status}
+                              </span>
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                              <span>{formatShortDate(order.created_at)}</span>
+                              <span>· {order.city}</span>
+                              <span className="inline-flex items-center gap-1">
+                                · <CreditCard className="h-3 w-3" />{" "}
+                                {order.payment_method.toUpperCase()}
+                              </span>
+                              {order.courier_company && (
+                                <span>· {order.courier_company}</span>
+                              )}
+                            </div>
+                          </div>
 
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                        <span>City: {order.city}</span>
-                        <span>· Payment: {order.payment_method.toUpperCase()}</span>
-                        {order.courier_company && (
-                          <span>· Courier: {order.courier_company}</span>
-                        )}
-                        {order.tracking_number && (
-                          <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                            <Truck className="h-3.5 w-3.5" />
-                            {order.tracking_number}
-                          </span>
+                          <div className="flex items-center gap-3">
+                            <span
+                              className="text-base font-bold"
+                              style={{ color: primaryColor }}
+                            >
+                              {formatCurrency(order.total_amount, tenant.currency)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedOrderId(isExpanded ? null : order.id)
+                              }
+                              className="inline-flex items-center gap-1 rounded-xl border border-[#e6decb] bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-[#faf7f2]"
+                            >
+                              {isExpanded ? "Hide" : "Details"}
+                              {isExpanded ? (
+                                <ChevronUp className="h-3.5 w-3.5" />
+                              ) : (
+                                <ChevronDown className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="space-y-4 border-t border-[#e6decb] bg-white p-4">
+                            {order.tracking_number && (
+                              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs">
+                                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-900">
+                                  <Truck className="h-4 w-4 text-emerald-700" />
+                                  Tracking #: <code>{order.tracking_number}</code>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleCopyTracking(order.tracking_number!)
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
+                                >
+                                  {copiedTracking === order.tracking_number ? (
+                                    <>
+                                      <Check className="h-3 w-3" /> Copied
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="h-3 w-3" /> Copy
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                            )}
+
+                            {order.items && order.items.length > 0 && (
+                              <div className="divide-y divide-[#f2ece0] rounded-xl border border-[#f0e9da]">
+                                {order.items.map((item) => (
+                                  <div
+                                    key={item.id}
+                                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                                  >
+                                    <div className="min-w-0">
+                                      <p className="truncate font-semibold text-slate-900">
+                                        {item.product_title}
+                                      </p>
+                                      <p className="text-[11px] text-slate-500">
+                                        {item.variant_name
+                                          ? `${item.variant_name} · `
+                                          : ""}
+                                        Qty {item.quantity} ×{" "}
+                                        {formatCurrency(item.unit_price, tenant.currency)}
+                                      </p>
+                                    </div>
+                                    <span className="shrink-0 font-semibold text-slate-900">
+                                      {formatCurrency(item.line_total, tenant.currency)}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="grid gap-1.5 rounded-xl bg-[#faf7f2] p-3.5 text-xs text-slate-600">
+                              <div className="flex justify-between">
+                                <span>Subtotal</span>
+                                <span>
+                                  {formatCurrency(order.subtotal, tenant.currency)}
+                                </span>
+                              </div>
+                              {Number(order.discount_amount || 0) > 0 && (
+                                <div className="flex justify-between text-emerald-700">
+                                  <span>
+                                    Discount
+                                    {order.promo_code ? ` (${order.promo_code})` : ""}
+                                  </span>
+                                  <span>
+                                    -
+                                    {formatCurrency(
+                                      Number(order.discount_amount),
+                                      tenant.currency
+                                    )}
+                                  </span>
+                                </div>
+                              )}
+                              <div className="flex justify-between">
+                                <span>
+                                  Delivery
+                                  {order.courier_company
+                                    ? ` (${order.courier_company})`
+                                    : ""}
+                                </span>
+                                <span>
+                                  {Number(order.shipping_fee) === 0
+                                    ? "Free"
+                                    : formatCurrency(order.shipping_fee, tenant.currency)}
+                                </span>
+                              </div>
+                              <div className="flex justify-between border-t border-[#e6decb] pt-1.5 text-sm font-bold text-slate-900">
+                                <span>Total</span>
+                                <span style={{ color: primaryColor }}>
+                                  {formatCurrency(order.total_amount, tenant.currency)}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
                         )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
           )}
 
+          {/* SAVED ADDRESS & PROFILE TAB */}
           {activeTab === "profile" && (
             <div
               className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
               style={{ borderColor: "#e6decb" }}
             >
-              <h1 className="font-editorial text-2xl text-slate-900">
+              <h2 className="font-editorial text-2xl text-slate-900">
                 Saved Address &amp; Profile
-              </h1>
+              </h2>
               <p className="mt-0.5 text-xs text-slate-500">
-                Keep your contact and shipping address ready for quick checkout.
+                Keep your contact details and shipping address up to date.
               </p>
 
               <form onSubmit={handleSaveProfile} className="mt-5 grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Full Name
                   </label>
                   <input
@@ -452,47 +939,60 @@ export function CustomerAccountClient({
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2 text-sm outline-none focus:border-slate-700"
+                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600">
-                    Phone
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                    Account Email
+                  </label>
+                  <input
+                    type="email"
+                    disabled
+                    value={profile.email}
+                    className="mt-1 w-full rounded-xl border border-[#e6decb] bg-[#faf7f2] px-3 py-2.5 text-sm text-slate-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                    Phone Number
                   </label>
                   <input
                     type="text"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+92 3xx xxxxxxx"
-                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2 text-sm outline-none focus:border-slate-700"
+                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600">City</label>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                    City
+                  </label>
                   <input
                     type="text"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     placeholder="Lahore"
-                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2 text-sm outline-none focus:border-slate-700"
+                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600">
-                    Delivery Address
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                    Street Delivery Address
                   </label>
                   <input
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Street, House / Apt"
-                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2 text-sm outline-none focus:border-slate-700"
+                    placeholder="House / Apt, Street, Sector"
+                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                   />
                 </div>
 
                 {profileMsg && (
                   <div
-                    className={`sm:col-span-2 rounded-xl border px-3 py-2 text-xs font-medium ${
+                    className={`sm:col-span-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
                       profileMsg.type === "ok"
                         ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                         : "border-red-200 bg-red-50 text-red-700"
@@ -502,44 +1002,80 @@ export function CustomerAccountClient({
                   </div>
                 )}
 
-                <div className="sm:col-span-2">
+                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
                   <button
                     type="submit"
                     disabled={savingProfile}
                     style={{ backgroundColor: primaryColor }}
                     className="rounded-xl px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:opacity-60"
                   >
-                    {savingProfile ? "Saving..." : "Save Profile"}
+                    {savingProfile ? "Saving..." : "Save Delivery Profile"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign Out
                   </button>
                 </div>
               </form>
             </div>
           )}
 
+          {/* MY ACCOUNT RIGHTS TAB */}
           {activeTab === "rights" && (
-            <div
-              className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
-              style={{ borderColor: "#e6decb" }}
-            >
-              <h1 className="font-editorial text-2xl text-slate-900">
-                Customer Account Rights
-              </h1>
-              <p className="mt-1 text-xs text-slate-500">
-                Role: <strong className="text-slate-800">Customer</strong> — Storefront shopping
-                &amp; order tracking access only (Admin store controls remain restricted to Admin
-                &amp; Staff accounts).
-              </p>
+            <div className="grid gap-5 md:grid-cols-2">
+              <div
+                className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                style={{ borderColor: "#e6decb" }}
+              >
+                <h2 className="font-editorial text-xl text-slate-900">
+                  Granted Customer Rights
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Permissions enabled for your <strong>Customer</strong> session:
+                </p>
+                <div className="mt-4 space-y-2.5">
+                  {CUSTOMER_RIGHTS.map((r) => (
+                    <div
+                      key={r.key}
+                      className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs font-medium text-emerald-900"
+                    >
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      {r.label}
+                    </div>
+                  ))}
+                </div>
+              </div>
 
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                {CUSTOMER_RIGHTS.map((r) => (
-                  <div
-                    key={r.key}
-                    className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-xs font-medium text-emerald-900"
-                  >
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                    {r.label}
-                  </div>
-                ))}
+              <div
+                className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                style={{ borderColor: "#e6decb" }}
+              >
+                <h2 className="font-editorial text-xl text-slate-900">
+                  Protected Store Admin Controls
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Restricted strictly to authorized Admin &amp; Team Staff accounts:
+                </p>
+                <div className="mt-4 space-y-2.5">
+                  {ADMIN_MODULES.map((m) => (
+                    <div
+                      key={m.permission}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500"
+                    >
+                      <span className="flex items-center gap-2 font-medium">
+                        <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        {m.label}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-wider text-slate-400">
+                        Admin / Staff Only
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}
