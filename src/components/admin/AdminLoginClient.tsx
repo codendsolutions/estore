@@ -85,9 +85,6 @@ export function AdminLoginClient({
           <h1 className="font-editorial mt-3 text-2xl font-normal tracking-wide">
             {brandName}
           </h1>
-          <p className="mt-1 text-xs tracking-[0.12em] uppercase opacity-80">
-            Admin &amp; Staff Sign In
-          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 p-6 sm:p-7">

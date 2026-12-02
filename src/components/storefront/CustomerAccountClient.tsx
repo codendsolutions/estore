@@ -27,7 +27,6 @@ import {
   Trash2,
   Truck,
   Upload,
-  User,
   X,
 } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
@@ -395,13 +394,26 @@ export function CustomerAccountClient({
           style={{ borderColor: accentColor }}
         >
           <div
-            className="px-6 py-5 text-center text-[#faf7f2]"
+            className="px-6 py-6 text-center text-[#faf7f2]"
             style={{ backgroundColor: primaryColor }}
           >
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-white/10">
-              <User className="h-5 w-5" />
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-white p-2 shadow-xs">
+              {brandLogoUrl ? (
+                <img
+                  src={brandLogoUrl}
+                  alt={tenant.name}
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <svg viewBox="0 0 40 22" className="h-5 w-9" aria-hidden="true">
+                  <path d="M20 19C16 11 9 6 2 7c3 7 10 12 18 12Z" fill={primaryColor} />
+                  <path d="M20 19C24 11 31 6 38 7c-3 7-10 12-18 12Z" fill={accentColor} />
+                </svg>
+              )}
             </div>
-            <h1 className="font-editorial mt-2.5 text-xl font-normal">Customer Login</h1>
+            <h1 className="font-editorial mt-3 text-2xl font-normal tracking-wide">
+              {tenant.name}
+            </h1>
           </div>
 
           <div className="p-6">
