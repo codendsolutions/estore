@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import {
+  authorizeSuperadminRequest,
   clearSuperadminCookie,
   createSuperadminCookie,
   getSuperadminCredentials,
-  getSuperadminSession,
 } from "@/lib/auth";
 import { createSupabaseAdminClient, isServiceRoleConfigured } from "@/lib/supabase/server";
 
-export async function GET() {
-  const session = await getSuperadminSession();
+export async function GET(request: Request) {
+  const session = await authorizeSuperadminRequest(request);
   if (!session) {
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }

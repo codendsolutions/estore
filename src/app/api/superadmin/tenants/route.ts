@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSuperadminSession } from "@/lib/auth";
+import { authorizeSuperadminRequest } from "@/lib/auth";
 import {
   createBrandTenant,
   getPaginatedTenants,
@@ -10,7 +10,7 @@ import { addCustomDomainToVercel } from "@/lib/vercel-domains";
 import type { SubscriptionPlan } from "@/types/store";
 
 export async function GET(request: Request) {
-  const session = await getSuperadminSession();
+  const session = await authorizeSuperadminRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -38,7 +38,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await getSuperadminSession();
+  const session = await authorizeSuperadminRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -46,18 +46,38 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
       name?: string;
+      companyName?: string;
+      company_name?: string;
       slug?: string;
       ownerEmail?: string;
+      owner_email?: string;
+      email?: string;
       ownerPassword?: string;
+      owner_password?: string;
+      password?: string;
       subscriptionPlan?: SubscriptionPlan;
+      subscription_plan?: SubscriptionPlan;
+      plan?: SubscriptionPlan;
       monthlyFee?: number;
+      monthly_fee?: number;
       expiresAt?: string;
+      expires_at?: string;
       subdomain?: string;
       customDomain?: string;
+      custom_domain?: string;
+      domain?: string;
       currency?: string;
     };
 
-    if (!body.name?.trim() || !body.ownerEmail?.trim() || !body.ownerPassword) {
+    const name = (body.name || body.companyName || body.company_name || "").trim();
+    const ownerEmail = (body.ownerEmail || body.owner_email || body.email || "").trim();
+    const ownerPassword = body.ownerPassword || body.owner_password || body.password || "";
+    const rawPlan = body.subscriptionPlan || body.subscription_plan || body.plan;
+    const rawMonthlyFee = body.monthlyFee ?? body.monthly_fee;
+    const rawExpiresAt = body.expiresAt || body.expires_at;
+    const rawCustomDomain = (body.customDomain || body.custom_domain || body.domain || "").trim();
+
+    if (!name || !ownerEmail || !ownerPassword) {
       return NextResponse.json(
         { error: "Store Name, Owner Email, and Owner Password are required." },
         { status: 400 }
@@ -65,24 +85,22 @@ export async function POST(request: Request) {
     }
 
     const plan: SubscriptionPlan =
-      body.subscriptionPlan === "Pro" || body.subscriptionPlan === "Growth"
-        ? body.subscriptionPlan
-        : "Starter";
+      rawPlan === "Pro" || rawPlan === "Growth" ? rawPlan : "Starter";
 
     const defaultFee = plan === "Pro" ? 199 : plan === "Growth" ? 79 : 29;
     const expiresAt =
-      body.expiresAt || new Date(Date.now() + 30 * 86400_000).toISOString();
+      rawExpiresAt || new Date(Date.now() + 30 * 86400_000).toISOString();
 
     let tenant = await createBrandTenant({
-      name: body.name,
+      name,
       slug: body.slug,
-      ownerEmail: body.ownerEmail,
-      ownerPassword: body.ownerPassword,
+      ownerEmail,
+      ownerPassword,
       subscriptionPlan: plan,
-      monthlyFee: body.monthlyFee !== undefined ? Number(body.monthlyFee) : defaultFee,
+      monthlyFee: rawMonthlyFee !== undefined ? Number(rawMonthlyFee) : defaultFee,
       expiresAt,
       subdomain: body.subdomain,
-      customDomain: body.customDomain,
+      customDomain: rawCustomDomain || undefined,
       currency: body.currency,
     });
 
@@ -112,12 +130,38 @@ export async function POST(request: Request) {
           domain: tenant.custom_domain,
           verified: false,
           sslStatus: "pending",
-          error: domainErr instanceof Error ? domainErr.message : "Vercel domain registration failed",
+          error:
+            domainErr instanceof Error
+              ? domainErr.message
+              : "Vercel domain registration failed",
         };
       }
     }
 
-    return NextResponse.json({ tenant, domainStatus }, { status: 201 });
+    const primaryOrigin = tenant.custom_domain
+      ? `https://${tenant.custom_domain}`
+      : tenant.root_domain
+        ? `https://${tenant.root_domain}`
+        : process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
+    const storeUrl = tenant.custom_domain || tenant.root_domain
+      ? primaryOrigin
+      : `${primaryOrigin}/store/${tenant.slug}`;
+
+    const adminUrl = `${primaryOrigin}/admin`;
+
+    return NextResponse.json(
+      {
+        tenant,
+        domainStatus,
+        urls: {
+          storeUrl,
+          adminUrl,
+          fallbackStoreUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/store/${tenant.slug}`,
+        },
+      },
+      { status: 201 }
+    );
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to create brand account." },

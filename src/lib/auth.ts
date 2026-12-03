@@ -138,6 +138,44 @@ export async function getSuperadminSession(): Promise<SuperadminSession | null> 
   return null;
 }
 
+function timingSafeMatch(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+export async function authorizeSuperadminRequest(
+  request?: Request
+): Promise<(SuperadminSession & { viaApiKey?: boolean }) | null> {
+  if (request) {
+    const configuredKey = process.env.SUPERADMIN_APP_KEY?.trim();
+    if (configuredKey) {
+      const authHeader = request.headers.get("authorization") || "";
+      const bearerToken = authHeader.toLowerCase().startsWith("bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
+      const headerCandidates = [
+        bearerToken,
+        request.headers.get("x-api-key")?.trim() || "",
+        request.headers.get("x-app-key")?.trim() || "",
+        request.headers.get("x-superadmin-key")?.trim() || "",
+      ].filter(Boolean);
+
+      if (headerCandidates.some((candidate) => timingSafeMatch(candidate, configuredKey))) {
+        return {
+          email: "external-superadmin@platform.local",
+          role: "superadmin",
+          viaApiKey: true,
+          exp: Date.now() + 3600_000,
+        };
+      }
+    }
+  }
+
+  return getSuperadminSession();
+}
+
 export async function createTenantAdminCookie(
   session: Omit<TenantAdminSession, "exp" | "permissions"> & { permissions?: AdminPermission[] }
 ): Promise<void> {

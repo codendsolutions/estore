@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSuperadminSession } from "@/lib/auth";
+import { authorizeSuperadminRequest } from "@/lib/auth";
 import {
   resolveTenantByIdentifier,
   updateTenantSubscriptionOrState,
@@ -11,11 +11,28 @@ import {
 } from "@/lib/vercel-domains";
 import type { SubscriptionPlan, SubscriptionStatus } from "@/types/store";
 
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await authorizeSuperadminRequest(request);
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await context.params;
+  const tenant = await resolveTenantByIdentifier(id);
+  if (!tenant) {
+    return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
+  }
+  return NextResponse.json({ tenant });
+}
+
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await getSuperadminSession();
+  const session = await authorizeSuperadminRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -32,15 +49,24 @@ export async function PATCH(
       extendDays?: number;
       subdomain?: string | null;
       custom_domain?: string | null;
+      customDomain?: string | null;
+      domain?: string | null;
     };
 
-    if (body.custom_domain !== undefined) {
+    const incomingDomain =
+      body.custom_domain !== undefined
+        ? body.custom_domain
+        : body.customDomain !== undefined
+          ? body.customDomain
+          : body.domain;
+
+    if (incomingDomain !== undefined) {
       const existing = await resolveTenantByIdentifier(id);
       if (!existing) {
         return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
       }
 
-      if (!body.custom_domain || !body.custom_domain.trim()) {
+      if (!incomingDomain || !incomingDomain.trim()) {
         if (existing.custom_domain || existing.root_domain) {
           await removeCustomDomainFromVercel(existing.custom_domain || existing.root_domain || "");
         }
@@ -55,7 +81,7 @@ export async function PATCH(
         return NextResponse.json({ tenant: updated });
       }
 
-      const normalized = normalizeCustomDomainPair(body.custom_domain);
+      const normalized = normalizeCustomDomainPair(incomingDomain);
       if (
         existing.custom_domain &&
         existing.custom_domain.toLowerCase() !== normalized.customDomain

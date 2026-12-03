@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSuperadminSession } from "@/lib/auth";
+import { authorizeSuperadminRequest } from "@/lib/auth";
 import {
   resolveTenantByIdentifier,
   updateTenantSubscriptionOrState,
@@ -12,7 +12,7 @@ import {
 } from "@/lib/vercel-domains";
 
 export async function GET(request: Request) {
-  const session = await getSuperadminSession();
+  const session = await authorizeSuperadminRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -67,15 +67,21 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await getSuperadminSession();
+  const session = await authorizeSuperadminRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
-    const body = (await request.json()) as { tenantId?: string; domain?: string };
-    const tenantId = body.tenantId?.trim() || "";
-    const rawDomain = body.domain?.trim() || "";
+    const body = (await request.json()) as {
+      tenantId?: string;
+      tenant_id?: string;
+      domain?: string;
+      customDomain?: string;
+      custom_domain?: string;
+    };
+    const tenantId = (body.tenantId || body.tenant_id || "").trim();
+    const rawDomain = (body.domain || body.customDomain || body.custom_domain || "").trim();
 
     if (!tenantId || !rawDomain) {
       return NextResponse.json(
@@ -125,7 +131,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const session = await getSuperadminSession();
+  const session = await authorizeSuperadminRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
