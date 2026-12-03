@@ -188,7 +188,9 @@ export async function POST(request: Request) {
       ? primaryOrigin
       : `${primaryOrigin}/store/${tenant.slug}`;
 
-    const adminUrl = `${primaryOrigin}/admin`;
+    const adminUrl = tenant.custom_domain || tenant.root_domain
+      ? `${primaryOrigin}/admin/login`
+      : `${primaryOrigin}/store/${tenant.slug}/admin/login`;
 
     return NextResponse.json(
       {

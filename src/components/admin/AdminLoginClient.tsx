@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Lock } from "lucide-react";
@@ -16,20 +16,38 @@ export function AdminLoginClient({
   isCustomDomain: boolean;
 }) {
   const router = useRouter();
-  const [tenantIdentifier, setTenantIdentifier] = useState(
-    initialTenant?.slug && initialTenant.slug !== "demo" ? initialTenant.slug : ""
-  );
+  const [urlSlugFallback, setUrlSlugFallback] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (initialTenant?.slug) return;
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get("store") || sp.get("tenant") || sp.get("slug");
+    if (q?.trim()) {
+      setUrlSlugFallback(q.trim());
+      return;
+    }
+    const pathMatch = window.location.pathname.match(/^\/store\/([^/]+)/);
+    if (pathMatch) {
+      setUrlSlugFallback(decodeURIComponent(pathMatch[1]));
+    }
+  }, [initialTenant?.slug]);
+
+  const resolvedSlug = initialTenant?.slug || urlSlugFallback;
+
   const primaryColor = theme?.theme_color || initialTenant?.theme_color || "#1d4332";
   const accentColor = theme?.accent_color || initialTenant?.accent_color || "#c5a869";
   const pageBg = theme?.background_color || "#f6f2ea";
-  const brandName = initialTenant?.name || "CodEnd E-Commerce";
+  const brandName = initialTenant?.name || "Store Admin";
   const logoUrl = theme?.logo_url || initialTenant?.logo_url;
-  const backHref = isCustomDomain ? "/" : `/store/${initialTenant?.slug || "demo"}`;
+  const backHref = isCustomDomain
+    ? "/"
+    : resolvedSlug
+      ? `/store/${resolvedSlug}`
+      : "/";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -39,7 +57,11 @@ export function AdminLoginClient({
       const res = await fetch("/api/admin/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tenantIdentifier, email, password }),
+        body: JSON.stringify({
+          ...(resolvedSlug ? { tenantIdentifier: resolvedSlug } : {}),
+          email,
+          password,
+        }),
       });
       const json = (await res.json()) as { redirectTo?: string; error?: string };
       if (!res.ok) {
@@ -94,17 +116,10 @@ export function AdminLoginClient({
 
         <div className="flex items-center justify-center p-6 sm:p-10 md:col-span-7">
           <form onSubmit={handleSubmit} className="w-full max-w-md space-y-4">
-          {!isCustomDomain && (
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
-                Store Identifier
-              </label>
-              <input
-                value={tenantIdentifier}
-                onChange={(e) => setTenantIdentifier(e.target.value)}
-                placeholder="Store slug (optional)"
-                className="mt-1 w-full rounded-lg border border-[#e6decb] bg-[#faf7f2] px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
-              />
+          {resolvedSlug && (
+            <div className="rounded-lg border border-[#e6decb] bg-[#faf7f2] px-3 py-2 text-xs text-slate-600">
+              Signing in to <span className="font-semibold text-slate-900">{brandName}</span>{" "}
+              <span className="font-mono text-[11px] text-slate-500">({resolvedSlug})</span>
             </div>
           )}
 

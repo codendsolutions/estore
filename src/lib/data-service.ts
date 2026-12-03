@@ -1928,6 +1928,86 @@ export async function authenticateTenantOwner(
   };
 }
 
+export async function authenticateAdminAutoResolve(
+  email: string,
+  password: string
+): Promise<{
+  tenant: Tenant;
+  authResult: {
+    userId: string;
+    email: string;
+    fullName: string;
+    role: AdminRole;
+    permissions: AdminPermission[];
+  };
+}> {
+  const cleanEmail = email.trim().toLowerCase();
+
+  if (!hasLiveSupabase()) {
+    const resolved = await resolveTenantForAdminEmail(cleanEmail);
+    const tenant = resolved ?? (await resolveTenantByIdentifier("demo"));
+    if (!tenant) throw new Error("Store tenant could not be resolved.");
+    const authResult = await authenticateTenantOwner(tenant.id, cleanEmail, password);
+    return { tenant, authResult };
+  }
+
+  const supabase = getClient();
+  const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
+    email: cleanEmail,
+    password,
+  });
+  if (signInErr || !signInData.user) {
+    throw new Error(signInErr?.message || "Invalid email or password.");
+  }
+
+  const user = signInData.user;
+  let resolvedTenantId = user.app_metadata?.tenant_id as string | undefined;
+  let role: AdminRole = "owner";
+  let fullName = (user.user_metadata?.full_name as string) || user.email || cleanEmail;
+  let explicitPermissions: AdminPermission[] | undefined;
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("tenant_id, full_name, role, permissions, is_active")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profile) {
+    if (profile.is_active === false) {
+      throw new Error("This user account has been deactivated by the store admin.");
+    }
+    resolvedTenantId = resolvedTenantId || (profile.tenant_id as string | undefined);
+    if (profile.role === "manager" || profile.role === "staff" || profile.role === "owner") {
+      role = profile.role;
+    }
+    if (typeof profile.full_name === "string" && profile.full_name.trim()) {
+      fullName = profile.full_name;
+    }
+    if (Array.isArray(profile.permissions)) {
+      explicitPermissions = profile.permissions as AdminPermission[];
+    }
+  }
+
+  const tenant = resolvedTenantId
+    ? await resolveTenantByIdentifier(resolvedTenantId)
+    : await resolveTenantForAdminEmail(cleanEmail);
+
+  if (!tenant) {
+    throw new Error("No store is linked to this admin account.");
+  }
+
+  return {
+    tenant,
+    authResult: {
+      userId: user.id,
+      email: user.email || cleanEmail,
+      fullName,
+      role,
+      permissions: normalizeAdminPermissions(role, explicitPermissions),
+    },
+  };
+}
+
 export async function resolveTenantForAdminEmail(email: string): Promise<Tenant | null> {
   const cleanEmail = email.trim().toLowerCase();
   if (!cleanEmail) return null;

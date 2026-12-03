@@ -153,7 +153,9 @@ export async function getActiveAdminContext(): Promise<{
 export async function requireAdminPageAccess(permission: AdminPermission) {
   const { tenant, session, isCustomDomain } = await getActiveAdminContext();
   if (!session || !tenant || session.tenantId !== tenant.id) {
-    redirect("/admin/login");
+    const headerStore = await headers();
+    const urlSlug = headerStore.get("x-tenant-slug")?.trim();
+    redirect(urlSlug ? `/admin/login?store=${encodeURIComponent(urlSlug)}` : "/admin/login");
   }
   if (!hasAdminPermission(session, permission)) {
     redirect(getFirstAllowedAdminRoute(session));

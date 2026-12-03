@@ -5,10 +5,10 @@ import {
   getTenantAdminSession,
 } from "@/lib/auth";
 import {
+  authenticateAdminAutoResolve,
   authenticateTenantOwner,
   resolveTenantByHost,
   resolveTenantByIdentifier,
-  resolveTenantForAdminEmail,
 } from "@/lib/data-service";
 import { getFirstAllowedAdminRoute } from "@/lib/rbac";
 import { extractSubdomainSlug, isPlatformRootHost, normalizeHost } from "@/lib/supabase/edge-tenant";
@@ -36,6 +36,12 @@ export async function POST(request: Request) {
     const isCustomHost =
       request.headers.get("x-custom-domain") === "1" || !isPlatformRootHost(host) || subSlug !== null;
 
+    const email = body.email?.trim().toLowerCase() || "";
+    const password = body.password || "";
+    if (!email || !password) {
+      return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
+    }
+
     let tenant = headerTenantId ? await resolveTenantByIdentifier(headerTenantId) : null;
     if (!tenant && isCustomHost) {
       tenant = await resolveTenantByHost(rawHost);
@@ -48,28 +54,22 @@ export async function POST(request: Request) {
     }
     if (!tenant && !isCustomHost && body.tenantIdentifier?.trim()) {
       tenant = await resolveTenantByIdentifier(body.tenantIdentifier.trim());
-    }
-    if (!tenant && !isCustomHost) {
-      tenant = await resolveTenantByHost(rawHost);
-    }
-    if (!tenant && !isCustomHost && body.email?.trim()) {
-      tenant = await resolveTenantForAdminEmail(body.email);
-    }
-    if (!tenant && !isCustomHost) {
-      tenant = await resolveTenantByIdentifier("demo");
+      if (!tenant) {
+        return NextResponse.json(
+          { error: "Store tenant could not be found for the selected URL." },
+          { status: 404 }
+        );
+      }
     }
 
-    if (!tenant) {
-      return NextResponse.json({ error: "Store tenant could not be resolved." }, { status: 404 });
+    let authResult: Awaited<ReturnType<typeof authenticateTenantOwner>>;
+    if (tenant) {
+      authResult = await authenticateTenantOwner(tenant.id, email, password);
+    } else {
+      const resolved = await authenticateAdminAutoResolve(email, password);
+      tenant = resolved.tenant;
+      authResult = resolved.authResult;
     }
-
-    const email = body.email?.trim().toLowerCase() || "";
-    const password = body.password || "";
-    if (!email || !password) {
-      return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
-    }
-
-    const authResult = await authenticateTenantOwner(tenant.id, email, password);
 
     await createTenantAdminCookie({
       userId: authResult.userId,

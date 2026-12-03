@@ -26,6 +26,24 @@ export async function middleware(request: NextRequest) {
   const isCustomOrSubdomain = !isPlatformRootHost(host) || subSlug !== null;
 
   if (!isCustomOrSubdomain) {
+    // Support clean store-scoped admin URLs like /store/<slug>/admin/login
+    const storeAdminMatch = pathname.match(/^\/store\/([^/]+)\/admin(\/.*)?$/);
+    if (storeAdminMatch) {
+      const storeSlug = decodeURIComponent(storeAdminMatch[1]);
+      const adminSubPath = storeAdminMatch[2] || "";
+      const targetUrl = new URL(`/admin${adminSubPath}${search}`, request.url);
+      if (!targetUrl.searchParams.has("store")) {
+        targetUrl.searchParams.set("store", storeSlug);
+      }
+      const requestHeaders = new Headers(request.headers);
+      requestHeaders.set("x-tenant-slug", storeSlug);
+      return NextResponse.rewrite(targetUrl, {
+        request: {
+          headers: requestHeaders,
+        },
+      });
+    }
+
     // Platform root host: Super Admin, Demo & direct /store/[tenantId] routes
     return NextResponse.next();
   }
