@@ -2,14 +2,27 @@ import { NextResponse } from "next/server";
 import { authorizeSuperadminRequest } from "@/lib/auth";
 import {
   resolveTenantByIdentifier,
+  resolveTenantForAdminEmail,
   updateTenantSubscriptionOrState,
 } from "@/lib/data-service";
+import { getDemoStore } from "@/lib/demo-store";
+import { createSupabaseAdminClient, isServiceRoleConfigured } from "@/lib/supabase/server";
 import {
   addCustomDomainToVercel,
   normalizeCustomDomainPair,
   removeCustomDomainFromVercel,
 } from "@/lib/vercel-domains";
 import type { SubscriptionPlan, SubscriptionStatus } from "@/types/store";
+
+async function findTenantByIdSlugOrEmail(rawIdentifier: string) {
+  const decoded = decodeURIComponent(rawIdentifier).trim();
+  const byIdOrSlug = await resolveTenantByIdentifier(decoded);
+  if (byIdOrSlug) return byIdOrSlug;
+  if (decoded.includes("@")) {
+    return resolveTenantForAdminEmail(decoded);
+  }
+  return null;
+}
 
 export async function GET(
   request: Request,
@@ -21,7 +34,7 @@ export async function GET(
   }
 
   const { id } = await context.params;
-  const tenant = await resolveTenantByIdentifier(id);
+  const tenant = await findTenantByIdSlugOrEmail(id);
   if (!tenant) {
     return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
   }
@@ -39,18 +52,41 @@ export async function PATCH(
 
   try {
     const { id } = await context.params;
+    const existing = await findTenantByIdSlugOrEmail(id);
+    if (!existing) {
+      return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
+    }
+
     const body = (await request.json()) as {
       name?: string;
       is_suspended?: boolean;
+      isSuspended?: boolean;
       subscription_plan?: SubscriptionPlan;
+      subscriptionPlan?: SubscriptionPlan;
+      plan?: SubscriptionPlan;
       subscription_status?: SubscriptionStatus;
       subscription_expires_at?: string;
+      expiresAt?: string;
+      expires_at?: string;
       monthly_fee?: number;
+      monthlyFee?: number;
       extendDays?: number;
       subdomain?: string | null;
       custom_domain?: string | null;
       customDomain?: string | null;
       domain?: string | null;
+    };
+
+    const normalizedUpdates = {
+      name: body.name,
+      is_suspended: body.is_suspended ?? body.isSuspended,
+      subscription_plan: body.subscription_plan ?? body.subscriptionPlan ?? body.plan,
+      subscription_status: body.subscription_status,
+      subscription_expires_at:
+        body.subscription_expires_at ?? body.expiresAt ?? body.expires_at,
+      monthly_fee: body.monthly_fee ?? body.monthlyFee,
+      extendDays: body.extendDays,
+      subdomain: body.subdomain,
     };
 
     const incomingDomain =
@@ -61,17 +97,12 @@ export async function PATCH(
           : body.domain;
 
     if (incomingDomain !== undefined) {
-      const existing = await resolveTenantByIdentifier(id);
-      if (!existing) {
-        return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
-      }
-
       if (!incomingDomain || !incomingDomain.trim()) {
         if (existing.custom_domain || existing.root_domain) {
           await removeCustomDomainFromVercel(existing.custom_domain || existing.root_domain || "");
         }
-        const updated = await updateTenantSubscriptionOrState(id, {
-          ...body,
+        const updated = await updateTenantSubscriptionOrState(existing.id, {
+          ...normalizedUpdates,
           custom_domain: null,
           root_domain: null,
           custom_domain_verified: false,
@@ -90,8 +121,8 @@ export async function PATCH(
       }
 
       const status = await addCustomDomainToVercel(normalized.customDomain);
-      const updated = await updateTenantSubscriptionOrState(id, {
-        ...body,
+      const updated = await updateTenantSubscriptionOrState(existing.id, {
+        ...normalizedUpdates,
         custom_domain: normalized.customDomain,
         root_domain: normalized.rootDomain,
         custom_domain_verified: status.verified,
@@ -109,11 +140,67 @@ export async function PATCH(
       return NextResponse.json({ tenant: updated, domainStatus: status });
     }
 
-    const updated = await updateTenantSubscriptionOrState(id, body);
+    const updated = await updateTenantSubscriptionOrState(existing.id, normalizedUpdates);
     return NextResponse.json({ tenant: updated });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to update tenant." },
+      { status: 400 }
+    );
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await authorizeSuperadminRequest(request);
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const { id } = await context.params;
+    const existing = await findTenantByIdSlugOrEmail(id);
+    if (!existing) {
+      return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
+    }
+    if (existing.slug === "demo") {
+      return NextResponse.json(
+        { error: "Cannot delete primary seeded demo tenant." },
+        { status: 400 }
+      );
+    }
+
+    if (existing.custom_domain || existing.root_domain) {
+      await removeCustomDomainFromVercel(existing.custom_domain || existing.root_domain || "");
+    }
+
+    if (!isServiceRoleConfigured()) {
+      const store = getDemoStore();
+      store.tenants = store.tenants.filter((t) => t.id !== existing.id);
+      store.storeUsers = store.storeUsers.filter((u) => u.tenant_id !== existing.id);
+      return NextResponse.json({ ok: true, deletedId: existing.id });
+    }
+
+    const supabase = createSupabaseAdminClient();
+    const { data: profs } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("tenant_id", existing.id);
+
+    await supabase.from("tenants").delete().eq("id", existing.id);
+
+    if (profs) {
+      for (const p of profs) {
+        await supabase.auth.admin.deleteUser(p.id as string).catch(() => undefined);
+      }
+    }
+
+    return NextResponse.json({ ok: true, deletedId: existing.id });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to delete tenant." },
       { status: 400 }
     );
   }

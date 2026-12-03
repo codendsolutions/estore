@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { authorizeSuperadminRequest } from "@/lib/auth";
 import {
   resolveTenantByIdentifier,
+  resolveTenantForAdminEmail,
   updateTenantSubscriptionOrState,
 } from "@/lib/data-service";
 import {
@@ -11,6 +12,16 @@ import {
   removeCustomDomainFromVercel,
 } from "@/lib/vercel-domains";
 
+async function findTenant(identifier: string) {
+  const clean = identifier.trim();
+  const byIdOrSlug = await resolveTenantByIdentifier(clean);
+  if (byIdOrSlug) return byIdOrSlug;
+  if (clean.includes("@")) {
+    return resolveTenantForAdminEmail(clean);
+  }
+  return null;
+}
+
 export async function GET(request: Request) {
   const session = await authorizeSuperadminRequest(request);
   if (!session) {
@@ -19,14 +30,14 @@ export async function GET(request: Request) {
 
   try {
     const { searchParams } = new URL(request.url);
-    const tenantId = searchParams.get("tenantId") || "";
+    const tenantRef = searchParams.get("tenantId") || searchParams.get("email") || "";
     let domain = searchParams.get("domain")?.trim().toLowerCase() || "";
+    const tenant = tenantRef ? await findTenant(tenantRef) : null;
 
-    if (tenantId && !domain) {
-      const tenant = await resolveTenantByIdentifier(tenantId);
-      if (!tenant) {
-        return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
-      }
+    if (tenantRef && !tenant && !domain) {
+      return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
+    }
+    if (tenant && !domain) {
       domain = tenant.custom_domain || tenant.root_domain || "";
     }
 
@@ -39,8 +50,8 @@ export async function GET(request: Request) {
 
     const status = await inspectVercelDomainStatus(domain);
 
-    if (tenantId) {
-      await updateTenantSubscriptionOrState(tenantId, {
+    if (tenant) {
+      await updateTenantSubscriptionOrState(tenant.id, {
         custom_domain: status.domain,
         root_domain: status.rootDomain ?? null,
         custom_domain_verified: status.verified,
@@ -76,22 +87,23 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       tenantId?: string;
       tenant_id?: string;
+      email?: string;
       domain?: string;
       customDomain?: string;
       custom_domain?: string;
     };
-    const tenantId = (body.tenantId || body.tenant_id || "").trim();
+    const tenantRef = (body.tenantId || body.tenant_id || body.email || "").trim();
     const rawDomain = (body.domain || body.customDomain || body.custom_domain || "").trim();
 
-    if (!tenantId || !rawDomain) {
+    if (!tenantRef || !rawDomain) {
       return NextResponse.json(
-        { error: "Both tenantId and domain are required." },
+        { error: "Both tenantId (or email) and domain are required." },
         { status: 400 }
       );
     }
 
     const normalized = normalizeCustomDomainPair(rawDomain);
-    const tenant = await resolveTenantByIdentifier(tenantId);
+    const tenant = await findTenant(tenantRef);
     if (!tenant) {
       return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
     }
@@ -138,12 +150,12 @@ export async function DELETE(request: Request) {
 
   try {
     const { searchParams } = new URL(request.url);
-    const tenantId = searchParams.get("tenantId") || "";
-    if (!tenantId) {
-      return NextResponse.json({ error: "tenantId is required." }, { status: 400 });
+    const tenantRef = searchParams.get("tenantId") || searchParams.get("email") || "";
+    if (!tenantRef) {
+      return NextResponse.json({ error: "tenantId or email is required." }, { status: 400 });
     }
 
-    const tenant = await resolveTenantByIdentifier(tenantId);
+    const tenant = await findTenant(tenantRef);
     if (!tenant) {
       return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
     }

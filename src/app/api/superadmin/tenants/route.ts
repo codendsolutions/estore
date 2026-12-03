@@ -4,8 +4,10 @@ import {
   createBrandTenant,
   getPaginatedTenants,
   getSuperadminMetrics,
+  resolveTenantForAdminEmail,
   updateTenantSubscriptionOrState,
 } from "@/lib/data-service";
+import { createSupabaseAdminClient, isServiceRoleConfigured } from "@/lib/supabase/server";
 import { addCustomDomainToVercel } from "@/lib/vercel-domains";
 import type { SubscriptionPlan } from "@/types/store";
 
@@ -67,17 +69,22 @@ export async function POST(request: Request) {
       custom_domain?: string;
       domain?: string;
       currency?: string;
+      upsert?: boolean;
+      isSuspended?: boolean;
+      is_suspended?: boolean;
     };
 
     const name = (body.name || body.companyName || body.company_name || "").trim();
-    const ownerEmail = (body.ownerEmail || body.owner_email || body.email || "").trim();
+    const ownerEmail = (body.ownerEmail || body.owner_email || body.email || "").trim().toLowerCase();
     const ownerPassword = body.ownerPassword || body.owner_password || body.password || "";
     const rawPlan = body.subscriptionPlan || body.subscription_plan || body.plan;
     const rawMonthlyFee = body.monthlyFee ?? body.monthly_fee;
     const rawExpiresAt = body.expiresAt || body.expires_at;
     const rawCustomDomain = (body.customDomain || body.custom_domain || body.domain || "").trim();
+    const shouldUpsert = body.upsert === true;
+    const isSuspended = body.isSuspended ?? body.is_suspended;
 
-    if (!name || !ownerEmail || !ownerPassword) {
+    if (!ownerEmail || (!shouldUpsert && (!name || !ownerPassword))) {
       return NextResponse.json(
         { error: "Store Name, Owner Email, and Owner Password are required." },
         { status: 400 }
@@ -91,18 +98,51 @@ export async function POST(request: Request) {
     const expiresAt =
       rawExpiresAt || new Date(Date.now() + 30 * 86400_000).toISOString();
 
-    let tenant = await createBrandTenant({
-      name,
-      slug: body.slug,
-      ownerEmail,
-      ownerPassword,
-      subscriptionPlan: plan,
-      monthlyFee: rawMonthlyFee !== undefined ? Number(rawMonthlyFee) : defaultFee,
-      expiresAt,
-      subdomain: body.subdomain,
-      customDomain: rawCustomDomain || undefined,
-      currency: body.currency,
-    });
+    let tenant = shouldUpsert ? await resolveTenantForAdminEmail(ownerEmail) : null;
+    const alreadyExisted = Boolean(tenant);
+
+    if (tenant) {
+      tenant = await updateTenantSubscriptionOrState(tenant.id, {
+        ...(name ? { name } : {}),
+        subscription_plan: plan,
+        subscription_expires_at: expiresAt,
+        ...(rawMonthlyFee !== undefined ? { monthly_fee: Number(rawMonthlyFee) } : {}),
+        ...(isSuspended !== undefined ? { is_suspended: isSuspended } : {}),
+        ...(rawCustomDomain ? { custom_domain: rawCustomDomain } : {}),
+      });
+
+      if (ownerPassword && ownerPassword.length >= 6 && isServiceRoleConfigured()) {
+        const sb = createSupabaseAdminClient();
+        const usersList = await sb.auth.admin.listUsers({ perPage: 200 });
+        const existingAuthUser = usersList.data?.users?.find(
+          (u) => u.email?.toLowerCase() === ownerEmail
+        );
+        if (existingAuthUser) {
+          await sb.auth.admin.updateUserById(existingAuthUser.id, {
+            password: ownerPassword,
+          });
+        }
+      }
+    } else {
+      if (!name || !ownerPassword) {
+        return NextResponse.json(
+          { error: "Store Name, Owner Email, and Owner Password are required for new accounts." },
+          { status: 400 }
+        );
+      }
+      tenant = await createBrandTenant({
+        name,
+        slug: body.slug,
+        ownerEmail,
+        ownerPassword,
+        subscriptionPlan: plan,
+        monthlyFee: rawMonthlyFee !== undefined ? Number(rawMonthlyFee) : defaultFee,
+        expiresAt,
+        subdomain: body.subdomain,
+        customDomain: rawCustomDomain || undefined,
+        currency: body.currency,
+      });
+    }
 
     let domainStatus = null;
     if (tenant.custom_domain || tenant.root_domain) {
@@ -153,6 +193,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         tenant,
+        synced: alreadyExisted,
         domainStatus,
         urls: {
           storeUrl,
@@ -160,7 +201,7 @@ export async function POST(request: Request) {
           fallbackStoreUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/store/${tenant.slug}`,
         },
       },
-      { status: 201 }
+      { status: alreadyExisted ? 200 : 201 }
     );
   } catch (err) {
     return NextResponse.json(
