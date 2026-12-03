@@ -29,11 +29,23 @@ export function stripWwwPrefix(host: string): string {
 
 export function isPlatformRootHost(host: string): boolean {
   if (!host) return true;
-  const configuredRoot = normalizeHost(process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000");
   if (host === "localhost" || host === "127.0.0.1") return true;
-  if (configuredRoot && (host === configuredRoot || host === `www.${configuredRoot}`)) {
-    return true;
+
+  const platformCandidates = [
+    process.env.NEXT_PUBLIC_ROOT_DOMAIN,
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/^https?:\/\//i, "").replace(/\/.*$/, ""),
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_URL,
+    "estore.codendsolutions.com",
+  ];
+
+  for (const raw of platformCandidates) {
+    const clean = normalizeHost(raw || "");
+    if (clean && (host === clean || host === `www.${clean}`)) {
+      return true;
+    }
   }
+
   if (host.endsWith(".vercel.app") && !host.includes("--")) {
     return true;
   }

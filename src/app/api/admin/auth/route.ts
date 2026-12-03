@@ -8,6 +8,7 @@ import {
   authenticateTenantOwner,
   resolveTenantByHost,
   resolveTenantByIdentifier,
+  resolveTenantForAdminEmail,
 } from "@/lib/data-service";
 import { getFirstAllowedAdminRoute } from "@/lib/rbac";
 import { extractSubdomainSlug, isPlatformRootHost, normalizeHost } from "@/lib/supabase/edge-tenant";
@@ -50,6 +51,9 @@ export async function POST(request: Request) {
     }
     if (!tenant && !isCustomHost) {
       tenant = await resolveTenantByHost(rawHost);
+    }
+    if (!tenant && !isCustomHost && body.email?.trim()) {
+      tenant = await resolveTenantForAdminEmail(body.email);
     }
     if (!tenant && !isCustomHost) {
       tenant = await resolveTenantByIdentifier("demo");

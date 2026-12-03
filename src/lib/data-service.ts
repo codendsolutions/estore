@@ -1928,6 +1928,48 @@ export async function authenticateTenantOwner(
   };
 }
 
+export async function resolveTenantForAdminEmail(email: string): Promise<Tenant | null> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) return null;
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    const teamUser = store.storeUsers.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (teamUser) {
+      return resolveTenantByIdentifier(teamUser.tenant_id);
+    }
+    const ownerCred = store.ownerCredentials[cleanEmail];
+    if (ownerCred) {
+      return resolveTenantByIdentifier(ownerCred.tenantId);
+    }
+    const bySupport = store.tenants.find(
+      (t) => t.support_email.toLowerCase() === cleanEmail
+    );
+    return bySupport ?? resolveTenantByIdentifier("demo");
+  }
+
+  const supabase = getClient();
+  const { data: profileRow } = await supabase
+    .from("profiles")
+    .select("tenant_id")
+    .ilike("email", cleanEmail)
+    .limit(1)
+    .maybeSingle();
+
+  if (profileRow?.tenant_id) {
+    return resolveTenantByIdentifier(profileRow.tenant_id as string);
+  }
+
+  const { data: bySupport } = await supabase
+    .from("tenants")
+    .select("*")
+    .ilike("support_email", cleanEmail)
+    .limit(1)
+    .maybeSingle();
+
+  return (bySupport as Tenant | null) ?? null;
+}
+
 // ============================================================================
 // Team Users & Role Rights Management
 // ============================================================================
