@@ -14,6 +14,7 @@ import {
   resolveCourierRule,
 } from "@/lib/checkout-pricing";
 import { normalizeAdminPermissions } from "@/lib/rbac";
+import { normalizeCustomDomainPair } from "@/lib/vercel-domains";
 import {
   formatPhoneValue,
   getPhoneValidationError,
@@ -91,12 +92,17 @@ export async function resolveTenantByIdentifier(identifier: string): Promise<Ten
 export async function resolveTenantByHost(rawHost: string | null): Promise<Tenant | null> {
   const host = normalizeHost(rawHost);
   if (!host) return null;
+  const hostWithoutWww = host.startsWith("www.") ? host.slice(4) : host;
+  const hostWithWww = host.startsWith("www.") ? host : `www.${host}`;
 
   if (!hasLiveSupabase()) {
     const store = getDemoStore();
     const match = store.tenants.find(
       (t) =>
         t.custom_domain?.toLowerCase() === host ||
+        t.custom_domain?.toLowerCase() === hostWithWww ||
+        t.root_domain?.toLowerCase() === hostWithoutWww ||
+        t.root_domain?.toLowerCase() === host ||
         t.subdomain?.toLowerCase() === host ||
         host.startsWith(`${t.slug.toLowerCase()}.`)
     );
@@ -107,7 +113,9 @@ export async function resolveTenantByHost(rawHost: string | null): Promise<Tenan
   const { data } = await supabase
     .from("tenants")
     .select("*")
-    .or(`custom_domain.eq.${host},subdomain.eq.${host}`)
+    .or(
+      `custom_domain.eq.${host},custom_domain.eq.${hostWithWww},root_domain.eq.${hostWithoutWww},root_domain.eq.${host},subdomain.eq.${host}`
+    )
     .limit(1)
     .maybeSingle();
 
@@ -1270,6 +1278,7 @@ export async function getPaginatedTenants(
           t.slug.toLowerCase().includes(q) ||
           t.support_email.toLowerCase().includes(q) ||
           (t.custom_domain && t.custom_domain.toLowerCase().includes(q)) ||
+          (t.root_domain && t.root_domain.toLowerCase().includes(q)) ||
           (t.subdomain && t.subdomain.toLowerCase().includes(q))
       );
     }
@@ -1307,7 +1316,7 @@ export async function getPaginatedTenants(
 
   if (q) {
     query = query.or(
-      `name.ilike.%${q}%,slug.ilike.%${q}%,support_email.ilike.%${q}%,custom_domain.ilike.%${q}%,subdomain.ilike.%${q}%`
+      `name.ilike.%${q}%,slug.ilike.%${q}%,support_email.ilike.%${q}%,custom_domain.ilike.%${q}%,root_domain.ilike.%${q}%,subdomain.ilike.%${q}%`
     );
   }
   if (plan !== "all") {
@@ -1362,7 +1371,10 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
     .toLowerCase();
   const cleanSubdomain =
     input.subdomain?.trim().toLowerCase() || `${cleanSlug}.${rootDomain}`;
-  const cleanCustomDomain = input.customDomain?.trim().toLowerCase() || null;
+  const rawCustomInput = input.customDomain?.trim() || "";
+  const normalizedDomain = rawCustomInput ? normalizeCustomDomainPair(rawCustomInput) : null;
+  const cleanCustomDomain = normalizedDomain?.customDomain ?? null;
+  const cleanRootDomain = normalizedDomain?.rootDomain ?? null;
 
   const tenant: Tenant = {
     id: crypto.randomUUID(),
@@ -1378,7 +1390,9 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
     address: "",
     subdomain: cleanSubdomain,
     custom_domain: cleanCustomDomain,
+    root_domain: cleanRootDomain,
     custom_domain_verified: false,
+    domain_verified: false,
     domain_verification_json: {},
     monthly_fee: Math.max(0, Number(input.monthlyFee) || 0),
     is_suspended: false,
@@ -1398,7 +1412,11 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
     }
     if (
       cleanCustomDomain &&
-      store.tenants.some((t) => t.custom_domain?.toLowerCase() === cleanCustomDomain)
+      store.tenants.some(
+        (t) =>
+          t.custom_domain?.toLowerCase() === cleanCustomDomain ||
+          (cleanRootDomain && t.root_domain?.toLowerCase() === cleanRootDomain)
+      )
     ) {
       throw new Error(`Custom domain "${cleanCustomDomain}" is already assigned.`);
     }
@@ -1529,7 +1547,9 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
       support_email: tenant.support_email,
       subdomain: tenant.subdomain,
       custom_domain: tenant.custom_domain,
+      root_domain: tenant.root_domain ?? null,
       custom_domain_verified: false,
+      domain_verified: false,
       monthly_fee: tenant.monthly_fee,
       is_suspended: false,
       subscription_plan: tenant.subscription_plan,
@@ -1674,6 +1694,7 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
 export async function updateTenantSubscriptionOrState(
   tenantId: string,
   updates: {
+    name?: string;
     is_suspended?: boolean;
     subscription_plan?: SubscriptionPlan;
     subscription_status?: SubscriptionStatus;
@@ -1682,7 +1703,9 @@ export async function updateTenantSubscriptionOrState(
     extendDays?: number;
     subdomain?: string | null;
     custom_domain?: string | null;
+    root_domain?: string | null;
     custom_domain_verified?: boolean;
+    domain_verified?: boolean;
     domain_verification_json?: Record<string, unknown>;
   }
 ): Promise<Tenant> {
@@ -1701,7 +1724,24 @@ export async function updateTenantSubscriptionOrState(
     updates.subscription_status ??
     (new Date(nextExpiresAt).getTime() > now.getTime() ? "active" : "expired");
 
+  const resolvedVerified =
+    updates.domain_verified ?? updates.custom_domain_verified;
+
+  let nextCustomDomain = updates.custom_domain;
+  let nextRootDomain = updates.root_domain;
+  if (updates.custom_domain !== undefined) {
+    if (!updates.custom_domain) {
+      nextCustomDomain = null;
+      nextRootDomain = updates.root_domain ?? null;
+    } else {
+      const pair = normalizeCustomDomainPair(updates.custom_domain);
+      nextCustomDomain = pair.customDomain;
+      nextRootDomain = updates.root_domain ?? pair.rootDomain;
+    }
+  }
+
   const patch: Partial<Tenant> = {
+    ...(updates.name !== undefined && updates.name.trim() ? { name: updates.name.trim() } : {}),
     ...(updates.is_suspended !== undefined ? { is_suspended: updates.is_suspended } : {}),
     ...(updates.subscription_plan !== undefined
       ? { subscription_plan: updates.subscription_plan }
@@ -1710,9 +1750,10 @@ export async function updateTenantSubscriptionOrState(
     subscription_expires_at: nextExpiresAt,
     ...(updates.monthly_fee !== undefined ? { monthly_fee: updates.monthly_fee } : {}),
     ...(updates.subdomain !== undefined ? { subdomain: updates.subdomain } : {}),
-    ...(updates.custom_domain !== undefined ? { custom_domain: updates.custom_domain } : {}),
-    ...(updates.custom_domain_verified !== undefined
-      ? { custom_domain_verified: updates.custom_domain_verified }
+    ...(nextCustomDomain !== undefined ? { custom_domain: nextCustomDomain } : {}),
+    ...(nextRootDomain !== undefined ? { root_domain: nextRootDomain } : {}),
+    ...(resolvedVerified !== undefined
+      ? { custom_domain_verified: resolvedVerified, domain_verified: resolvedVerified }
       : {}),
     ...(updates.domain_verification_json !== undefined
       ? { domain_verification_json: updates.domain_verification_json }

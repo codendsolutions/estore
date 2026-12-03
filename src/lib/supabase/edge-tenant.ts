@@ -4,6 +4,7 @@ export interface EdgeTenantMatch {
   name: string;
   subdomain: string | null;
   custom_domain: string | null;
+  root_domain?: string | null;
   is_suspended: boolean;
   subscription_status: string;
   subscription_expires_at: string;
@@ -22,6 +23,10 @@ export function normalizeHost(rawHost: string | null): string {
   return rawHost.split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
 }
 
+export function stripWwwPrefix(host: string): string {
+  return host.startsWith("www.") ? host.slice(4) : host;
+}
+
 export function isPlatformRootHost(host: string): boolean {
   if (!host) return true;
   const configuredRoot = normalizeHost(process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000");
@@ -30,7 +35,6 @@ export function isPlatformRootHost(host: string): boolean {
     return true;
   }
   if (host.endsWith(".vercel.app") && !host.includes("--")) {
-    // Allow direct platform preview domain unless a tenant explicitly claimed it
     return true;
   }
   return false;
@@ -54,7 +58,11 @@ export function invalidateEdgeTenantCache(host?: string): void {
     hostCache.clear();
     return;
   }
-  hostCache.delete(normalizeHost(host));
+  const clean = normalizeHost(host);
+  const bare = stripWwwPrefix(clean);
+  hostCache.delete(clean);
+  hostCache.delete(bare);
+  hostCache.delete(`www.${bare}`);
 }
 
 export async function getTenantByHostEdge(rawHost: string | null): Promise<EdgeTenantMatch | null> {
@@ -66,6 +74,9 @@ export async function getTenantByHostEdge(rawHost: string | null): Promise<EdgeT
     return cached.tenant;
   }
 
+  const hostWithoutWww = stripWwwPrefix(host);
+  const hostWithWww = host.startsWith("www.") ? host : `www.${host}`;
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey =
     process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -73,13 +84,29 @@ export async function getTenantByHostEdge(rawHost: string | null): Promise<EdgeT
   if (!supabaseUrl || !supabaseKey || supabaseUrl.includes("your-project-id")) {
     const slugFromSub = extractSubdomainSlug(host);
     const demoTenant: EdgeTenantMatch | null =
-      slugFromSub === "demo" || host === "demo.platform.local" || host === "demo.platform.com"
+      host === "shop.auraatelier.example" ||
+      host === "auraatelier.example" ||
+      host === "www.auraatelier.example" ||
+      slugFromSub === "aura-atelier"
+        ? {
+            id: "55555555-5555-4555-8555-555555555501",
+            slug: "aura-atelier",
+            name: "Aura Atelier",
+            subdomain: "aura-atelier.platform.local",
+            custom_domain: "shop.auraatelier.example",
+            root_domain: "shop.auraatelier.example",
+            is_suspended: false,
+            subscription_status: "active",
+            subscription_expires_at: new Date(Date.now() + 30 * 86400_000).toISOString(),
+          }
+        : slugFromSub === "demo" || host === "demo.platform.local" || host === "demo.platform.com"
         ? {
             id: "11111111-1111-4111-8111-111111111111",
             slug: "demo",
             name: "CodEnd E-Commerce",
             subdomain: "demo.platform.local",
             custom_domain: null,
+            root_domain: null,
             is_suspended: false,
             subscription_status: "active",
             subscription_expires_at: new Date(Date.now() + 30 * 86400_000).toISOString(),
@@ -91,6 +118,7 @@ export async function getTenantByHostEdge(rawHost: string | null): Promise<EdgeT
               name: slugFromSub,
               subdomain: host,
               custom_domain: null,
+              root_domain: null,
               is_suspended: false,
               subscription_status: "active",
               subscription_expires_at: new Date(Date.now() + 30 * 86400_000).toISOString(),
@@ -105,6 +133,9 @@ export async function getTenantByHostEdge(rawHost: string | null): Promise<EdgeT
     const subSlug = extractSubdomainSlug(host);
     const orFilters = [
       `custom_domain.eq.${host}`,
+      `custom_domain.eq.${hostWithWww}`,
+      `root_domain.eq.${hostWithoutWww}`,
+      `root_domain.eq.${host}`,
       `subdomain.eq.${host}`,
       ...(subSlug ? [`slug.eq.${subSlug}`] : []),
     ].join(",");
@@ -112,7 +143,7 @@ export async function getTenantByHostEdge(rawHost: string | null): Promise<EdgeT
     const endpoint = new URL(`${supabaseUrl}/rest/v1/tenants`);
     endpoint.searchParams.set(
       "select",
-      "id,slug,name,subdomain,custom_domain,is_suspended,subscription_status,subscription_expires_at"
+      "id,slug,name,subdomain,custom_domain,root_domain,is_suspended,subscription_status,subscription_expires_at"
     );
     endpoint.searchParams.set("or", `(${orFilters})`);
     endpoint.searchParams.set("limit", "1");

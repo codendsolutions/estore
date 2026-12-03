@@ -8,19 +8,18 @@ import {
   authenticateCustomerAccount,
   getCustomerPortalData,
   registerCustomerAccount,
-  resolveTenantByIdentifier,
   updateCustomerPortalProfile,
 } from "@/lib/data-service";
+import { resolveApiStoreTenant } from "@/lib/tenant-context";
 
 export async function GET(
   request: Request,
   context: { params: Promise<{ tenantId: string }> }
 ) {
   const { tenantId } = await context.params;
-  const tenant = await resolveTenantByIdentifier(tenantId);
-  if (!tenant) {
-    return NextResponse.json({ error: "Store not found." }, { status: 404 });
-  }
+  const resolved = await resolveApiStoreTenant(request, tenantId);
+  if (!resolved.ok) return resolved.response;
+  const { tenant } = resolved;
 
   const quiet = new URL(request.url).searchParams.get("quiet") === "1";
   const session = await getCustomerSession(tenant.id);
@@ -46,10 +45,9 @@ export async function POST(
   context: { params: Promise<{ tenantId: string }> }
 ) {
   const { tenantId } = await context.params;
-  const tenant = await resolveTenantByIdentifier(tenantId);
-  if (!tenant) {
-    return NextResponse.json({ error: "Store not found." }, { status: 404 });
-  }
+  const resolved = await resolveApiStoreTenant(request, tenantId);
+  if (!resolved.ok) return resolved.response;
+  const { tenant } = resolved;
 
   try {
     const body = (await request.json()) as {
@@ -105,10 +103,9 @@ export async function PATCH(
   context: { params: Promise<{ tenantId: string }> }
 ) {
   const { tenantId } = await context.params;
-  const tenant = await resolveTenantByIdentifier(tenantId);
-  if (!tenant) {
-    return NextResponse.json({ error: "Store not found." }, { status: 404 });
-  }
+  const resolved = await resolveApiStoreTenant(request, tenantId);
+  if (!resolved.ok) return resolved.response;
+  const { tenant } = resolved;
 
   const session = await getCustomerSession(tenant.id);
   if (!session) {

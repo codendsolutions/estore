@@ -10,6 +10,7 @@ import {
   resolveTenantByIdentifier,
 } from "@/lib/data-service";
 import { getFirstAllowedAdminRoute } from "@/lib/rbac";
+import { extractSubdomainSlug, isPlatformRootHost, normalizeHost } from "@/lib/supabase/edge-tenant";
 
 export async function GET() {
   const session = await getTenantAdminSession();
@@ -29,15 +30,28 @@ export async function POST(request: Request) {
 
     const headerTenantId = request.headers.get("x-tenant-id");
     const rawHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+    const host = normalizeHost(rawHost);
+    const subSlug = extractSubdomainSlug(host);
+    const isCustomHost =
+      request.headers.get("x-custom-domain") === "1" || !isPlatformRootHost(host) || subSlug !== null;
 
     let tenant = headerTenantId ? await resolveTenantByIdentifier(headerTenantId) : null;
-    if (!tenant && body.tenantIdentifier?.trim()) {
+    if (!tenant && isCustomHost) {
+      tenant = await resolveTenantByHost(rawHost);
+      if (!tenant) {
+        return NextResponse.json(
+          { error: "Store tenant could not be resolved for this domain." },
+          { status: 404 }
+        );
+      }
+    }
+    if (!tenant && !isCustomHost && body.tenantIdentifier?.trim()) {
       tenant = await resolveTenantByIdentifier(body.tenantIdentifier.trim());
     }
-    if (!tenant) {
+    if (!tenant && !isCustomHost) {
       tenant = await resolveTenantByHost(rawHost);
     }
-    if (!tenant) {
+    if (!tenant && !isCustomHost) {
       tenant = await resolveTenantByIdentifier("demo");
     }
 

@@ -4,8 +4,8 @@ import {
   createStorefrontOrder,
   hasRegisteredCustomerAccount,
   registerCustomerAccount,
-  resolveTenantByIdentifier,
 } from "@/lib/data-service";
+import { resolveApiStoreTenant } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 import type { PaymentMethod } from "@/types/store";
 
@@ -15,10 +15,9 @@ export async function POST(
 ) {
   try {
     const { tenantId } = await context.params;
-    const tenant = await resolveTenantByIdentifier(tenantId);
-    if (!tenant) {
-      return NextResponse.json({ error: "Store not found." }, { status: 404 });
-    }
+    const resolved = await resolveApiStoreTenant(request, tenantId);
+    if (!resolved.ok) return resolved.response;
+    const { tenant } = resolved;
 
     const lock = getTenantLockState(tenant);
     if (lock.locked) {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getPublicOrderByTrackingNumber, resolveTenantByIdentifier } from "@/lib/data-service";
+import { getPublicOrderByTrackingNumber } from "@/lib/data-service";
+import { resolveApiStoreTenant } from "@/lib/tenant-context";
 
 export async function GET(
   request: Request,
@@ -7,10 +8,9 @@ export async function GET(
 ) {
   try {
     const { tenantId } = await context.params;
-    const tenant = await resolveTenantByIdentifier(tenantId);
-    if (!tenant) {
-      return NextResponse.json({ error: "Store not found." }, { status: 404 });
-    }
+    const resolved = await resolveApiStoreTenant(request, tenantId);
+    if (!resolved.ok) return resolved.response;
+    const { tenant } = resolved;
 
     const { searchParams } = new URL(request.url);
     const trackingNumber =

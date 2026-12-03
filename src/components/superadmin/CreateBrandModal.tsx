@@ -226,11 +226,16 @@ export function CreateBrandModal({ open, onClose, onCreated }: CreateBrandModalP
                 Custom Domain (Vercel API)
               </label>
               <input
+                type="text"
+                inputMode="url"
                 value={customDomain}
                 onChange={(e) => setCustomDomain(e.target.value)}
-                placeholder="www.branddomain.com"
+                placeholder="www.abc.com or abc.com"
                 className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
               />
+              <p className="mt-1 text-[10px] text-slate-500">
+                Registers both root (<code>abc.com</code>) &amp; <code>www.abc.com</code> on Vercel.
+              </p>
             </div>
           </div>
 

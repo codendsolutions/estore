@@ -87,15 +87,24 @@ export async function POST(request: Request) {
     });
 
     let domainStatus = null;
-    if (tenant.custom_domain) {
+    if (tenant.custom_domain || tenant.root_domain) {
       try {
-        domainStatus = await addCustomDomainToVercel(tenant.custom_domain);
+        domainStatus = await addCustomDomainToVercel(
+          tenant.custom_domain || tenant.root_domain || ""
+        );
         tenant = await updateTenantSubscriptionOrState(tenant.id, {
+          custom_domain: domainStatus.domain,
+          root_domain: domainStatus.rootDomain ?? tenant.root_domain ?? null,
           custom_domain_verified: domainStatus.verified,
+          domain_verified: domainStatus.verified,
           domain_verification_json: {
+            rootDomain: domainStatus.rootDomain,
+            wwwDomain: domainStatus.wwwDomain,
+            variants: domainStatus.variants,
             sslStatus: domainStatus.sslStatus,
             misconfigured: domainStatus.misconfigured,
             dnsInstructions: domainStatus.dnsInstructions,
+            checkedAt: new Date().toISOString(),
           },
         });
       } catch (domainErr) {

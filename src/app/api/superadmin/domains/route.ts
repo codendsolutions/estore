@@ -7,6 +7,7 @@ import {
 import {
   addCustomDomainToVercel,
   inspectVercelDomainStatus,
+  normalizeCustomDomainPair,
   removeCustomDomainFromVercel,
 } from "@/lib/vercel-domains";
 
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
       if (!tenant) {
         return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
       }
-      domain = tenant.custom_domain || "";
+      domain = tenant.custom_domain || tenant.root_domain || "";
     }
 
     if (!domain) {
@@ -40,8 +41,14 @@ export async function GET(request: Request) {
 
     if (tenantId) {
       await updateTenantSubscriptionOrState(tenantId, {
+        custom_domain: status.domain,
+        root_domain: status.rootDomain ?? null,
         custom_domain_verified: status.verified,
+        domain_verified: status.verified,
         domain_verification_json: {
+          rootDomain: status.rootDomain,
+          wwwDomain: status.wwwDomain,
+          variants: status.variants,
           sslStatus: status.sslStatus,
           misconfigured: status.misconfigured,
           dnsInstructions: status.dnsInstructions,
@@ -68,30 +75,39 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as { tenantId?: string; domain?: string };
     const tenantId = body.tenantId?.trim() || "";
-    const rawDomain = body.domain?.trim().toLowerCase() || "";
-    const cleanDomain = rawDomain.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    const rawDomain = body.domain?.trim() || "";
 
-    if (!tenantId || !cleanDomain) {
+    if (!tenantId || !rawDomain) {
       return NextResponse.json(
         { error: "Both tenantId and domain are required." },
         { status: 400 }
       );
     }
 
+    const normalized = normalizeCustomDomainPair(rawDomain);
     const tenant = await resolveTenantByIdentifier(tenantId);
     if (!tenant) {
       return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
     }
 
-    if (tenant.custom_domain && tenant.custom_domain !== cleanDomain) {
+    if (
+      tenant.custom_domain &&
+      tenant.custom_domain.toLowerCase() !== normalized.customDomain &&
+      tenant.root_domain?.toLowerCase() !== normalized.rootDomain
+    ) {
       await removeCustomDomainFromVercel(tenant.custom_domain);
     }
 
-    const status = await addCustomDomainToVercel(cleanDomain);
+    const status = await addCustomDomainToVercel(normalized.customDomain);
     const updatedTenant = await updateTenantSubscriptionOrState(tenant.id, {
-      custom_domain: cleanDomain,
+      custom_domain: normalized.customDomain,
+      root_domain: normalized.rootDomain,
       custom_domain_verified: status.verified,
+      domain_verified: status.verified,
       domain_verification_json: {
+        rootDomain: status.rootDomain,
+        wwwDomain: status.wwwDomain,
+        variants: status.variants,
         sslStatus: status.sslStatus,
         misconfigured: status.misconfigured,
         dnsInstructions: status.dnsInstructions,
@@ -126,13 +142,15 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
     }
 
-    if (tenant.custom_domain) {
-      await removeCustomDomainFromVercel(tenant.custom_domain);
+    if (tenant.custom_domain || tenant.root_domain) {
+      await removeCustomDomainFromVercel(tenant.custom_domain || tenant.root_domain || "");
     }
 
     const updatedTenant = await updateTenantSubscriptionOrState(tenant.id, {
       custom_domain: null,
+      root_domain: null,
       custom_domain_verified: false,
+      domain_verified: false,
       domain_verification_json: {},
     });
 

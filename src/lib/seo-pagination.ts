@@ -27,11 +27,19 @@ export async function buildPaginatedSeoMetadata(opts: {
     return `${origin}${opts.pathname}?${params.toString()}`;
   };
 
+  const canonicalUrl = makeUrl(opts.page);
+
   return {
     title: opts.page > 1 ? `${opts.title} (Page ${opts.page})` : opts.title,
     description: opts.description,
     alternates: {
-      canonical: makeUrl(opts.page),
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      title: opts.page > 1 ? `${opts.title} (Page ${opts.page})` : opts.title,
+      description: opts.description,
+      url: canonicalUrl,
+      type: "website",
     },
     pagination: {
       previous: opts.page > 1 ? makeUrl(opts.page - 1) : null,

@@ -30,7 +30,9 @@ export interface Tenant {
   address: string;
   subdomain: string | null;
   custom_domain: string | null;
+  root_domain?: string | null;
   custom_domain_verified: boolean;
+  domain_verified?: boolean;
   domain_verification_json?: Record<string, unknown>;
   monthly_fee: number;
   is_suspended: boolean;
@@ -359,6 +361,14 @@ export interface PublicOrderTracking {
 
 export interface VercelDomainStatusResponse {
   domain: string;
+  rootDomain?: string;
+  wwwDomain?: string;
+  variants?: {
+    domain: string;
+    verified: boolean;
+    sslStatus: "active" | "pending" | "unconfigured";
+    misconfigured: boolean;
+  }[];
   configured: boolean;
   verified: boolean;
   sslStatus: "active" | "pending" | "unconfigured";

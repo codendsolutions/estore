@@ -6,7 +6,7 @@ import {
   normalizeHost,
 } from "@/lib/supabase/edge-tenant";
 
-const PUBLIC_FILE_REGEX = /\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2|css|js|map|txt|xml)$/i;
+const STATIC_ASSET_REGEX = /\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2|css|js|map)$/i;
 
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -15,7 +15,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/images") ||
     pathname.startsWith("/fonts") ||
-    PUBLIC_FILE_REGEX.test(pathname)
+    STATIC_ASSET_REGEX.test(pathname)
   ) {
     return NextResponse.next();
   }
@@ -40,16 +40,29 @@ export async function middleware(request: NextRequest) {
 
   const tenant = await getTenantByHostEdge(rawHost);
   if (!tenant) {
-    return NextResponse.next();
+    // Allow dynamic in-memory demo tenant resolution in Node API/SSR when Supabase isn't configured
+    const hasLiveDb =
+      Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+      !process.env.NEXT_PUBLIC_SUPABASE_URL?.includes("your-project-id");
+    if (!hasLiveDb) {
+      return NextResponse.next();
+    }
+    return new NextResponse("Store not found for this custom domain.", { status: 404 });
   }
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-tenant-id", tenant.id);
   requestHeaders.set("x-tenant-slug", tenant.slug);
   requestHeaders.set("x-custom-domain", "1");
+  requestHeaders.set("x-resolved-host", host);
 
-  // Keep /admin and /api paths at their clean URLs while injecting resolved tenant context
-  if (pathname.startsWith("/admin") || pathname.startsWith("/api")) {
+  // Keep /admin, /api, /sitemap.xml, and /robots.txt at clean URLs with injected tenant context
+  if (
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/api") ||
+    pathname === "/sitemap.xml" ||
+    pathname === "/robots.txt"
+  ) {
     return NextResponse.next({
       request: {
         headers: requestHeaders,
@@ -57,8 +70,16 @@ export async function middleware(request: NextRequest) {
     });
   }
 
-  // Already prefixed with /store/[tenantId]
+  // Block accessing another tenant's /store/[otherSlug] prefix directly on a custom domain
   if (pathname.startsWith("/store/")) {
+    const requestedSlug = pathname.slice("/store/".length).split("/")[0]?.toLowerCase();
+    if (
+      requestedSlug &&
+      requestedSlug !== tenant.slug.toLowerCase() &&
+      requestedSlug !== tenant.id.toLowerCase()
+    ) {
+      return new NextResponse("Forbidden: Domain belongs to a different store.", { status: 403 });
+    }
     return NextResponse.next({
       request: {
         headers: requestHeaders,
@@ -66,8 +87,14 @@ export async function middleware(request: NextRequest) {
     });
   }
 
-  // Rewrite storefront request cleanly while preserving custom domain in browser URL bar
-  const targetPath = `/store/${tenant.slug}${pathname === "/" ? "" : pathname}`;
+  // Map singular /product/[slug] -> /products/[slug] alongside standard storefront routes
+  const normalizedStorePath = pathname.startsWith("/product/")
+    ? `/products/${pathname.slice("/product/".length)}`
+    : pathname === "/"
+      ? ""
+      : pathname;
+
+  const targetPath = `/store/${tenant.slug}${normalizedStorePath}`;
   const rewriteUrl = new URL(`${targetPath}${search}`, request.url);
   return NextResponse.rewrite(rewriteUrl, {
     request: {

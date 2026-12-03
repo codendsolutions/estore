@@ -224,12 +224,19 @@ export function TenantsTableClient({
                         <div className="text-[11px] text-slate-600">
                           Sub: <code>{t.subdomain || `${t.slug}.platform.local`}</code>
                         </div>
-                        {t.custom_domain ? (
-                          <div className="mt-1 flex items-center gap-1.5">
+                        {t.custom_domain || t.root_domain ? (
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
                             <span className="font-mono text-[11px] font-medium text-slate-900">
-                              {t.custom_domain}
+                              {t.custom_domain || t.root_domain}
                             </span>
-                            {t.custom_domain_verified ? (
+                            {t.root_domain &&
+                              t.custom_domain &&
+                              t.root_domain !== t.custom_domain && (
+                                <span className="text-[10px] text-slate-500">
+                                  ({t.root_domain})
+                                </span>
+                              )}
+                            {t.domain_verified || t.custom_domain_verified ? (
                               <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
                                 <CheckCircle2 className="h-2.5 w-2.5" />
                                 SSL Active
@@ -292,7 +299,7 @@ export function TenantsTableClient({
                             className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
                           >
                             <Globe className="h-3 w-3" />
-                            Domain
+                            Domain &amp; DNS
                           </button>
                           <button
                             type="button"

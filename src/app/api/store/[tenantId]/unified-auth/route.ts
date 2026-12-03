@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server";
 import { createCustomerCookie, createTenantAdminCookie } from "@/lib/auth";
-import { authenticateUnifiedAccount, resolveTenantByIdentifier } from "@/lib/data-service";
+import { authenticateUnifiedAccount } from "@/lib/data-service";
 import { getFirstAllowedAdminRoute } from "@/lib/rbac";
+import { resolveApiStoreTenant } from "@/lib/tenant-context";
 
 export async function POST(
   request: Request,
   context: { params: Promise<{ tenantId: string }> }
 ) {
   const { tenantId } = await context.params;
-  const tenant = await resolveTenantByIdentifier(tenantId);
-  if (!tenant) {
-    return NextResponse.json({ error: "Store not found." }, { status: 404 });
-  }
+  const resolved = await resolveApiStoreTenant(request, tenantId);
+  if (!resolved.ok) return resolved.response;
+  const { tenant } = resolved;
 
   try {
     const body = (await request.json()) as { email?: string; password?: string };

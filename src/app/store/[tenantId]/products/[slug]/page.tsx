@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductDetailClient } from "@/components/storefront/ProductDetailClient";
 import { getProductBySlug } from "@/lib/data-service";
-import { getStorefrontRoutingContext } from "@/lib/tenant-context";
+import { getRequestHostOrigin, getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
 export const dynamic = "force-dynamic";
@@ -14,13 +14,29 @@ export async function generateMetadata({
   params: Promise<{ tenantId: string; slug: string }>;
 }): Promise<Metadata> {
   const { tenantId, slug } = await params;
-  const { tenant } = await getStorefrontRoutingContext(tenantId);
+  const [{ tenant, basePath }, { origin }] = await Promise.all([
+    getStorefrontRoutingContext(tenantId),
+    getRequestHostOrigin(),
+  ]);
   if (!tenant) return { title: "Product Not Found" };
   const product = await getProductBySlug(tenant.id, slug);
   if (!product) return { title: "Product Not Found" };
+  const title = product.seo_title || `${product.title} | ${tenant.name}`;
+  const description = product.seo_description || product.description;
+  const canonical = `${origin}${basePath}/products/${product.slug}`;
+
   return {
-    title: product.seo_title || `${product.title} | ${tenant.name}`,
-    description: product.seo_description || product.description,
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: tenant.name,
+      type: "website",
+      ...(product.image_url ? { images: [product.image_url] } : {}),
+    },
   };
 }
 

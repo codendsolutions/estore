@@ -4,7 +4,25 @@ import { NextResponse } from "next/server";
 import { getTenantAdminSession } from "@/lib/auth";
 import { resolveTenantByHost, resolveTenantByIdentifier } from "@/lib/data-service";
 import { getFirstAllowedAdminRoute, hasAdminPermission } from "@/lib/rbac";
+import { extractSubdomainSlug, isPlatformRootHost, normalizeHost } from "@/lib/supabase/edge-tenant";
 import type { AdminPermission, Tenant } from "@/types/store";
+
+export async function getRequestHostOrigin(): Promise<{
+  host: string;
+  proto: string;
+  origin: string;
+}> {
+  const headerStore = await headers();
+  const host =
+    headerStore.get("x-forwarded-host") ||
+    headerStore.get("host") ||
+    process.env.NEXT_PUBLIC_ROOT_DOMAIN ||
+    "localhost:3000";
+  const proto =
+    headerStore.get("x-forwarded-proto") ||
+    (host.includes("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
+  return { host, proto, origin: `${proto}://${host}` };
+}
 
 export async function getStorefrontRoutingContext(tenantParam: string): Promise<{
   tenant: Tenant | null;
@@ -12,10 +30,95 @@ export async function getStorefrontRoutingContext(tenantParam: string): Promise<
   isCustomDomain: boolean;
 }> {
   const headerStore = await headers();
-  const isCustomDomain = headerStore.get("x-custom-domain") === "1";
+  const headerTenantId = headerStore.get("x-tenant-id");
+  const rawHost = headerStore.get("x-forwarded-host") || headerStore.get("host");
+  const host = normalizeHost(rawHost);
+  const subSlug = extractSubdomainSlug(host);
+  const isCustomHost =
+    headerStore.get("x-custom-domain") === "1" || !isPlatformRootHost(host) || subSlug !== null;
+
+  if (isCustomHost) {
+    const hostTenant = headerTenantId
+      ? await resolveTenantByIdentifier(headerTenantId)
+      : await resolveTenantByHost(rawHost);
+
+    if (!hostTenant) {
+      return { tenant: null, basePath: "", isCustomDomain: true };
+    }
+
+    // Strict isolation: reject accessing another tenant's slug via custom domain
+    const paramClean = tenantParam.trim().toLowerCase();
+    if (
+      paramClean &&
+      paramClean !== hostTenant.id.toLowerCase() &&
+      paramClean !== hostTenant.slug.toLowerCase()
+    ) {
+      return { tenant: null, basePath: "", isCustomDomain: true };
+    }
+
+    return { tenant: hostTenant, basePath: "", isCustomDomain: true };
+  }
+
   const tenant = await resolveTenantByIdentifier(tenantParam);
-  const basePath = isCustomDomain ? "" : `/store/${tenant?.slug || tenantParam}`;
-  return { tenant, basePath, isCustomDomain };
+  const basePath = `/store/${tenant?.slug || tenantParam}`;
+  return { tenant, basePath, isCustomDomain: false };
+}
+
+export async function resolveApiStoreTenant(
+  request: Request,
+  routeTenantParam: string
+): Promise<
+  | { ok: true; tenant: Tenant; isCustomDomain: boolean }
+  | { ok: false; response: NextResponse }
+> {
+  const headerTenantId = request.headers.get("x-tenant-id");
+  const rawHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const host = normalizeHost(rawHost);
+  const subSlug = extractSubdomainSlug(host);
+  const isCustomHost =
+    request.headers.get("x-custom-domain") === "1" || !isPlatformRootHost(host) || subSlug !== null;
+
+  if (isCustomHost) {
+    const hostTenant = headerTenantId
+      ? await resolveTenantByIdentifier(headerTenantId)
+      : await resolveTenantByHost(rawHost);
+
+    if (!hostTenant) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { error: "Store could not be resolved for this domain." },
+          { status: 404 }
+        ),
+      };
+    }
+
+    const paramClean = routeTenantParam.trim().toLowerCase();
+    if (
+      paramClean &&
+      paramClean !== hostTenant.id.toLowerCase() &&
+      paramClean !== hostTenant.slug.toLowerCase()
+    ) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { error: "Forbidden: Cross-domain tenant request is not allowed." },
+          { status: 403 }
+        ),
+      };
+    }
+
+    return { ok: true, tenant: hostTenant, isCustomDomain: true };
+  }
+
+  const tenant = await resolveTenantByIdentifier(routeTenantParam);
+  if (!tenant) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Store not found." }, { status: 404 }),
+    };
+  }
+  return { ok: true, tenant, isCustomDomain: false };
 }
 
 export async function getActiveAdminContext(): Promise<{
@@ -24,20 +127,23 @@ export async function getActiveAdminContext(): Promise<{
   isCustomDomain: boolean;
 }> {
   const headerStore = await headers();
-  const isCustomDomain = headerStore.get("x-custom-domain") === "1";
   const headerTenantId = headerStore.get("x-tenant-id");
-  const headerHost = headerStore.get("x-forwarded-host") || headerStore.get("host");
+  const rawHost = headerStore.get("x-forwarded-host") || headerStore.get("host");
+  const host = normalizeHost(rawHost);
+  const subSlug = extractSubdomainSlug(host);
+  const isCustomDomain =
+    headerStore.get("x-custom-domain") === "1" || !isPlatformRootHost(host) || subSlug !== null;
 
   let tenant: Tenant | null = null;
   if (headerTenantId) {
     tenant = await resolveTenantByIdentifier(headerTenantId);
   }
   if (!tenant && isCustomDomain) {
-    tenant = await resolveTenantByHost(headerHost);
+    tenant = await resolveTenantByHost(rawHost);
   }
 
   const session = await getTenantAdminSession(tenant?.id);
-  if (!tenant && session?.tenantId) {
+  if (!tenant && !isCustomDomain && session?.tenantId) {
     tenant = await resolveTenantByIdentifier(session.tenantId);
   }
 

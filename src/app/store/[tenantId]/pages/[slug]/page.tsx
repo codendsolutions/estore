@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageBlockRenderer } from "@/components/storefront/PageBlockRenderer";
 import { getPaginatedProducts, getTenantPageBySlug, getTenantThemeSettings } from "@/lib/data-service";
-import { getStorefrontRoutingContext } from "@/lib/tenant-context";
+import { getRequestHostOrigin, getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
 export const dynamic = "force-dynamic";
@@ -13,12 +13,27 @@ export async function generateMetadata({
   params: Promise<{ tenantId: string; slug: string }>;
 }): Promise<Metadata> {
   const { tenantId, slug } = await params;
-  const { tenant } = await getStorefrontRoutingContext(tenantId);
+  const [{ tenant, basePath }, { origin }] = await Promise.all([
+    getStorefrontRoutingContext(tenantId),
+    getRequestHostOrigin(),
+  ]);
   if (!tenant) return { title: "Page" };
   const page = await getTenantPageBySlug(tenant.id, slug);
+  const title = page?.seo_title || `${page?.title || slug} | ${tenant.name}`;
+  const description = page?.seo_description || tenant.tagline;
+  const canonical = `${origin}${basePath}/pages/${slug}`;
+
   return {
-    title: page?.seo_title || `${page?.title || slug} | ${tenant.name}`,
-    description: page?.seo_description || tenant.tagline,
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: tenant.name,
+      type: "website",
+    },
   };
 }
 
