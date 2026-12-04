@@ -202,6 +202,7 @@ export function CustomerAccountClient({
                   full_name: authName,
                   email: authEmail,
                   phone: authPhone,
+                  password: authPassword,
                 }
           ),
         }
@@ -465,6 +466,21 @@ export function CustomerAccountClient({
                       className="mt-1"
                       selectClassName="shrink-0 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-2.5 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-slate-700"
                       inputClassName="min-w-0 flex-1 rounded-xl border border-[#e6decb] bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-700"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                      Password
+                    </label>
+                    <input
+                      type="password"
+                      inputMode="text"
+                      required
+                      minLength={6}
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      placeholder="Create a password (min 6 chars)"
+                      className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                     />
                   </div>
                 </>

@@ -26,6 +26,7 @@ import type {
   AdSpend,
   AdminPermission,
   AdminRole,
+  Customer,
   CustomerAccount,
   CustomerPointsSummary,
   Order,
@@ -1137,7 +1138,7 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
     .from("customers")
     .select("*")
     .eq("tenant_id", tenant.id)
-    .eq("email", input.customer_email.trim().toLowerCase())
+    .ilike("email", input.customer_email.trim().toLowerCase())
     .maybeSingle();
 
   await supabase.from("customers").upsert(
@@ -1149,7 +1150,7 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
       city: input.city.trim(),
       address: input.shipping_address.trim(),
       orders_count: (existingCustomer?.orders_count ?? 0) + 1,
-      total_spent: Number(existingCustomer?.total_spent ?? 0) + subtotal,
+      total_spent: Number(existingCustomer?.total_spent ?? 0) + totalAmount,
       last_order_at: now,
       updated_at: now,
     },
@@ -2356,6 +2357,97 @@ function ensureCustomerMap() {
   return store;
 }
 
+function hashCustomerPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `scrypt$${salt}$${hash}`;
+}
+
+function verifyCustomerPasswordHash(password: string, stored: string): boolean {
+  const parts = stored.split("$");
+  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
+  const [, salt, hexHash] = parts;
+  const derived = crypto.scryptSync(password, salt, 64);
+  const expected = Buffer.from(hexHash, "hex");
+  if (derived.length !== expected.length) return false;
+  return crypto.timingSafeEqual(derived, expected);
+}
+
+async function findSupabaseAuthUserByEmail(email: string) {
+  const cleanEmail = email.trim().toLowerCase();
+  const supabase = getClient();
+  let page = 1;
+  while (page <= 10) {
+    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 200 });
+    if (error || !data?.users?.length) return null;
+    const match = data.users.find((u) => u.email?.toLowerCase() === cleanEmail);
+    if (match) return match;
+    if (data.users.length < 200) break;
+    page += 1;
+  }
+  return null;
+}
+
+async function syncCustomerAuthCredential(
+  tenantId: string,
+  email: string,
+  password: string,
+  fullName: string
+): Promise<void> {
+  const cleanEmail = email.trim().toLowerCase();
+  const passwordHash = hashCustomerPassword(password);
+  const supabase = getClient();
+
+  const existingAuthUser = await findSupabaseAuthUserByEmail(cleanEmail);
+  if (existingAuthUser) {
+    const currentMap =
+      (existingAuthUser.app_metadata?.customer_tenants as Record<string, { passwordHash?: string }> | undefined) ??
+      {};
+    await supabase.auth.admin.updateUserById(existingAuthUser.id, {
+      app_metadata: {
+        ...(existingAuthUser.app_metadata ?? {}),
+        customer_tenants: {
+          ...currentMap,
+          [tenantId]: { passwordHash },
+        },
+      },
+    });
+    return;
+  }
+
+  await supabase.auth.admin.createUser({
+    email: cleanEmail,
+    password,
+    email_confirm: true,
+    app_metadata: {
+      role: "customer",
+      customer_tenants: {
+        [tenantId]: { passwordHash },
+      },
+    },
+    user_metadata: {
+      full_name: fullName,
+    },
+  });
+}
+
+function mapDbCustomerToAccount(row: Record<string, unknown>): CustomerAccount {
+  return {
+    id: row.id as string,
+    tenant_id: row.tenant_id as string,
+    full_name: ((row.full_name as string) || (row.email as string) || "").trim(),
+    email: ((row.email as string) || "").trim().toLowerCase(),
+    phone: (row.phone as string) || "",
+    city: (row.city as string) || "",
+    country: (row.country as string) || undefined,
+    address: (row.address as string) || "",
+    avatar_url: (row.avatar_url as string) || null,
+    bonus_points: 50,
+    redeemed_points: 0,
+    created_at: (row.created_at as string) || new Date().toISOString(),
+  };
+}
+
 export async function authenticateCustomerAccount(
   tenantId: string,
   email: string,
@@ -2364,6 +2456,57 @@ export async function authenticateCustomerAccount(
   const cleanEmail = email.trim().toLowerCase();
   if (!cleanEmail || !password) {
     throw new Error("Email and password are required.");
+  }
+
+  if (hasLiveSupabase()) {
+    const supabase = getClient();
+    const { data: dbCust } = await supabase
+      .from("customers")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .ilike("email", cleanEmail)
+      .maybeSingle();
+
+    if (!dbCust) {
+      throw new Error("No account found for this email. Please sign up or check your credentials.");
+    }
+
+    const authUser = await findSupabaseAuthUserByEmail(cleanEmail);
+    const tenantCred = (
+      authUser?.app_metadata?.customer_tenants as
+        | Record<string, { passwordHash?: string }>
+        | undefined
+    )?.[tenantId];
+
+    if (tenantCred?.passwordHash) {
+      if (!verifyCustomerPasswordHash(password, tenantCred.passwordHash)) {
+        throw new Error("Invalid email or password.");
+      }
+      return mapDbCustomerToAccount(dbCust as Record<string, unknown>);
+    }
+
+    if (authUser) {
+      const { error: signInErr } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      if (!signInErr) {
+        return mapDbCustomerToAccount(dbCust as Record<string, unknown>);
+      }
+    }
+
+    // Legacy fallback for rows created before password persistence
+    const dbPhone = (dbCust.phone as string) || "";
+    const matchesDbPhone =
+      Boolean(dbPhone) &&
+      (password.trim() === dbPhone.trim() ||
+        normalizeDigitsForComparison(password) === normalizeDigitsForComparison(dbPhone));
+
+    if (!authUser && (matchesDbPhone || password === "12345678")) {
+      return mapDbCustomerToAccount(dbCust as Record<string, unknown>);
+    }
+
+    throw new Error("Invalid email or password.");
   }
 
   const store = ensureCustomerMap();
@@ -2383,37 +2526,6 @@ export async function authenticateCustomerAccount(
     const { password: _removed, ...account } = existingCred;
     void _removed;
     return account;
-  }
-
-  if (hasLiveSupabase()) {
-    const supabase = getClient();
-    const { data: dbCust } = await supabase
-      .from("customers")
-      .select("*")
-      .eq("tenant_id", tenantId)
-      .ilike("email", cleanEmail)
-      .maybeSingle();
-
-    const dbPhone = (dbCust?.phone as string) || "";
-    const matchesDbPhone =
-      Boolean(dbPhone) &&
-      (password.trim() === dbPhone.trim() ||
-        normalizeDigitsForComparison(password) === normalizeDigitsForComparison(dbPhone));
-
-    if (dbCust && (matchesDbPhone || password === "12345678")) {
-      return {
-        id: dbCust.id as string,
-        tenant_id: dbCust.tenant_id as string,
-        full_name: (dbCust.full_name as string) || cleanEmail,
-        email: cleanEmail,
-        phone: (dbCust.phone as string) || "",
-        city: (dbCust.city as string) || "",
-        address: (dbCust.address as string) || "",
-        bonus_points: 50,
-        redeemed_points: 0,
-        created_at: (dbCust.created_at as string) || new Date().toISOString(),
-      };
-    }
   }
 
   throw new Error("No account found for this email. Please sign up or check your credentials.");
@@ -2494,8 +2606,44 @@ export async function registerCustomerAccount(
     cleanPhone = formatPhoneValue(parsedPhone.country, parsedPhone.national);
   }
   const effectivePassword = input.password?.trim() || cleanPhone || "12345678";
-  if (!cleanEmail || !input.full_name.trim() || (!input.password && !cleanPhone)) {
-    throw new Error("Full name, email, and phone number are required.");
+  if (!cleanEmail || !input.full_name.trim() || (!input.password?.trim() && !cleanPhone)) {
+    throw new Error("Full name, email, and password or phone number are required.");
+  }
+
+  if (hasLiveSupabase()) {
+    const supabase = getClient();
+    const { data: existingDbCust } = await supabase
+      .from("customers")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .ilike("email", cleanEmail)
+      .maybeSingle();
+
+    if (existingDbCust) {
+      throw new Error("An account with this email already exists. Please sign in.");
+    }
+
+    const { data: insertedCust, error: insertErr } = await supabase
+      .from("customers")
+      .insert({
+        tenant_id: tenantId,
+        full_name: input.full_name.trim(),
+        email: cleanEmail,
+        phone: cleanPhone,
+        city: input.city?.trim() || "",
+        address: input.address?.trim() || "",
+        orders_count: 0,
+        total_spent: 0,
+      })
+      .select("*")
+      .single();
+
+    if (insertErr || !insertedCust) {
+      throw new Error(insertErr?.message || "Failed to register customer account.");
+    }
+
+    await syncCustomerAuthCredential(tenantId, cleanEmail, effectivePassword, input.full_name.trim());
+    return mapDbCustomerToAccount(insertedCust as Record<string, unknown>);
   }
 
   const store = ensureCustomerMap();
@@ -2518,21 +2666,6 @@ export async function registerCustomerAccount(
     created_at: new Date().toISOString(),
   };
   store.customerCredentials[key] = created;
-
-  if (hasLiveSupabase()) {
-    const supabase = getClient();
-    await supabase.from("customers").upsert(
-      {
-        tenant_id: tenantId,
-        full_name: created.full_name,
-        email: cleanEmail,
-        phone: cleanPhone,
-        city: created.city,
-        address: created.address,
-      },
-      { onConflict: "tenant_id,email" }
-    );
-  }
 
   const existingSummary = store.customers.find(
     (c) => c.tenant_id === tenantId && c.email.toLowerCase() === cleanEmail
@@ -2559,9 +2692,21 @@ export async function registerCustomerAccount(
   return safe;
 }
 
-export function hasRegisteredCustomerAccount(tenantId: string, email: string): boolean {
+export async function hasRegisteredCustomerAccount(tenantId: string, email: string): Promise<boolean> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) return false;
+  if (hasLiveSupabase()) {
+    const supabase = getClient();
+    const { data } = await supabase
+      .from("customers")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .ilike("email", cleanEmail)
+      .maybeSingle();
+    return Boolean(data);
+  }
   const store = ensureCustomerMap();
-  return Boolean(store.customerCredentials[`${tenantId}:${email.trim().toLowerCase()}`]);
+  return Boolean(store.customerCredentials[`${tenantId}:${cleanEmail}`]);
 }
 
 export async function getCustomerPortalData(
@@ -2574,17 +2719,17 @@ export async function getCustomerPortalData(
   pointsSummary: CustomerPointsSummary;
 }> {
   const cleanEmail = email.trim().toLowerCase();
-  const store = ensureCustomerMap();
-  const cred = store.customerCredentials[`${tenantId}:${cleanEmail}`];
   let profile: CustomerAccount | null = null;
-  if (cred) {
-    const { password: _removed, ...safe } = cred;
-    void _removed;
-    profile = safe;
-  }
-
   let orders: Order[] = [];
+
   if (!hasLiveSupabase()) {
+    const store = ensureCustomerMap();
+    const cred = store.customerCredentials[`${tenantId}:${cleanEmail}`];
+    if (cred) {
+      const { password: _removed, ...safe } = cred;
+      void _removed;
+      profile = safe;
+    }
     orders = store.orders
       .filter(
         (o) => o.tenant_id === tenantId && o.customer_email.toLowerCase() === cleanEmail
@@ -2592,13 +2737,25 @@ export async function getCustomerPortalData(
       .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   } else {
     const supabase = getClient();
-    const { data } = await supabase
-      .from("orders")
-      .select("*, items:order_items(*)")
-      .eq("tenant_id", tenantId)
-      .ilike("customer_email", cleanEmail)
-      .order("created_at", { ascending: false });
-    orders = (data ?? []) as Order[];
+    const [{ data: dbCust }, { data: dbOrders }] = await Promise.all([
+      supabase
+        .from("customers")
+        .select("*")
+        .eq("tenant_id", tenantId)
+        .ilike("email", cleanEmail)
+        .maybeSingle(),
+      supabase
+        .from("orders")
+        .select("*, items:order_items(*)")
+        .eq("tenant_id", tenantId)
+        .ilike("customer_email", cleanEmail)
+        .order("created_at", { ascending: false }),
+    ]);
+
+    if (dbCust) {
+      profile = mapDbCustomerToAccount(dbCust as Record<string, unknown>);
+    }
+    orders = (dbOrders ?? []) as Order[];
   }
 
   const earnedPoints = orders
@@ -2638,6 +2795,43 @@ export async function updateCustomerPortalProfile(
   }
 ): Promise<CustomerAccount> {
   const cleanEmail = email.trim().toLowerCase();
+
+  if (hasLiveSupabase()) {
+    const supabase = getClient();
+    const { data: existing } = await supabase
+      .from("customers")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .ilike("email", cleanEmail)
+      .maybeSingle();
+
+    if (!existing) {
+      throw new Error("Customer profile not found.");
+    }
+
+    const updates: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (patch.full_name !== undefined && patch.full_name.trim()) {
+      updates.full_name = patch.full_name.trim();
+    }
+    if (patch.phone !== undefined) updates.phone = patch.phone.trim();
+    if (patch.city !== undefined) updates.city = patch.city.trim();
+    if (patch.address !== undefined) updates.address = patch.address.trim();
+
+    const { data: saved, error } = await supabase
+      .from("customers")
+      .update(updates)
+      .eq("id", existing.id)
+      .select("*")
+      .single();
+
+    if (error || !saved) {
+      throw new Error(error?.message || "Failed to update customer profile.");
+    }
+    return mapDbCustomerToAccount(saved as Record<string, unknown>);
+  }
+
   const store = ensureCustomerMap();
   const key = `${tenantId}:${cleanEmail}`;
   const cred = store.customerCredentials[key];
@@ -2668,4 +2862,92 @@ export async function updateCustomerPortalProfile(
   const { password: _removed, ...safe } = cred;
   void _removed;
   return safe;
+}
+
+export async function listTenantCustomers(opts: {
+  tenantId: string;
+  page?: number;
+  limit?: number;
+  q?: string;
+  source?: "all" | "signup" | "checkout";
+}): Promise<
+  PaginatedResult<Customer> & {
+    stats: { totalCustomers: number; signupOnlyCount: number; checkoutCount: number };
+  }
+> {
+  const { page, limit, from, to } = normalizePagination(opts.page, opts.limit, 20);
+  const q = (opts.q || "").trim().toLowerCase();
+  const source = opts.source || "all";
+
+  if (!hasLiveSupabase()) {
+    const all = getDemoStore().customers.filter((c) => c.tenant_id === opts.tenantId);
+    const stats = {
+      totalCustomers: all.length,
+      signupOnlyCount: all.filter((c) => Number(c.orders_count || 0) === 0).length,
+      checkoutCount: all.filter((c) => Number(c.orders_count || 0) > 0).length,
+    };
+
+    const filtered = all
+      .filter((c) => {
+        if (source === "signup" && Number(c.orders_count || 0) > 0) return false;
+        if (source === "checkout" && Number(c.orders_count || 0) === 0) return false;
+        if (!q) return true;
+        return (
+          c.full_name.toLowerCase().includes(q) ||
+          c.email.toLowerCase().includes(q) ||
+          c.phone.toLowerCase().includes(q) ||
+          c.city.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+
+    return {
+      items: filtered.slice(from, to + 1),
+      total: filtered.length,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
+      stats,
+    };
+  }
+
+  const supabase = getClient();
+  const { data: allRows } = await supabase
+    .from("customers")
+    .select("*")
+    .eq("tenant_id", opts.tenantId)
+    .order("created_at", { ascending: false });
+
+  const all = ((allRows as Customer[]) ?? []).map((c) => ({
+    ...c,
+    orders_count: Number(c.orders_count || 0),
+    total_spent: Number(c.total_spent || 0),
+  }));
+
+  const stats = {
+    totalCustomers: all.length,
+    signupOnlyCount: all.filter((c) => c.orders_count === 0).length,
+    checkoutCount: all.filter((c) => c.orders_count > 0).length,
+  };
+
+  const filtered = all.filter((c) => {
+    if (source === "signup" && c.orders_count > 0) return false;
+    if (source === "checkout" && c.orders_count === 0) return false;
+    if (!q) return true;
+    return (
+      c.full_name.toLowerCase().includes(q) ||
+      c.email.toLowerCase().includes(q) ||
+      (c.phone || "").toLowerCase().includes(q) ||
+      (c.city || "").toLowerCase().includes(q)
+    );
+  });
+
+  return {
+    items: filtered.slice(from, to + 1),
+    total: filtered.length,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
+    stats,
+  };
 }

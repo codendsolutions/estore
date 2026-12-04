@@ -223,6 +223,7 @@ export function StorefrontShell({
             full_name: customerName,
             email: loginEmail,
             phone: customerPhone,
+            password: loginPassword,
           }),
         });
         const json = (await res.json()) as {
@@ -477,7 +478,7 @@ export function StorefrontShell({
                 style={{ color: pathname === accountHref ? primaryColor : undefined }}
                 title={`Signed in as ${loggedInCustomer.email}`}
               >
-                LOGIN
+                ACCOUNT
               </Link>
             ) : (
               <button
@@ -1066,6 +1067,21 @@ export function StorefrontShell({
                       className="mt-1"
                       selectClassName="shrink-0 rounded-lg border border-[#e6decb] bg-[#faf7f2] px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-slate-700"
                       inputClassName="min-w-0 flex-1 rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+                      Password
+                    </label>
+                    <input
+                      type="password"
+                      inputMode="text"
+                      required
+                      minLength={6}
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Create a password (min 6 chars)"
+                      className="mt-1 w-full rounded-lg border border-[#e6decb] bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-700"
                     />
                   </div>
                 </>

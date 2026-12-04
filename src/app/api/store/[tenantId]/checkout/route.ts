@@ -65,7 +65,7 @@ export async function POST(
     let customerCreated = false;
 
     if (!customerSession) {
-      if (hasRegisteredCustomerAccount(tenant.id, cleanEmail)) {
+      if (await hasRegisteredCustomerAccount(tenant.id, cleanEmail)) {
         return NextResponse.json(
           {
             code: "ACCOUNT_EXISTS",

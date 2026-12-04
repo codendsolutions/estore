@@ -15,6 +15,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingCart,
+  UserCheck,
   Users,
   X,
 } from "lucide-react";
@@ -30,6 +31,7 @@ import type { AdminPermission, AdminRole, Tenant } from "@/types/store";
 const PERMISSION_ICONS: Record<AdminPermission, typeof LayoutDashboard> = {
   overview: LayoutDashboard,
   orders: ShoppingCart,
+  customers: UserCheck,
   products: Package,
   pages: FileText,
   analytics: BarChart3,

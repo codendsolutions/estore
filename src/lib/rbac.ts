@@ -21,6 +21,12 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     shortDesc: "Manage & track customer orders",
   },
   {
+    permission: "customers",
+    href: "/admin/customers",
+    label: "Signups",
+    shortDesc: "Customer signups, checkout leads & contact",
+  },
+  {
     permission: "products",
     href: "/admin/products",
     label: "Products",
@@ -59,8 +65,8 @@ export const ROLE_LABELS: Record<AdminRole, string> = {
 };
 
 export const ROLE_DEFAULT_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
-  owner: ["overview", "orders", "products", "pages", "analytics", "users", "settings"],
-  manager: ["overview", "orders", "products", "pages", "analytics"],
+  owner: ["overview", "orders", "customers", "products", "pages", "analytics", "users", "settings"],
+  manager: ["overview", "orders", "customers", "products", "pages", "analytics"],
   staff: ["overview", "orders", "products"],
 };
 

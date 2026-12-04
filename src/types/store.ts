@@ -382,6 +382,7 @@ export interface VercelDomainStatusResponse {
 export type AdminPermission =
   | "overview"
   | "orders"
+  | "customers"
   | "products"
   | "pages"
   | "analytics"
