@@ -4,12 +4,32 @@ import {
   createBrandTenant,
   getPaginatedTenants,
   getSuperadminMetrics,
+  resolveTenantByHost,
+  resolveTenantByIdentifier,
   resolveTenantForAdminEmail,
   updateTenantSubscriptionOrState,
 } from "@/lib/data-service";
 import { createSupabaseAdminClient, isServiceRoleConfigured } from "@/lib/supabase/server";
+import { slugify } from "@/lib/utils";
 import { addCustomDomainToVercel } from "@/lib/vercel-domains";
 import type { SubscriptionPlan } from "@/types/store";
+
+async function findAuthUserByEmailPaginated(
+  sb: ReturnType<typeof createSupabaseAdminClient>,
+  email: string
+) {
+  const cleanEmail = email.trim().toLowerCase();
+  let page = 1;
+  while (page <= 10) {
+    const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 200 });
+    if (error || !data?.users?.length) return null;
+    const found = data.users.find((u) => u.email?.toLowerCase() === cleanEmail);
+    if (found) return found;
+    if (data.users.length < 200) break;
+    page += 1;
+  }
+  return null;
+}
 
 export async function GET(request: Request) {
   const session = await authorizeSuperadminRequest(request);
@@ -99,11 +119,21 @@ export async function POST(request: Request) {
       rawExpiresAt || new Date(Date.now() + 30 * 86400_000).toISOString();
 
     let tenant = shouldUpsert ? await resolveTenantForAdminEmail(ownerEmail) : null;
+    if (shouldUpsert && !tenant && rawCustomDomain) {
+      tenant = await resolveTenantByHost(rawCustomDomain);
+    }
+    if (shouldUpsert && !tenant && (body.slug || name)) {
+      const candidateSlug = slugify(body.slug || name);
+      if (candidateSlug) {
+        tenant = await resolveTenantByIdentifier(candidateSlug);
+      }
+    }
     const alreadyExisted = Boolean(tenant);
 
     if (tenant) {
       tenant = await updateTenantSubscriptionOrState(tenant.id, {
         ...(name ? { name } : {}),
+        ...(ownerEmail ? { support_email: ownerEmail } : {}),
         subscription_plan: plan,
         subscription_expires_at: expiresAt,
         ...(rawMonthlyFee !== undefined ? { monthly_fee: Number(rawMonthlyFee) } : {}),
@@ -111,16 +141,18 @@ export async function POST(request: Request) {
         ...(rawCustomDomain ? { custom_domain: rawCustomDomain } : {}),
       });
 
-      if (ownerPassword && ownerPassword.length >= 6 && isServiceRoleConfigured()) {
+      if (isServiceRoleConfigured()) {
         const sb = createSupabaseAdminClient();
-        const usersList = await sb.auth.admin.listUsers({ perPage: 200 });
-        const existingAuthUser = usersList.data?.users?.find(
-          (u) => u.email?.toLowerCase() === ownerEmail
-        );
+        const existingAuthUser = await findAuthUserByEmailPaginated(sb, ownerEmail);
+        const validPassword =
+          ownerPassword && ownerPassword.length >= 6 ? ownerPassword : undefined;
+
         if (existingAuthUser) {
           await sb.auth.admin.updateUserById(existingAuthUser.id, {
-            password: ownerPassword,
+            ...(validPassword ? { password: validPassword } : {}),
+            email_confirm: true,
             app_metadata: {
+              ...(existingAuthUser.app_metadata ?? {}),
               tenant_id: tenant.id,
               tenant_slug: tenant.slug,
               role: "owner",
@@ -134,10 +166,10 @@ export async function POST(request: Request) {
             role: "owner",
             is_active: true,
           });
-        } else {
+        } else if (validPassword) {
           const { data: createdAuth } = await sb.auth.admin.createUser({
             email: ownerEmail,
-            password: ownerPassword,
+            password: validPassword,
             email_confirm: true,
             app_metadata: {
               tenant_id: tenant.id,

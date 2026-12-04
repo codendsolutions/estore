@@ -37,12 +37,13 @@ export async function POST(
         permissions: result.admin.permissions,
       });
 
+      const adminRoute = getFirstAllowedAdminRoute(result.admin);
       return NextResponse.json({
         ok: true,
         kind: "admin",
         role: result.admin.role,
         permissions: result.admin.permissions,
-        redirectTo: getFirstAllowedAdminRoute(result.admin),
+        redirectTo: resolved.isCustomDomain ? adminRoute : `/store/${tenant.slug}${adminRoute}`,
       });
     }
 

@@ -128,9 +128,32 @@ export async function middleware(request: NextRequest) {
     });
   }
 
+  // Support /store/<slug>/admin/... and redirect /store/admin on custom domains
+  const customStoreAdminMatch = pathname.match(/^\/store\/([^/]+)\/admin(\/.*)?$/);
+  if (customStoreAdminMatch) {
+    const requestedSlug = decodeURIComponent(customStoreAdminMatch[1]).toLowerCase();
+    if (
+      requestedSlug !== tenant.slug.toLowerCase() &&
+      requestedSlug !== tenant.id.toLowerCase()
+    ) {
+      return new NextResponse("Forbidden: Domain belongs to a different store.", { status: 403 });
+    }
+    const adminSubPath = customStoreAdminMatch[2] || "";
+    const targetUrl = new URL(`/admin${adminSubPath}${search}`, request.url);
+    return NextResponse.redirect(targetUrl);
+  }
+
   // Block accessing another tenant's /store/[otherSlug] prefix directly on a custom domain
   if (pathname.startsWith("/store/")) {
     const requestedSlug = pathname.slice("/store/".length).split("/")[0]?.toLowerCase();
+    const restAfterSlug = pathname.slice(`/store/${requestedSlug || ""}`.length);
+    if (
+      requestedSlug === "admin" &&
+      tenant.slug.toLowerCase() !== "admin" &&
+      tenant.id.toLowerCase() !== "admin"
+    ) {
+      return NextResponse.redirect(new URL(`/admin${restAfterSlug}${search}`, request.url));
+    }
     if (
       requestedSlug &&
       requestedSlug !== tenant.slug.toLowerCase() &&

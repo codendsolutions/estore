@@ -1590,7 +1590,7 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
     .single();
   if (tenantErr) throw new Error(tenantErr.message);
 
-  // Create owner user in Supabase Auth with tenant_id claim
+  // Create or link owner user in Supabase Auth with tenant_id claim
   const { data: authData, error: authErr } = await supabase.auth.admin.createUser({
     email: tenant.support_email,
     password: input.ownerPassword,
@@ -1601,18 +1601,54 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
       role: "owner",
     },
   });
-  if (authErr) {
-    await supabase.from("tenants").delete().eq("id", tenant.id);
-    throw new Error(`Owner signup failed: ${authErr.message}`);
+
+  let ownerAuthUser = authData?.user ?? null;
+  if (authErr || !ownerAuthUser) {
+    const existingAuthUser = await findSupabaseAuthUserByEmail(tenant.support_email);
+    if (existingAuthUser) {
+      const { data: otherProfile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", existingAuthUser.id)
+        .maybeSingle();
+
+      if (otherProfile?.tenant_id && otherProfile.tenant_id !== tenant.id) {
+        await supabase.from("tenants").delete().eq("id", tenant.id);
+        throw new Error(`Owner email ${tenant.support_email} is already assigned to another store.`);
+      }
+
+      const { data: updatedAuth, error: updAuthErr } = await supabase.auth.admin.updateUserById(
+        existingAuthUser.id,
+        {
+          password: input.ownerPassword,
+          email_confirm: true,
+          app_metadata: {
+            ...(existingAuthUser.app_metadata ?? {}),
+            tenant_id: tenant.id,
+            tenant_slug: tenant.slug,
+            role: "owner",
+          },
+        }
+      );
+      if (updAuthErr || !updatedAuth.user) {
+        await supabase.from("tenants").delete().eq("id", tenant.id);
+        throw new Error(`Owner signup failed: ${updAuthErr?.message || authErr?.message}`);
+      }
+      ownerAuthUser = updatedAuth.user;
+    } else {
+      await supabase.from("tenants").delete().eq("id", tenant.id);
+      throw new Error(`Owner signup failed: ${authErr?.message || "Could not create owner user."}`);
+    }
   }
 
-  if (authData.user) {
-    await supabase.from("profiles").insert({
-      id: authData.user.id,
+  if (ownerAuthUser) {
+    await supabase.from("profiles").upsert({
+      id: ownerAuthUser.id,
       tenant_id: tenant.id,
       full_name: `${tenant.name} Owner`,
       email: tenant.support_email,
       role: "owner",
+      is_active: true,
     });
   }
 
@@ -1723,6 +1759,7 @@ export async function updateTenantSubscriptionOrState(
   tenantId: string,
   updates: {
     name?: string;
+    support_email?: string;
     is_suspended?: boolean;
     subscription_plan?: SubscriptionPlan;
     subscription_status?: SubscriptionStatus;
@@ -1784,6 +1821,9 @@ export async function updateTenantSubscriptionOrState(
 
   const patch: Partial<Tenant> = {
     ...(updates.name !== undefined && updates.name.trim() ? { name: updates.name.trim() } : {}),
+    ...(updates.support_email !== undefined && updates.support_email.trim()
+      ? { support_email: updates.support_email.trim().toLowerCase() }
+      : {}),
     ...(updates.is_suspended !== undefined ? { is_suspended: updates.is_suspended } : {}),
     ...(updates.subscription_plan !== undefined
       ? { subscription_plan: updates.subscription_plan }
@@ -1856,6 +1896,52 @@ export async function updateTenantSubscriptionOrState(
   return data as Tenant;
 }
 
+async function isEmailAdminForTenant(tenantId: string, cleanEmail: string): Promise<boolean> {
+  if (!cleanEmail) return false;
+
+  if (!hasLiveSupabase()) {
+    const store = ensureStoreUsersInitialized(tenantId);
+    const tenant = store.tenants.find((t) => t.id === tenantId);
+    return (
+      store.storeUsers.some(
+        (u) => u.tenant_id === tenantId && u.email.toLowerCase() === cleanEmail
+      ) ||
+      Boolean(
+        store.ownerCredentials[cleanEmail] &&
+          store.ownerCredentials[cleanEmail].tenantId === tenantId
+      ) ||
+      Boolean(tenant && tenant.support_email.toLowerCase() === cleanEmail) ||
+      cleanEmail === "test@estore.com"
+    );
+  }
+
+  const supabase = getClient();
+  const [{ data: profileMatch }, { data: tenantMatch }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .ilike("email", cleanEmail)
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("tenants")
+      .select("id, support_email")
+      .eq("id", tenantId)
+      .maybeSingle(),
+  ]);
+
+  if (profileMatch) return true;
+  if (
+    tenantMatch &&
+    typeof tenantMatch.support_email === "string" &&
+    tenantMatch.support_email.trim().toLowerCase() === cleanEmail
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export async function authenticateTenantOwner(
   tenantId: string,
   email: string,
@@ -1892,7 +1978,10 @@ export async function authenticateTenantOwner(
     }
 
     const cred = store.ownerCredentials[cleanEmail];
-    if (cred && cred.tenantId === tenantId && cred.password === password) {
+    if (cred && cred.tenantId === tenantId) {
+      if (cred.password !== password) {
+        throw new Error("Invalid email or password.");
+      }
       return {
         userId: `demo-${tenantId}`,
         email: cleanEmail,
@@ -1905,9 +1994,11 @@ export async function authenticateTenantOwner(
     if (
       tenant &&
       (cleanEmail === tenant.support_email.toLowerCase() ||
-        cleanEmail === "test@estore.com") &&
-      password === "12345678"
+        cleanEmail === "test@estore.com")
     ) {
+      if (password !== "12345678") {
+        throw new Error("Invalid email or password.");
+      }
       return {
         userId: `demo-${tenantId}`,
         email: cleanEmail,
@@ -1926,40 +2017,68 @@ export async function authenticateTenantOwner(
     password,
   });
   if (signInErr || !signInData.user) {
-    throw new Error(signInErr?.message || "Invalid email or password.");
+    throw new Error("Invalid email or password.");
   }
 
   const user = signInData.user;
   const metaTenant = user.app_metadata?.tenant_id as string | undefined;
-  let resolvedTenantId = metaTenant;
+
+  const [{ data: profileById }, { data: profileByTenantEmail }, tenantRow] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("tenant_id, full_name, role, permissions, is_active")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("id, tenant_id, full_name, role, permissions, is_active")
+      .eq("tenant_id", tenantId)
+      .ilike("email", cleanEmail)
+      .limit(1)
+      .maybeSingle(),
+    resolveTenantByIdentifier(tenantId),
+  ]);
+
+  const matchedProfile = profileByTenantEmail ?? profileById;
+  if (matchedProfile?.is_active === false) {
+    throw new Error("This user account has been deactivated by the store admin.");
+  }
+
+  const isSupportOwner =
+    Boolean(tenantRow?.support_email) &&
+    tenantRow!.support_email.trim().toLowerCase() === cleanEmail;
+
+  const authorizedForTenant =
+    profileByTenantEmail?.tenant_id === tenantId ||
+    profileById?.tenant_id === tenantId ||
+    metaTenant === tenantId ||
+    isSupportOwner;
+
+  if (!authorizedForTenant) {
+    throw new Error("Access denied: this account does not belong to the selected store.");
+  }
+
   let role: AdminRole = "owner";
   let fullName = (user.user_metadata?.full_name as string) || user.email || cleanEmail;
   let explicitPermissions: AdminPermission[] | undefined;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("tenant_id, full_name, role, permissions, is_active")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (profile) {
-    if (profile.is_active === false) {
-      throw new Error("This user account has been deactivated by the store admin.");
+  if (matchedProfile && (matchedProfile.tenant_id === tenantId || isSupportOwner)) {
+    if (
+      matchedProfile.role === "manager" ||
+      matchedProfile.role === "staff" ||
+      matchedProfile.role === "owner"
+    ) {
+      role = matchedProfile.role;
     }
-    resolvedTenantId = resolvedTenantId || (profile.tenant_id as string | undefined);
-    if (profile.role === "manager" || profile.role === "staff" || profile.role === "owner") {
-      role = profile.role;
+    if (typeof matchedProfile.full_name === "string" && matchedProfile.full_name.trim()) {
+      fullName = matchedProfile.full_name;
     }
-    if (typeof profile.full_name === "string" && profile.full_name.trim()) {
-      fullName = profile.full_name;
+    if (Array.isArray(matchedProfile.permissions)) {
+      explicitPermissions = matchedProfile.permissions as AdminPermission[];
     }
-    if (Array.isArray(profile.permissions)) {
-      explicitPermissions = profile.permissions as AdminPermission[];
-    }
-  }
-
-  if (resolvedTenantId !== tenantId) {
-    throw new Error("Access denied: this account does not belong to the selected store.");
+  } else if (isSupportOwner) {
+    fullName = tenantRow?.name ? `${tenantRow.name} Owner` : fullName;
+    role = "owner";
   }
 
   return {
@@ -2177,6 +2296,18 @@ export async function createStoreUser(
 
   if (hasLiveSupabase()) {
     const supabase = getClient();
+    const { data: existingProfile } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .ilike("email", cleanEmail)
+      .limit(1)
+      .maybeSingle();
+
+    if (existingProfile) {
+      throw new Error("A team user with this email already exists in this store.");
+    }
+
     const { data: createdAuth, error: authErr } = await supabase.auth.admin.createUser({
       email: cleanEmail,
       password: input.password,
@@ -2184,14 +2315,49 @@ export async function createStoreUser(
       app_metadata: { tenant_id: tenantId, role: input.role },
       user_metadata: { full_name: input.full_name.trim() || cleanEmail },
     });
-    if (authErr || !createdAuth.user) {
-      throw new Error(authErr?.message || "Failed to create team user in database.");
+
+    let targetUserId = createdAuth?.user?.id || "";
+    if (authErr || !targetUserId) {
+      const existingAuthUser = await findSupabaseAuthUserByEmail(cleanEmail);
+      if (!existingAuthUser) {
+        throw new Error(authErr?.message || "Failed to create team user in database.");
+      }
+      const { data: otherProfile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", existingAuthUser.id)
+        .maybeSingle();
+
+      if (otherProfile?.tenant_id && otherProfile.tenant_id !== tenantId) {
+        throw new Error("This email is already assigned to another store's admin team.");
+      }
+
+      const { data: updatedAuth, error: updErr } = await supabase.auth.admin.updateUserById(
+        existingAuthUser.id,
+        {
+          password: input.password,
+          email_confirm: true,
+          app_metadata: {
+            ...(existingAuthUser.app_metadata ?? {}),
+            tenant_id: tenantId,
+            role: input.role,
+          },
+          user_metadata: {
+            ...(existingAuthUser.user_metadata ?? {}),
+            full_name: input.full_name.trim() || cleanEmail,
+          },
+        }
+      );
+      if (updErr || !updatedAuth.user) {
+        throw new Error(updErr?.message || "Failed to link existing user to team.");
+      }
+      targetUserId = updatedAuth.user.id;
     }
 
     const { data: inserted, error: profErr } = await supabase
       .from("profiles")
       .upsert({
-        id: createdAuth.user.id,
+        id: targetUserId,
         tenant_id: tenantId,
         full_name: input.full_name.trim() || cleanEmail,
         email: cleanEmail,
@@ -2571,31 +2737,20 @@ export async function authenticateUnifiedAccount(
     throw new Error("Email and password are required.");
   }
 
-  if (!hasLiveSupabase()) {
-    const store = ensureStoreUsersInitialized(tenantId);
-    const isTeamOrOwnerEmail =
-      store.storeUsers.some(
-        (u) => u.tenant_id === tenantId && u.email.toLowerCase() === cleanEmail
-      ) ||
-      Boolean(
-        store.ownerCredentials[cleanEmail] &&
-          store.ownerCredentials[cleanEmail].tenantId === tenantId
-      ) ||
-      cleanEmail === "test@estore.com";
-
-    if (isTeamOrOwnerEmail) {
-      const admin = await authenticateTenantOwner(tenantId, cleanEmail, password);
-      return { kind: "admin", admin };
-    }
-
-    const customer = await authenticateCustomerAccount(tenantId, cleanEmail, password);
-    return { kind: "customer", customer };
+  const isTeamOrOwnerEmail = await isEmailAdminForTenant(tenantId, cleanEmail);
+  if (isTeamOrOwnerEmail) {
+    const admin = await authenticateTenantOwner(tenantId, cleanEmail, password);
+    return { kind: "admin", admin };
   }
 
   try {
     const admin = await authenticateTenantOwner(tenantId, cleanEmail, password);
     return { kind: "admin", admin };
-  } catch {
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    if (msg.includes("deactivated") || msg.includes("Access denied")) {
+      throw err;
+    }
     const customer = await authenticateCustomerAccount(tenantId, cleanEmail, password);
     return { kind: "customer", customer };
   }
@@ -2613,6 +2768,11 @@ export async function registerCustomerAccount(
   }
 ): Promise<CustomerAccount> {
   const cleanEmail = input.email.trim().toLowerCase();
+  if (await isEmailAdminForTenant(tenantId, cleanEmail)) {
+    throw new Error(
+      "This email belongs to a store admin or team account. Please switch to Sign In."
+    );
+  }
   const rawPhone = input.phone?.trim() || "";
   let cleanPhone = rawPhone;
   if (rawPhone) {

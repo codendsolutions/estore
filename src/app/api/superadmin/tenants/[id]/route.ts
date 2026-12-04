@@ -59,6 +59,12 @@ export async function PATCH(
 
     const body = (await request.json()) as {
       name?: string;
+      ownerEmail?: string;
+      owner_email?: string;
+      email?: string;
+      ownerPassword?: string;
+      owner_password?: string;
+      password?: string;
       is_suspended?: boolean;
       isSuspended?: boolean;
       subscription_plan?: SubscriptionPlan;
@@ -77,8 +83,15 @@ export async function PATCH(
       domain?: string | null;
     };
 
+    const nextOwnerEmail = (body.ownerEmail || body.owner_email || body.email || "")
+      .trim()
+      .toLowerCase();
+    const nextOwnerPassword =
+      (body.ownerPassword || body.owner_password || body.password || "").trim();
+
     const normalizedUpdates = {
       name: body.name,
+      ...(nextOwnerEmail ? { support_email: nextOwnerEmail } : {}),
       is_suspended: body.is_suspended ?? body.isSuspended,
       subscription_plan: body.subscription_plan ?? body.subscriptionPlan ?? body.plan,
       subscription_status: body.subscription_status,
@@ -88,6 +101,37 @@ export async function PATCH(
       extendDays: body.extendDays,
       subdomain: body.subdomain,
     };
+
+    if (nextOwnerPassword.length >= 6 && isServiceRoleConfigured()) {
+      const sb = createSupabaseAdminClient();
+      const targetEmail = nextOwnerEmail || existing.support_email?.toLowerCase() || "";
+      if (targetEmail) {
+        const { data: listData } = await sb.auth.admin.listUsers({ perPage: 200 });
+        const authUser = listData?.users?.find(
+          (u) => u.email?.toLowerCase() === targetEmail
+        );
+        if (authUser) {
+          await sb.auth.admin.updateUserById(authUser.id, {
+            password: nextOwnerPassword,
+            email_confirm: true,
+            app_metadata: {
+              ...(authUser.app_metadata ?? {}),
+              tenant_id: existing.id,
+              tenant_slug: existing.slug,
+              role: "owner",
+            },
+          });
+          await sb.from("profiles").upsert({
+            id: authUser.id,
+            tenant_id: existing.id,
+            full_name: `${body.name?.trim() || existing.name} Owner`,
+            email: targetEmail,
+            role: "owner",
+            is_active: true,
+          });
+        }
+      }
+    }
 
     const incomingDomain =
       body.custom_domain !== undefined
