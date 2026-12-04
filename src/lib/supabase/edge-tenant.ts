@@ -17,6 +17,7 @@ interface CacheEntry {
 
 const CACHE_TTL_MS = 30_000;
 const hostCache = new Map<string, CacheEntry>();
+const slugCache = new Map<string, CacheEntry>();
 
 export function normalizeHost(rawHost: string | null): string {
   if (!rawHost) return "";
@@ -68,6 +69,7 @@ export function extractSubdomainSlug(host: string): string | null {
 export function invalidateEdgeTenantCache(host?: string): void {
   if (!host) {
     hostCache.clear();
+    slugCache.clear();
     return;
   }
   const clean = normalizeHost(host);
@@ -75,6 +77,78 @@ export function invalidateEdgeTenantCache(host?: string): void {
   hostCache.delete(clean);
   hostCache.delete(bare);
   hostCache.delete(`www.${bare}`);
+  slugCache.clear();
+}
+
+export async function getTenantBySlugEdge(rawSlug: string): Promise<EdgeTenantMatch | null> {
+  const slug = rawSlug.trim().toLowerCase();
+  if (!slug || !/^[a-z0-9-]+$/.test(slug)) return null;
+
+  const cached = slugCache.get(slug);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.tenant;
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseKey || supabaseUrl.includes("your-project-id")) {
+    const demoMatch: EdgeTenantMatch | null =
+      slug === "demo"
+        ? {
+            id: "11111111-1111-4111-8111-111111111111",
+            slug: "demo",
+            name: "CodEnd E-Commerce",
+            subdomain: "demo.platform.local",
+            custom_domain: null,
+            root_domain: null,
+            is_suspended: false,
+            subscription_status: "active",
+            subscription_expires_at: new Date(Date.now() + 30 * 86400_000).toISOString(),
+          }
+        : slug === "aura-atelier"
+          ? {
+              id: "55555555-5555-4555-8555-555555555501",
+              slug: "aura-atelier",
+              name: "Aura Atelier",
+              subdomain: "aura-atelier.platform.local",
+              custom_domain: "shop.auraatelier.example",
+              root_domain: "shop.auraatelier.example",
+              is_suspended: false,
+              subscription_status: "active",
+              subscription_expires_at: new Date(Date.now() + 30 * 86400_000).toISOString(),
+            }
+          : null;
+    slugCache.set(slug, { tenant: demoMatch, expiresAt: Date.now() + 5_000 });
+    return demoMatch;
+  }
+
+  try {
+    const endpoint = new URL(`${supabaseUrl}/rest/v1/tenants`);
+    endpoint.searchParams.set(
+      "select",
+      "id,slug,name,subdomain,custom_domain,root_domain,is_suspended,subscription_status,subscription_expires_at"
+    );
+    endpoint.searchParams.set("slug", `eq.${slug}`);
+    endpoint.searchParams.set("limit", "1");
+
+    const res = await fetch(endpoint.toString(), {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+
+    const rows = (await res.json()) as EdgeTenantMatch[];
+    const match = rows[0] ?? null;
+    slugCache.set(slug, { tenant: match, expiresAt: Date.now() + CACHE_TTL_MS });
+    return match;
+  } catch {
+    return null;
+  }
 }
 
 export async function getTenantByHostEdge(rawHost: string | null): Promise<EdgeTenantMatch | null> {

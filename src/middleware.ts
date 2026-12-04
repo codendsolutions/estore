@@ -2,11 +2,20 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   extractSubdomainSlug,
   getTenantByHostEdge,
+  getTenantBySlugEdge,
   isPlatformRootHost,
   normalizeHost,
 } from "@/lib/supabase/edge-tenant";
 
 const STATIC_ASSET_REGEX = /\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2|css|js|map)$/i;
+const PLATFORM_RESERVED_PREFIXES = new Set([
+  "admin",
+  "superadmin",
+  "api",
+  "store",
+  "robots.txt",
+  "sitemap.xml",
+]);
 
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -42,6 +51,37 @@ export async function middleware(request: NextRequest) {
           headers: requestHeaders,
         },
       });
+    }
+
+    // Support direct /<slug> and /<slug>/... storefront & admin URLs on the main domain
+    const directMatch = pathname.match(/^\/([^/]+)(\/.*)?$/);
+    if (directMatch) {
+      const candidate = decodeURIComponent(directMatch[1]).toLowerCase();
+      const restPath = directMatch[2] || "";
+      if (!PLATFORM_RESERVED_PREFIXES.has(candidate)) {
+        const slugTenant = await getTenantBySlugEdge(candidate);
+        if (slugTenant) {
+          if (restPath === "/admin" || restPath.startsWith("/admin/")) {
+            const adminSubPath = restPath.slice("/admin".length);
+            const targetUrl = new URL(`/admin${adminSubPath}${search}`, request.url);
+            if (!targetUrl.searchParams.has("store")) {
+              targetUrl.searchParams.set("store", slugTenant.slug);
+            }
+            const requestHeaders = new Headers(request.headers);
+            requestHeaders.set("x-tenant-slug", slugTenant.slug);
+            return NextResponse.rewrite(targetUrl, {
+              request: {
+                headers: requestHeaders,
+              },
+            });
+          }
+          const normalizedRest = restPath.startsWith("/product/")
+            ? `/products/${restPath.slice("/product/".length)}`
+            : restPath;
+          const rewriteUrl = new URL(`/store/${slugTenant.slug}${normalizedRest}${search}`, request.url);
+          return NextResponse.rewrite(rewriteUrl);
+        }
+      }
     }
 
     // Platform root host: Super Admin, Demo & direct /store/[tenantId] routes

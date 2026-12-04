@@ -89,6 +89,32 @@ export async function resolveTenantByIdentifier(identifier: string): Promise<Ten
   return (data as Tenant | null) ?? null;
 }
 
+export async function resolveDefaultRootTenant(): Promise<Tenant | null> {
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    return (
+      store.tenants.find((t) => !t.is_suspended && t.slug !== "demo") ??
+      store.tenants.find((t) => t.slug === "demo") ??
+      store.tenants[0] ??
+      null
+    );
+  }
+
+  const supabase = getClient();
+  const { data: brandTenant } = await supabase
+    .from("tenants")
+    .select("*")
+    .eq("is_suspended", false)
+    .neq("slug", "demo")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (brandTenant) return brandTenant as Tenant;
+
+  return resolveTenantByIdentifier("demo");
+}
+
 export async function resolveTenantByHost(rawHost: string | null): Promise<Tenant | null> {
   const host = normalizeHost(rawHost);
   if (!host) return null;
