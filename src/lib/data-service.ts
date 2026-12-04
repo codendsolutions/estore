@@ -1765,6 +1765,20 @@ export async function updateTenantSubscriptionOrState(
       const pair = normalizeCustomDomainPair(updates.custom_domain);
       nextCustomDomain = pair.customDomain;
       nextRootDomain = updates.root_domain ?? pair.rootDomain;
+
+      const conflictByCustom = await resolveTenantByHost(nextCustomDomain);
+      const conflictByRoot = await resolveTenantByHost(nextRootDomain);
+      const conflict =
+        conflictByCustom && conflictByCustom.id !== existing.id
+          ? conflictByCustom
+          : conflictByRoot && conflictByRoot.id !== existing.id
+            ? conflictByRoot
+            : null;
+      if (conflict) {
+        throw new Error(
+          `Custom domain "${nextCustomDomain}" is already assigned to store "${conflict.name}" (${conflict.support_email || conflict.slug}).`
+        );
+      }
     }
   }
 

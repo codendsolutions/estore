@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { authorizeSuperadminRequest } from "@/lib/auth";
 import {
+  resolveTenantByHost,
   resolveTenantByIdentifier,
   resolveTenantForAdminEmail,
   updateTenantSubscriptionOrState,
@@ -106,6 +107,18 @@ export async function POST(request: Request) {
     const tenant = await findTenant(tenantRef);
     if (!tenant) {
       return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
+    }
+
+    const existingOwner =
+      (await resolveTenantByHost(normalized.customDomain)) ||
+      (await resolveTenantByHost(normalized.rootDomain));
+    if (existingOwner && existingOwner.id !== tenant.id) {
+      return NextResponse.json(
+        {
+          error: `Custom domain "${normalized.customDomain}" is already assigned to "${existingOwner.name}" (${existingOwner.support_email || existingOwner.slug}). Remove it from that store first.`,
+        },
+        { status: 409 }
+      );
     }
 
     if (
