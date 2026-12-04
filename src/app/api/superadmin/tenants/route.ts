@@ -120,7 +120,41 @@ export async function POST(request: Request) {
         if (existingAuthUser) {
           await sb.auth.admin.updateUserById(existingAuthUser.id, {
             password: ownerPassword,
+            app_metadata: {
+              tenant_id: tenant.id,
+              tenant_slug: tenant.slug,
+              role: "owner",
+            },
           });
+          await sb.from("profiles").upsert({
+            id: existingAuthUser.id,
+            tenant_id: tenant.id,
+            full_name: `${tenant.name} Owner`,
+            email: ownerEmail,
+            role: "owner",
+            is_active: true,
+          });
+        } else {
+          const { data: createdAuth } = await sb.auth.admin.createUser({
+            email: ownerEmail,
+            password: ownerPassword,
+            email_confirm: true,
+            app_metadata: {
+              tenant_id: tenant.id,
+              tenant_slug: tenant.slug,
+              role: "owner",
+            },
+          });
+          if (createdAuth?.user) {
+            await sb.from("profiles").upsert({
+              id: createdAuth.user.id,
+              tenant_id: tenant.id,
+              full_name: `${tenant.name} Owner`,
+              email: ownerEmail,
+              role: "owner",
+              is_active: true,
+            });
+          }
         }
       }
     } else {
