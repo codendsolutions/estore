@@ -46,11 +46,21 @@ export async function createSupabaseServerClient() {
 
 let serviceClient: SupabaseClient | null = null;
 
+/**
+ * Privileged service-role client for server-side DB & Admin Auth operations.
+ * NEVER call auth.signInWithPassword() on this client — doing so stores a user
+ * JWT in memory and strips service_role privileges (causing RLS 42501 errors).
+ */
 export function createSupabaseAdminClient(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!url || !serviceKey) {
     throw new Error("SUPABASE_SERVICE_ROLE_KEY is required for admin operations.");
+  }
+  if (serviceKey.startsWith("sb_publishable_")) {
+    throw new Error(
+      "SUPABASE_SERVICE_ROLE_KEY is configured with a publishable/anon key instead of the secret/service_role key."
+    );
   }
   if (!serviceClient) {
     serviceClient = createClient(url, serviceKey, {
@@ -61,4 +71,24 @@ export function createSupabaseAdminClient(): SupabaseClient {
     });
   }
   return serviceClient;
+}
+
+/**
+ * Isolated ephemeral client solely for verifying user email/password via signInWithPassword
+ * so the privileged service-role singleton never receives a user JWT.
+ */
+export function createSupabaseAuthVerifierClient(): SupabaseClient {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !key) {
+    throw new Error("Supabase environment variables are missing.");
+  }
+  return createClient(url, key, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
 }

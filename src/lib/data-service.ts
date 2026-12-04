@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { getDemoStore } from "@/lib/demo-store";
 import {
   createSupabaseAdminClient,
+  createSupabaseAuthVerifierClient,
   isServiceRoleConfigured,
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
@@ -1905,7 +1906,8 @@ export async function authenticateTenantOwner(
   }
 
   const supabase = getClient();
-  const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
+  const authVerifier = createSupabaseAuthVerifierClient();
+  const { data: signInData, error: signInErr } = await authVerifier.auth.signInWithPassword({
     email: cleanEmail,
     password,
   });
@@ -1979,7 +1981,8 @@ export async function authenticateAdminAutoResolve(
   }
 
   const supabase = getClient();
-  const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
+  const authVerifier = createSupabaseAuthVerifierClient();
+  const { data: signInData, error: signInErr } = await authVerifier.auth.signInWithPassword({
     email: cleanEmail,
     password,
   });
@@ -2486,7 +2489,8 @@ export async function authenticateCustomerAccount(
     }
 
     if (authUser) {
-      const { error: signInErr } = await supabase.auth.signInWithPassword({
+      const authVerifier = createSupabaseAuthVerifierClient();
+      const { error: signInErr } = await authVerifier.auth.signInWithPassword({
         email: cleanEmail,
         password,
       });

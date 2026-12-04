@@ -5,7 +5,10 @@ import {
   createSuperadminCookie,
   getSuperadminCredentials,
 } from "@/lib/auth";
-import { createSupabaseAdminClient, isServiceRoleConfigured } from "@/lib/supabase/server";
+import {
+  createSupabaseAuthVerifierClient,
+  isSupabaseServerConfigured,
+} from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
   const session = await authorizeSuperadminRequest(request);
@@ -27,8 +30,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, email });
     }
 
-    if (isServiceRoleConfigured()) {
-      const supabase = createSupabaseAdminClient();
+    if (isSupabaseServerConfigured()) {
+      const supabase = createSupabaseAuthVerifierClient();
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (!error && data.user && data.user.app_metadata?.role === "superadmin") {
         await createSuperadminCookie(data.user.email || email);
