@@ -2,8 +2,122 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Save } from "lucide-react";
-import type { StorePage } from "@/types/store";
+import {
+  ArrowDown,
+  ArrowUp,
+  Code2,
+  Eye,
+  LayoutGrid,
+  Plus,
+  Save,
+  Trash2,
+} from "lucide-react";
+import type {
+  EditorialCardsBlockData,
+  FaqBlockData,
+  FeatureHighlightsBlockData,
+  HeroBannerBlockData,
+  PageBlock,
+  PageBlockType,
+  ProductGridBlockData,
+  RichTextBlockData,
+  StorePage,
+} from "@/types/store";
+
+const BLOCK_LABELS: Record<PageBlockType, string> = {
+  hero_banner: "Hero Banner",
+  editorial_cards: "Editorial Cards",
+  product_grid: "Product Grid",
+  feature_highlights: "Feature Highlights",
+  rich_text: "Rich Text",
+  faq: "FAQ Accordion",
+};
+
+function createDefaultBlock(type: PageBlockType): PageBlock {
+  const id = `blk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  switch (type) {
+    case "hero_banner":
+      return {
+        id,
+        type,
+        data: {
+          badge: "Featured Collection",
+          headline: "Crafted for Everyday Rituals",
+          subheadline: "Discover our signature essentials formulated for clarity and comfort.",
+          ctaLabel: "Shop Collection",
+          ctaHref: "/products",
+          imageUrl: "/images/hero-beauty.jpg",
+        },
+      };
+    case "editorial_cards":
+      return {
+        id,
+        type,
+        data: {
+          title: "Explore Categories",
+          items: [
+            {
+              title: "Daily Serums",
+              description: "Lightweight active formulas for balanced skin.",
+              imageUrl: "/images/cat-skincare-serum.jpg",
+              ctaLabel: "Shop Serums",
+              ctaHref: "/products",
+            },
+          ],
+        },
+      };
+    case "product_grid":
+      return {
+        id,
+        type,
+        data: {
+          title: "Best Sellers",
+          subtitle: "Customer favorites restocked weekly.",
+          limit: 8,
+          onlyFeatured: false,
+          categoryFilter: "",
+        },
+      };
+    case "feature_highlights":
+      return {
+        id,
+        type,
+        data: {
+          title: "Why Customers Choose Us",
+          items: [
+            {
+              title: "Fast Nationwide Delivery",
+              description: "Dispatched within 24 hours across major cities.",
+              icon: "shipping",
+            },
+          ],
+        },
+      };
+    case "rich_text":
+      return {
+        id,
+        type,
+        data: {
+          title: "Our Story",
+          body: "Share your brand story, craft philosophy, or policy details here.",
+        },
+      };
+    case "faq":
+      return {
+        id,
+        type,
+        data: {
+          title: "Frequently Asked Questions",
+          items: [
+            {
+              question: "How long does shipping take?",
+              answer: "Orders typically arrive in 2-4 business days.",
+            },
+          ],
+        },
+      };
+  }
+}
 
 export function AdminPagesClient({
   initialPages,
@@ -19,16 +133,25 @@ export function AdminPagesClient({
 
   const [title, setTitle] = useState(current?.title || "Home");
   const [seoTitle, setSeoTitle] = useState(current?.seo_title || "");
+  const [seoDescription, setSeoDescription] = useState(current?.seo_description || "");
+  const [isPublished, setIsPublished] = useState(current?.is_published ?? true);
+  const [blocks, setBlocks] = useState<PageBlock[]>(current?.blocks ?? []);
   const [blocksJson, setBlocksJson] = useState(
     JSON.stringify(current?.blocks ?? [], null, 2)
   );
+  const [editorMode, setEditorMode] = useState<"visual" | "json">("visual");
+
+  const [creatingNew, setCreatingNew] = useState(false);
+  const [newSlug, setNewSlug] = useState("");
+  const [newTitle, setNewTitle] = useState("");
+
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!message) return;
-    const timer = setTimeout(() => setMessage(""), 3000);
+    const timer = setTimeout(() => setMessage(""), 3500);
     return () => clearTimeout(timer);
   }, [message]);
 
@@ -36,9 +159,107 @@ export function AdminPagesClient({
     setSelectedSlug(page.slug);
     setTitle(page.title);
     setSeoTitle(page.seo_title || "");
+    setSeoDescription(page.seo_description || "");
+    setIsPublished(page.is_published);
+    setBlocks(page.blocks ?? []);
     setBlocksJson(JSON.stringify(page.blocks ?? [], null, 2));
     setMessage("");
     setError("");
+  }
+
+  function syncBlocks(next: PageBlock[]) {
+    setBlocks(next);
+    setBlocksJson(JSON.stringify(next, null, 2));
+  }
+
+  function switchMode(nextMode: "visual" | "json") {
+    setError("");
+    if (nextMode === "visual" && editorMode === "json") {
+      try {
+        const parsed = JSON.parse(blocksJson) as PageBlock[];
+        if (!Array.isArray(parsed)) {
+          setError("Blocks JSON must be an array.");
+          return;
+        }
+        setBlocks(parsed);
+        setEditorMode("visual");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Invalid JSON blocks.");
+      }
+      return;
+    }
+    if (nextMode === "json" && editorMode === "visual") {
+      setBlocksJson(JSON.stringify(blocks, null, 2));
+    }
+    setEditorMode(nextMode);
+  }
+
+  function updateBlockData<T>(idx: number, nextData: T) {
+    syncBlocks(
+      blocks.map((blk, i) => (i === idx ? ({ ...blk, data: nextData } as PageBlock) : blk))
+    );
+  }
+
+  function moveBlock(idx: number, dir: -1 | 1) {
+    const target = idx + dir;
+    if (target < 0 || target >= blocks.length) return;
+    const copy = [...blocks];
+    const [moved] = copy.splice(idx, 1);
+    copy.splice(target, 0, moved);
+    syncBlocks(copy);
+  }
+
+  function removeBlock(idx: number) {
+    syncBlocks(blocks.filter((_, i) => i !== idx));
+  }
+
+  async function handleCreateNewPage(e: React.FormEvent) {
+    e.preventDefault();
+    if (locked) return;
+    const cleanSlug = newSlug
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    if (!cleanSlug || !newTitle.trim()) {
+      setError("Provide both a page title and URL slug.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const starterBlocks = [createDefaultBlock("rich_text")];
+      const res = await fetch("/api/admin/pages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug: cleanSlug,
+          title: newTitle.trim(),
+          seo_title: newTitle.trim(),
+          is_published: true,
+          blocks: starterBlocks,
+        }),
+      });
+      const json = (await res.json()) as { page?: StorePage; error?: string };
+      if (!res.ok || !json.page) {
+        setError(json.error || "Failed to create page.");
+        return;
+      }
+      setPages((prev) => {
+        const exists = prev.some((p) => p.slug === json.page!.slug);
+        return exists
+          ? prev.map((p) => (p.slug === json.page!.slug ? json.page! : p))
+          : [...prev, json.page!];
+      });
+      selectPage(json.page);
+      setCreatingNew(false);
+      setNewSlug("");
+      setNewTitle("");
+      setMessage(`Created /${json.page.slug}.`);
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -49,16 +270,28 @@ export function AdminPagesClient({
     setMessage("");
 
     try {
-      const parsedBlocks = JSON.parse(blocksJson);
+      let payloadBlocks = blocks;
+      if (editorMode === "json") {
+        const parsed = JSON.parse(blocksJson);
+        if (!Array.isArray(parsed)) {
+          setError("Blocks JSON must be an array.");
+          setSaving(false);
+          return;
+        }
+        payloadBlocks = parsed as PageBlock[];
+        setBlocks(payloadBlocks);
+      }
+
       const res = await fetch("/api/admin/pages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           slug: current.slug,
-          title,
-          seo_title: seoTitle,
-          is_published: true,
-          blocks: parsedBlocks,
+          title: title.trim() || current.title,
+          seo_title: seoTitle.trim() || null,
+          seo_description: seoDescription.trim() || null,
+          is_published: isPublished,
+          blocks: payloadBlocks,
         }),
       });
       const json = (await res.json()) as { page?: StorePage; error?: string };
@@ -67,7 +300,7 @@ export function AdminPagesClient({
         return;
       }
       setPages((prev) => prev.map((p) => (p.slug === json.page!.slug ? json.page! : p)));
-      setMessage("Page blocks saved successfully.");
+      setMessage("Page content published successfully.");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid JSON blocks.");
@@ -78,30 +311,143 @@ export function AdminPagesClient({
 
   return (
     <div className="grid gap-6 lg:grid-cols-4">
-      <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
-        <p className="px-2 text-xs font-semibold text-slate-500">Storefront Pages</p>
-        {pages.map((p) => (
+      <div className="h-fit space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
+        <div className="flex items-center justify-between px-1">
+          <p className="text-xs font-semibold text-slate-600">Storefront Pages</p>
           <button
-            key={p.id}
             type="button"
-            onClick={() => selectPage(p)}
-            className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium ${
-              selectedSlug === p.slug
-                ? "bg-slate-900 text-white"
-                : "text-slate-700 hover:bg-slate-100"
-            }`}
+            disabled={locked}
+            onClick={() => setCreatingNew((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
           >
-            <span>{p.title}</span>
-            <code className="text-[10px] opacity-75">/{p.slug}</code>
+            <Plus className="h-3 w-3" />
+            New Page
           </button>
-        ))}
+        </div>
+
+        {creatingNew && (
+          <form
+            onSubmit={handleCreateNewPage}
+            className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5"
+          >
+            <input
+              type="text"
+              required
+              placeholder="Page Title (e.g. Shipping Policy)"
+              value={newTitle}
+              onChange={(e) => {
+                const v = e.target.value;
+                setNewTitle(v);
+                if (!newSlug || newSlug === newTitle.toLowerCase().replace(/[^a-z0-9-]+/g, "-")) {
+                  setNewSlug(v.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, ""));
+                }
+              }}
+              className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-slate-900"
+            />
+            <input
+              type="text"
+              required
+              placeholder="slug (e.g. shipping-policy)"
+              value={newSlug}
+              onChange={(e) => setNewSlug(e.target.value)}
+              className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs outline-none focus:border-slate-900"
+            />
+            <div className="flex justify-end gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCreatingNew(false)}
+                className="rounded-md px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-slate-800"
+              >
+                Create
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="space-y-1">
+          {pages.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => selectPage(p)}
+              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition ${
+                selectedSlug === p.slug
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              <span className="flex items-center gap-2 truncate">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    p.is_published ? "bg-emerald-400" : "bg-slate-400"
+                  }`}
+                />
+                <span className="truncate">{p.title}</span>
+              </span>
+              <code className="text-[10px] opacity-75">/{p.slug}</code>
+            </button>
+          ))}
+        </div>
       </div>
 
       <form
         onSubmit={handleSave}
-        className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 lg:col-span-3"
+        className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 lg:col-span-3"
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-2.5">
+            <code className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">
+              /{current?.slug || "home"}
+            </code>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700">
+              <input
+                type="checkbox"
+                checked={isPublished}
+                disabled={locked}
+                onChange={(e) => setIsPublished(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-slate-300 text-slate-900"
+              />
+              <Eye className="h-3 w-3 text-slate-500" />
+              <span>{isPublished ? "Published" : "Draft"}</span>
+            </label>
+          </div>
+
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => switchMode("visual")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition ${
+                editorMode === "visual"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              Visual Builder
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("json")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition ${
+                editorMode === "json"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              Advanced JSON
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
           <div>
             <label className="block text-xs font-medium text-slate-700">Page Title</label>
             <input
@@ -110,7 +456,7 @@ export function AdminPagesClient({
               value={title}
               disabled={locked}
               onChange={(e) => setTitle(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-900 disabled:bg-slate-100"
             />
           </div>
           <div>
@@ -121,23 +467,154 @@ export function AdminPagesClient({
               value={seoTitle}
               disabled={locked}
               onChange={(e) => setSeoTitle(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
+              placeholder="Search result title"
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-900 disabled:bg-slate-100"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700">SEO Description</label>
+            <input
+              type="text"
+              inputMode="text"
+              value={seoDescription}
+              disabled={locked}
+              onChange={(e) => setSeoDescription(e.target.value)}
+              placeholder="Meta description"
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-900 disabled:bg-slate-100"
             />
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-slate-700">
-            Page Builder Blocks (JSON)
-          </label>
-          <textarea
-            rows={14}
-            value={blocksJson}
-            disabled={locked}
-            onChange={(e) => setBlocksJson(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs disabled:opacity-60"
-          />
-        </div>
+        {editorMode === "visual" ? (
+          <div className="space-y-3">
+            {blocks.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs text-slate-500">
+                No content sections yet. Add a section below to build this page.
+              </div>
+            ) : (
+              blocks.map((block, idx) => (
+                <div
+                  key={block.id || idx}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+                >
+                  <div className="mb-3 flex items-center justify-between border-b border-slate-200/80 pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-md bg-slate-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                        {BLOCK_LABELS[block.type] || block.type}
+                      </span>
+                      <span className="text-[11px] text-slate-400">Section #{idx + 1}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={locked || idx === 0}
+                        onClick={() => moveBlock(idx, -1)}
+                        title="Move up"
+                        className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={locked || idx === blocks.length - 1}
+                        onClick={() => moveBlock(idx, 1)}
+                        title="Move down"
+                        className="rounded p-1 text-slate-500 hover:bg-white disabled:opacity-30"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() => removeBlock(idx)}
+                        title="Remove section"
+                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {block.type === "hero_banner" && (
+                    <HeroBlockEditor
+                      data={block.data}
+                      locked={locked}
+                      onChange={(next) => updateBlockData<HeroBannerBlockData>(idx, next)}
+                    />
+                  )}
+                  {block.type === "editorial_cards" && (
+                    <EditorialCardsEditor
+                      data={block.data}
+                      locked={locked}
+                      onChange={(next) => updateBlockData<EditorialCardsBlockData>(idx, next)}
+                    />
+                  )}
+                  {block.type === "product_grid" && (
+                    <ProductGridEditor
+                      data={block.data}
+                      locked={locked}
+                      onChange={(next) => updateBlockData<ProductGridBlockData>(idx, next)}
+                    />
+                  )}
+                  {block.type === "feature_highlights" && (
+                    <FeatureHighlightsEditor
+                      data={block.data}
+                      locked={locked}
+                      onChange={(next) => updateBlockData<FeatureHighlightsBlockData>(idx, next)}
+                    />
+                  )}
+                  {block.type === "rich_text" && (
+                    <RichTextEditor
+                      data={block.data}
+                      locked={locked}
+                      onChange={(next) => updateBlockData<RichTextBlockData>(idx, next)}
+                    />
+                  )}
+                  {block.type === "faq" && (
+                    <FaqEditor
+                      data={block.data}
+                      locked={locked}
+                      onChange={(next) => updateBlockData<FaqBlockData>(idx, next)}
+                    />
+                  )}
+                </div>
+              ))
+            )}
+
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white p-3">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                + Add Section Block
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {(Object.keys(BLOCK_LABELS) as PageBlockType[]).map((type) => (
+                  <button
+                    key={type}
+                    type="button"
+                    disabled={locked}
+                    onClick={() => syncBlocks([...blocks, createDefaultBlock(type)])}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    <Plus className="h-3 w-3" />
+                    {BLOCK_LABELS[type]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <label className="block text-xs font-medium text-slate-700">
+              Page Builder Blocks (Raw JSON)
+            </label>
+            <textarea
+              rows={16}
+              value={blocksJson}
+              disabled={locked}
+              onChange={(e) => setBlocksJson(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs outline-none focus:border-slate-900 disabled:opacity-60"
+            />
+          </div>
+        )}
 
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
@@ -150,15 +627,550 @@ export function AdminPagesClient({
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={locked || saving}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:bg-slate-300"
-        >
-          <Save className="h-3.5 w-3.5" />
-          {saving ? "Saving..." : "Publish Changes"}
-        </button>
+        <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+          <p className="text-xs text-slate-500">{blocks.length} content section(s)</p>
+          <button
+            type="submit"
+            disabled={locked || saving}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:bg-slate-300"
+          >
+            <Save className="h-3.5 w-3.5" />
+            {saving ? "Publishing..." : "Publish Changes"}
+          </button>
+        </div>
       </form>
+    </div>
+  );
+}
+
+function HeroBlockEditor({
+  data,
+  locked,
+  onChange,
+}: {
+  data: HeroBannerBlockData;
+  locked: boolean;
+  onChange: (next: HeroBannerBlockData) => void;
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div>
+        <label className="block text-[11px] font-medium text-slate-600">Badge</label>
+        <input
+          type="text"
+          value={data.badge || ""}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, badge: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
+      <div>
+        <label className="block text-[11px] font-medium text-slate-600">Headline</label>
+        <input
+          type="text"
+          value={data.headline}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, headline: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
+      <div className="sm:col-span-2">
+        <label className="block text-[11px] font-medium text-slate-600">Subheadline</label>
+        <input
+          type="text"
+          value={data.subheadline}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, subheadline: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
+      <div>
+        <label className="block text-[11px] font-medium text-slate-600">CTA Label</label>
+        <input
+          type="text"
+          value={data.ctaLabel}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, ctaLabel: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
+      <div>
+        <label className="block text-[11px] font-medium text-slate-600">CTA Link</label>
+        <input
+          type="text"
+          value={data.ctaHref}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, ctaHref: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs"
+        />
+      </div>
+      <div className="sm:col-span-2">
+        <label className="block text-[11px] font-medium text-slate-600">Banner Image URL</label>
+        <input
+          type="text"
+          value={data.imageUrl}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, imageUrl: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
+    </div>
+  );
+}
+
+function EditorialCardsEditor({
+  data,
+  locked,
+  onChange,
+}: {
+  data: EditorialCardsBlockData;
+  locked: boolean;
+  onChange: (next: EditorialCardsBlockData) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="block text-[11px] font-medium text-slate-600">Section Heading</label>
+        <input
+          type="text"
+          value={data.title || ""}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, title: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
+      <div className="space-y-2">
+        {data.items.map((item, i) => (
+          <div
+            key={i}
+            className="grid gap-2 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-2"
+          >
+            <input
+              type="text"
+              value={item.title}
+              disabled={locked}
+              placeholder="Card Title"
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  items: data.items.map((it, idx) =>
+                    idx === i ? { ...it, title: e.target.value } : it
+                  ),
+                })
+              }
+              className="rounded border border-slate-200 px-2.5 py-1.5 text-xs"
+            />
+            <input
+              type="text"
+              value={item.imageUrl}
+              disabled={locked}
+              placeholder="Image URL"
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  items: data.items.map((it, idx) =>
+                    idx === i ? { ...it, imageUrl: e.target.value } : it
+                  ),
+                })
+              }
+              className="rounded border border-slate-200 px-2.5 py-1.5 text-xs"
+            />
+            <input
+              type="text"
+              value={item.description}
+              disabled={locked}
+              placeholder="Description"
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  items: data.items.map((it, idx) =>
+                    idx === i ? { ...it, description: e.target.value } : it
+                  ),
+                })
+              }
+              className="rounded border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-2"
+            />
+            <input
+              type="text"
+              value={item.ctaLabel}
+              disabled={locked}
+              placeholder="CTA Label"
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  items: data.items.map((it, idx) =>
+                    idx === i ? { ...it, ctaLabel: e.target.value } : it
+                  ),
+                })
+              }
+              className="rounded border border-slate-200 px-2.5 py-1.5 text-xs"
+            />
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={item.ctaHref}
+                disabled={locked}
+                placeholder="/products"
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    items: data.items.map((it, idx) =>
+                      idx === i ? { ...it, ctaHref: e.target.value } : it
+                    ),
+                  })
+                }
+                className="min-w-0 flex-1 rounded border border-slate-200 px-2.5 py-1.5 font-mono text-xs"
+              />
+              <button
+                type="button"
+                disabled={locked}
+                onClick={() =>
+                  onChange({ ...data, items: data.items.filter((_, idx) => idx !== i) })
+                }
+                className="rounded border border-slate-200 px-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        ))}
+        <button
+          type="button"
+          disabled={locked}
+          onClick={() =>
+            onChange({
+              ...data,
+              items: [
+                ...data.items,
+                {
+                  title: "New Card",
+                  description: "Short editorial summary.",
+                  imageUrl: "/images/cat-skincare-serum.jpg",
+                  ctaLabel: "Explore",
+                  ctaHref: "/products",
+                },
+              ],
+            })
+          }
+          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+        >
+          <Plus className="h-3 w-3" />
+          Add Editorial Card
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ProductGridEditor({
+  data,
+  locked,
+  onChange,
+}: {
+  data: ProductGridBlockData;
+  locked: boolean;
+  onChange: (next: ProductGridBlockData) => void;
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div>
+        <label className="block text-[11px] font-medium text-slate-600">Grid Title</label>
+        <input
+          type="text"
+          value={data.title}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, title: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
+      <div>
+        <label className="block text-[11px] font-medium text-slate-600">Subtitle</label>
+        <input
+          type="text"
+          value={data.subtitle || ""}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, subtitle: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
+      <div>
+        <label className="block text-[11px] font-medium text-slate-600">Max Products</label>
+        <input
+          type="number"
+          min={1}
+          max={48}
+          value={data.limit}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, limit: Number(e.target.value) || 8 })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
+      <div>
+        <label className="block text-[11px] font-medium text-slate-600">Category Filter</label>
+        <input
+          type="text"
+          value={data.categoryFilter || ""}
+          disabled={locked}
+          placeholder="Optional (leave blank for all)"
+          onChange={(e) => onChange({ ...data, categoryFilter: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
+      <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-700 sm:col-span-2">
+        <input
+          type="checkbox"
+          checked={Boolean(data.onlyFeatured)}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, onlyFeatured: e.target.checked })}
+          className="h-3.5 w-3.5 rounded border-slate-300 text-slate-900"
+        />
+        <span>Show only featured products</span>
+      </label>
+    </div>
+  );
+}
+
+function FeatureHighlightsEditor({
+  data,
+  locked,
+  onChange,
+}: {
+  data: FeatureHighlightsBlockData;
+  locked: boolean;
+  onChange: (next: FeatureHighlightsBlockData) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="block text-[11px] font-medium text-slate-600">Section Heading</label>
+        <input
+          type="text"
+          value={data.title}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, title: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
+      <div className="space-y-2">
+        {data.items.map((item, i) => (
+          <div
+            key={i}
+            className="grid gap-2 rounded-lg border border-slate-200 bg-white p-2.5 sm:grid-cols-12"
+          >
+            <input
+              type="text"
+              value={item.title}
+              disabled={locked}
+              placeholder="Feature title"
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  items: data.items.map((it, idx) =>
+                    idx === i ? { ...it, title: e.target.value } : it
+                  ),
+                })
+              }
+              className="rounded border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-4"
+            />
+            <input
+              type="text"
+              value={item.description || ""}
+              disabled={locked}
+              placeholder="Short description"
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  items: data.items.map((it, idx) =>
+                    idx === i ? { ...it, description: e.target.value } : it
+                  ),
+                })
+              }
+              className="rounded border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-5"
+            />
+            <select
+              value={item.icon || "check"}
+              disabled={locked}
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  items: data.items.map((it, idx) =>
+                    idx === i
+                      ? {
+                          ...it,
+                          icon: e.target.value as
+                            | "natural"
+                            | "botanical"
+                            | "cruelty_free"
+                            | "shipping"
+                            | "check",
+                        }
+                      : it
+                  ),
+                })
+              }
+              className="rounded border border-slate-200 bg-white px-2 py-1.5 text-xs sm:col-span-2"
+            >
+              <option value="natural">Natural</option>
+              <option value="botanical">Botanical</option>
+              <option value="cruelty_free">Cruelty Free</option>
+              <option value="shipping">Shipping</option>
+              <option value="check">Check</option>
+            </select>
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() =>
+                onChange({ ...data, items: data.items.filter((_, idx) => idx !== i) })
+              }
+              className="flex items-center justify-center rounded text-slate-400 hover:bg-red-50 hover:text-red-600 sm:col-span-1"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          disabled={locked}
+          onClick={() =>
+            onChange({
+              ...data,
+              items: [
+                ...data.items,
+                { title: "New Highlight", description: "Benefit details", icon: "check" },
+              ],
+            })
+          }
+          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+        >
+          <Plus className="h-3 w-3" />
+          Add Feature Highlight
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RichTextEditor({
+  data,
+  locked,
+  onChange,
+}: {
+  data: RichTextBlockData;
+  locked: boolean;
+  onChange: (next: RichTextBlockData) => void;
+}) {
+  return (
+    <div className="space-y-2.5">
+      <div>
+        <label className="block text-[11px] font-medium text-slate-600">Heading</label>
+        <input
+          type="text"
+          value={data.title}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, title: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
+      <div>
+        <label className="block text-[11px] font-medium text-slate-600">Body Copy</label>
+        <textarea
+          rows={4}
+          value={data.body}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, body: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs"
+        />
+      </div>
+    </div>
+  );
+}
+
+function FaqEditor({
+  data,
+  locked,
+  onChange,
+}: {
+  data: FaqBlockData;
+  locked: boolean;
+  onChange: (next: FaqBlockData) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="block text-[11px] font-medium text-slate-600">FAQ Heading</label>
+        <input
+          type="text"
+          value={data.title}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, title: e.target.value })}
+          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
+      <div className="space-y-2">
+        {data.items.map((item, i) => (
+          <div
+            key={i}
+            className="space-y-2 rounded-lg border border-slate-200 bg-white p-2.5"
+          >
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={item.question}
+                disabled={locked}
+                placeholder="Question"
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    items: data.items.map((it, idx) =>
+                      idx === i ? { ...it, question: e.target.value } : it
+                    ),
+                  })
+                }
+                className="min-w-0 flex-1 rounded border border-slate-200 px-2.5 py-1.5 text-xs font-medium"
+              />
+              <button
+                type="button"
+                disabled={locked}
+                onClick={() =>
+                  onChange({ ...data, items: data.items.filter((_, idx) => idx !== i) })
+                }
+                className="rounded px-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <textarea
+              rows={2}
+              value={item.answer}
+              disabled={locked}
+              placeholder="Answer"
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  items: data.items.map((it, idx) =>
+                    idx === i ? { ...it, answer: e.target.value } : it
+                  ),
+                })
+              }
+              className="w-full rounded border border-slate-200 px-2.5 py-1.5 text-xs"
+            />
+          </div>
+        ))}
+        <button
+          type="button"
+          disabled={locked}
+          onClick={() =>
+            onChange({
+              ...data,
+              items: [...data.items, { question: "New Question?", answer: "Answer details." }],
+            })
+          }
+          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+        >
+          <Plus className="h-3 w-3" />
+          Add FAQ Item
+        </button>
+      </div>
     </div>
   );
 }

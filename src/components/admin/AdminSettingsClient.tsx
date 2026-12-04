@@ -2,7 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Globe, Palette, Plus, Save, Tag, Trash2, Truck } from "lucide-react";
+import {
+  CheckCircle2,
+  Globe,
+  Palette,
+  Phone,
+  Plus,
+  Save,
+  Sparkles,
+  Tag,
+  Trash2,
+  Truck,
+} from "lucide-react";
 import { PhoneNumberInput } from "@/components/ui/PhoneNumberInput";
 import type {
   CourierShippingRule,
@@ -10,6 +21,17 @@ import type {
   Tenant,
   TenantThemeSettings,
 } from "@/types/store";
+
+type SettingsTab = "brand" | "contact" | "shipping" | "promos" | "domain";
+
+const TABS: { key: SettingsTab; label: string; icon: React.ComponentType<{ className?: string }> }[] =
+  [
+    { key: "brand", label: "Brand & Theme", icon: Palette },
+    { key: "contact", label: "Contact & Socials", icon: Phone },
+    { key: "shipping", label: "Shipping Couriers", icon: Truck },
+    { key: "promos", label: "Promo Codes", icon: Tag },
+    { key: "domain", label: "Domain & Plan", icon: Globe },
+  ];
 
 export function AdminSettingsClient({
   tenant,
@@ -21,6 +43,8 @@ export function AdminSettingsClient({
   locked: boolean;
 }) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<SettingsTab>("brand");
+
   const [name, setName] = useState(tenant.name);
   const [tagline, setTagline] = useState(tenant.tagline);
   const [currency, setCurrency] = useState(tenant.currency);
@@ -48,7 +72,7 @@ export function AdminSettingsClient({
 
   useEffect(() => {
     if (!message) return;
-    const timer = setTimeout(() => setMessage(""), 3000);
+    const timer = setTimeout(() => setMessage(""), 3500);
     return () => clearTimeout(timer);
   }, [message]);
 
@@ -101,7 +125,7 @@ export function AdminSettingsClient({
         setError(json.error || "Failed to update settings.");
         return;
       }
-      setMessage("Store & theme settings updated.");
+      setMessage("Store & theme settings saved successfully.");
       router.refresh();
     } finally {
       setSaving(false);
@@ -112,495 +136,646 @@ export function AdminSettingsClient({
     <div className="grid gap-6 lg:grid-cols-3">
       <form
         onSubmit={handleSave}
-        className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 lg:col-span-2"
+        className="overflow-hidden rounded-xl border border-slate-200 bg-white lg:col-span-2"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-            <Palette className="h-4 w-4 text-emerald-700" />
-            <span>Quick Storefront Theme Presets</span>
-          </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={locked}
-              onClick={() => applyPreset("botanical")}
-              className="rounded-md border border-[#c5a869] bg-[#1d4332] px-2.5 py-1 text-[11px] font-medium text-white hover:opacity-90"
-            >
-              Botanical Editorial (Forest &amp; Gold)
-            </button>
-            <button
-              type="button"
-              disabled={locked}
-              onClick={() => applyPreset("minimal")}
-              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
-            >
-              Modern Slate
-            </button>
-          </div>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Brand Store Name</label>
-            <input
-              type="text"
-              inputMode="text"
-              value={name}
-              disabled={locked}
-              onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Currency</label>
-            <select
-              value={currency}
-              disabled={locked}
-              onChange={(e) => setCurrency(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
-            >
-              <option value="PKR">PKR</option>
-              <option value="USD">USD</option>
-              <option value="EUR">EUR</option>
-              <option value="GBP">GBP</option>
-              <option value="AED">AED</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-slate-700">Store Tagline</label>
-          <input
-            type="text"
-            inputMode="text"
-            value={tagline}
-            disabled={locked}
-            onChange={(e) => setTagline(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
-          />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Announcement Bar Text
-            </label>
-            <input
-              type="text"
-              inputMode="text"
-              value={announcementBar}
-              disabled={locked}
-              onChange={(e) => setAnnouncementBar(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Header Layout</label>
-            <select
-              value={headerStyle}
-              disabled={locked}
-              onChange={(e) =>
-                setHeaderStyle(e.target.value as "clean" | "centered" | "minimal")
-              }
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
-            >
-              <option value="centered">Centered Editorial (Split Nav)</option>
-              <option value="clean">Clean Left-Aligned</option>
-              <option value="minimal">Minimal</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Primary Theme Color</label>
-            <input
-              type="color"
-              value={themeColor}
-              disabled={locked}
-              onChange={(e) => setThemeColor(e.target.value)}
-              className="mt-1 h-10 w-full rounded-lg border border-slate-200 p-1"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Gold / Accent Border
-            </label>
-            <input
-              type="color"
-              value={accentColor}
-              disabled={locked}
-              onChange={(e) => setAccentColor(e.target.value)}
-              className="mt-1 h-10 w-full rounded-lg border border-slate-200 p-1"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Page Background</label>
-            <input
-              type="color"
-              value={backgroundColor}
-              disabled={locked}
-              onChange={(e) => setBackgroundColor(e.target.value)}
-              className="mt-1 h-10 w-full rounded-lg border border-slate-200 p-1"
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Support Email</label>
-            <input
-              type="email"
-              inputMode="email"
-              value={supportEmail}
-              disabled={locked}
-              onChange={(e) => setSupportEmail(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Footer Note</label>
-            <input
-              type="text"
-              inputMode="text"
-              value={footerText}
-              disabled={locked}
-              onChange={(e) => setFooterText(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Support Phone</label>
-            <PhoneNumberInput
-              value={supportPhone}
-              disabled={locked}
-              onChange={setSupportPhone}
-              className="mt-1"
-              selectClassName="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-slate-900 disabled:bg-slate-100"
-              inputClassName="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 disabled:bg-slate-100"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700">
-              WhatsApp Help Number (Floating Chat Icon)
-            </label>
-            <PhoneNumberInput
-              value={whatsappNumber}
-              disabled={locked}
-              onChange={setWhatsappNumber}
-              className="mt-1"
-              selectClassName="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-slate-900 disabled:bg-slate-100"
-              inputClassName="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 disabled:bg-slate-100"
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Twitter / X URL</label>
-            <input
-              type="url"
-              inputMode="url"
-              value={twitterUrl}
-              disabled={locked}
-              onChange={(e) => setTwitterUrl(e.target.value)}
-              placeholder="https://x.com/yourbrand"
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Instagram URL</label>
-            <input
-              type="url"
-              inputMode="url"
-              value={instagramUrl}
-              disabled={locked}
-              onChange={(e) => setInstagramUrl(e.target.value)}
-              placeholder="https://instagram.com/yourbrand"
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Facebook URL</label>
-            <input
-              type="url"
-              inputMode="url"
-              value={facebookUrl}
-              disabled={locked}
-              onChange={(e) => setFacebookUrl(e.target.value)}
-              placeholder="https://facebook.com/yourbrand"
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-100"
-            />
-          </div>
-        </div>
-
-        {/* City-Wise Courier Delivery Rules */}
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-              <Truck className="h-4 w-4 text-emerald-700" />
-              <span>City-Wise Courier Delivery Charges</span>
-            </div>
-            <button
-              type="button"
-              disabled={locked}
-              onClick={() =>
-                setShippingRules((prev) => [
-                  ...prev,
-                  {
-                    id: `sr-${Date.now()}`,
-                    city: "",
-                    courier_name: "TCS Express",
-                    fee: 250,
-                    estimated_days: "2-3 Days",
-                    is_active: true,
-                  },
-                ])
-              }
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add City Rule
-            </button>
-          </div>
-          <p className="text-xs text-slate-500">
-            Use exact city names (e.g. Lahore, Karachi) or <code>*</code> for default nationwide rate.
-          </p>
-          <div className="space-y-2">
-            {shippingRules.map((rule, idx) => (
-              <div
-                key={rule.id}
-                className="grid gap-2 rounded-lg border border-slate-200 bg-white p-2.5 sm:grid-cols-12 sm:items-center"
+        <div className="flex flex-wrap gap-1 border-b border-slate-200 bg-slate-50 px-4 pt-3">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`inline-flex items-center gap-1.5 rounded-t-lg border-b-2 px-3 py-2 text-xs font-medium transition ${
+                  active
+                    ? "border-slate-900 bg-white text-slate-900"
+                    : "border-transparent text-slate-500 hover:text-slate-800"
+                }`}
               >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="space-y-5 p-5 sm:p-6">
+          {activeTab === "brand" && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                  <Sparkles className="h-4 w-4 text-emerald-700" />
+                  <span>Quick Storefront Theme Presets</span>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={locked}
+                    onClick={() => applyPreset("botanical")}
+                    className="rounded-md border border-[#c5a869] bg-[#1d4332] px-2.5 py-1 text-[11px] font-medium text-white hover:opacity-90"
+                  >
+                    Botanical Editorial (Forest &amp; Gold)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={locked}
+                    onClick={() => applyPreset("minimal")}
+                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    Modern Slate
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Brand Store Name</label>
+                  <input
+                    type="text"
+                    inputMode="text"
+                    value={name}
+                    disabled={locked}
+                    onChange={(e) => setName(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Currency</label>
+                  <select
+                    value={currency}
+                    disabled={locked}
+                    onChange={(e) => setCurrency(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                  >
+                    <option value="PKR">PKR</option>
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="GBP">GBP</option>
+                    <option value="AED">AED</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700">Store Tagline</label>
                 <input
                   type="text"
                   inputMode="text"
-                  value={rule.city}
+                  value={tagline}
                   disabled={locked}
-                  placeholder="City or *"
-                  onChange={(e) =>
-                    setShippingRules((prev) =>
-                      prev.map((r, i) => (i === idx ? { ...r, city: e.target.value } : r))
-                    )
-                  }
-                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-3"
+                  onChange={(e) => setTagline(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
                 />
-                <input
-                  type="text"
-                  inputMode="text"
-                  value={rule.courier_name}
-                  disabled={locked}
-                  placeholder="Courier Company"
-                  onChange={(e) =>
-                    setShippingRules((prev) =>
-                      prev.map((r, i) => (i === idx ? { ...r, courier_name: e.target.value } : r))
-                    )
-                  }
-                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-3"
-                />
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  value={rule.fee}
-                  disabled={locked}
-                  placeholder="Fee"
-                  onChange={(e) =>
-                    setShippingRules((prev) =>
-                      prev.map((r, i) =>
-                        i === idx ? { ...r, fee: Number(e.target.value) || 0 } : r
-                      )
-                    )
-                  }
-                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-2"
-                />
-                <input
-                  type="text"
-                  inputMode="text"
-                  value={rule.estimated_days || ""}
-                  disabled={locked}
-                  placeholder="1-2 Days"
-                  onChange={(e) =>
-                    setShippingRules((prev) =>
-                      prev.map((r, i) => (i === idx ? { ...r, estimated_days: e.target.value } : r))
-                    )
-                  }
-                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-3"
-                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Announcement Bar Text
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="text"
+                    value={announcementBar}
+                    disabled={locked}
+                    onChange={(e) => setAnnouncementBar(e.target.value)}
+                    placeholder="Free delivery on orders above 3000"
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Header Layout</label>
+                  <select
+                    value={headerStyle}
+                    disabled={locked}
+                    onChange={(e) =>
+                      setHeaderStyle(e.target.value as "clean" | "centered" | "minimal")
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                  >
+                    <option value="centered">Centered Editorial (Split Nav)</option>
+                    <option value="clean">Clean Left-Aligned</option>
+                    <option value="minimal">Minimal</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-medium text-slate-700">Primary Color</label>
+                    <code className="text-[10px] text-slate-400">{themeColor}</code>
+                  </div>
+                  <input
+                    type="color"
+                    value={themeColor}
+                    disabled={locked}
+                    onChange={(e) => setThemeColor(e.target.value)}
+                    className="mt-1 h-10 w-full cursor-pointer rounded-lg border border-slate-200 p-1"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-medium text-slate-700">Accent Border</label>
+                    <code className="text-[10px] text-slate-400">{accentColor}</code>
+                  </div>
+                  <input
+                    type="color"
+                    value={accentColor}
+                    disabled={locked}
+                    onChange={(e) => setAccentColor(e.target.value)}
+                    className="mt-1 h-10 w-full cursor-pointer rounded-lg border border-slate-200 p-1"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-medium text-slate-700">Page Background</label>
+                    <code className="text-[10px] text-slate-400">{backgroundColor}</code>
+                  </div>
+                  <input
+                    type="color"
+                    value={backgroundColor}
+                    disabled={locked}
+                    onChange={(e) => setBackgroundColor(e.target.value)}
+                    className="mt-1 h-10 w-full cursor-pointer rounded-lg border border-slate-200 p-1"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeTab === "contact" && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Support Email</label>
+                  <input
+                    type="email"
+                    inputMode="email"
+                    value={supportEmail}
+                    disabled={locked}
+                    onChange={(e) => setSupportEmail(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Footer Note</label>
+                  <input
+                    type="text"
+                    inputMode="text"
+                    value={footerText}
+                    disabled={locked}
+                    onChange={(e) => setFooterText(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Support Phone</label>
+                  <PhoneNumberInput
+                    value={supportPhone}
+                    disabled={locked}
+                    onChange={setSupportPhone}
+                    className="mt-1"
+                    selectClassName="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-slate-900 disabled:bg-slate-100"
+                    inputClassName="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 disabled:bg-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    WhatsApp Help Number (Floating Chat Icon)
+                  </label>
+                  <PhoneNumberInput
+                    value={whatsappNumber}
+                    disabled={locked}
+                    onChange={setWhatsappNumber}
+                    className="mt-1"
+                    selectClassName="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-slate-900 disabled:bg-slate-100"
+                    inputClassName="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 disabled:bg-slate-100"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Twitter / X URL</label>
+                  <input
+                    type="url"
+                    inputMode="url"
+                    value={twitterUrl}
+                    disabled={locked}
+                    onChange={(e) => setTwitterUrl(e.target.value)}
+                    placeholder="https://x.com/yourbrand"
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Instagram URL</label>
+                  <input
+                    type="url"
+                    inputMode="url"
+                    value={instagramUrl}
+                    disabled={locked}
+                    onChange={(e) => setInstagramUrl(e.target.value)}
+                    placeholder="https://instagram.com/yourbrand"
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Facebook URL</label>
+                  <input
+                    type="url"
+                    inputMode="url"
+                    value={facebookUrl}
+                    disabled={locked}
+                    onChange={(e) => setFacebookUrl(e.target.value)}
+                    placeholder="https://facebook.com/yourbrand"
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeTab === "shipping" && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+                  <Truck className="h-4 w-4 text-emerald-700" />
+                  <span>City-Wise Courier Delivery Charges</span>
+                </div>
                 <button
                   type="button"
                   disabled={locked}
                   onClick={() =>
-                    setShippingRules((prev) => prev.filter((_, i) => i !== idx))
+                    setShippingRules((prev) => [
+                      ...prev,
+                      {
+                        id: `sr-${Date.now()}`,
+                        city: "",
+                        courier_name: "TCS Express",
+                        fee: 250,
+                        estimated_days: "2-3 Days",
+                        is_active: true,
+                      },
+                    ])
                   }
-                  className="flex justify-center rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:col-span-1"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Plus className="h-3.5 w-3.5" />
+                  Add City Rule
                 </button>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Promo & Discount Codes */}
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-              <Tag className="h-4 w-4 text-emerald-700" />
-              <span>Promo &amp; Discount Codes</span>
+              <p className="text-xs text-slate-500">
+                Use exact city names (e.g. Lahore, Karachi) or <code>*</code> for default nationwide rate.
+              </p>
+              <div className="space-y-2">
+                {shippingRules.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 py-6 text-center text-xs text-slate-500">
+                    No shipping rules configured yet.
+                  </p>
+                ) : (
+                  shippingRules.map((rule, idx) => (
+                    <div
+                      key={rule.id}
+                      className="grid gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 sm:grid-cols-12 sm:items-center"
+                    >
+                      <input
+                        type="text"
+                        inputMode="text"
+                        value={rule.city}
+                        disabled={locked}
+                        placeholder="City or *"
+                        onChange={(e) =>
+                          setShippingRules((prev) =>
+                            prev.map((r, i) => (i === idx ? { ...r, city: e.target.value } : r))
+                          )
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:col-span-3"
+                      />
+                      <input
+                        type="text"
+                        inputMode="text"
+                        value={rule.courier_name}
+                        disabled={locked}
+                        placeholder="Courier Company"
+                        onChange={(e) =>
+                          setShippingRules((prev) =>
+                            prev.map((r, i) =>
+                              i === idx ? { ...r, courier_name: e.target.value } : r
+                            )
+                          )
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:col-span-3"
+                      />
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        value={rule.fee}
+                        disabled={locked}
+                        placeholder="Fee"
+                        onChange={(e) =>
+                          setShippingRules((prev) =>
+                            prev.map((r, i) =>
+                              i === idx ? { ...r, fee: Number(e.target.value) || 0 } : r
+                            )
+                          )
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:col-span-2"
+                      />
+                      <input
+                        type="text"
+                        inputMode="text"
+                        value={rule.estimated_days || ""}
+                        disabled={locked}
+                        placeholder="1-2 Days"
+                        onChange={(e) =>
+                          setShippingRules((prev) =>
+                            prev.map((r, i) =>
+                              i === idx ? { ...r, estimated_days: e.target.value } : r
+                            )
+                          )
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:col-span-3"
+                      />
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() =>
+                          setShippingRules((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="flex justify-center rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:col-span-1"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
-            <button
-              type="button"
-              disabled={locked}
-              onClick={() =>
-                setPromoCodes((prev) => [
-                  ...prev,
-                  {
-                    id: `pr-${Date.now()}`,
-                    code: "SAVE10",
-                    discount_type: "percent",
-                    discount_value: 10,
-                    min_subtotal: 0,
-                    is_active: true,
-                  },
-                ])
-              }
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Promo Code
-            </button>
-          </div>
-          <div className="space-y-2">
-            {promoCodes.map((promo, idx) => (
-              <div
-                key={promo.id}
-                className="grid gap-2 rounded-lg border border-slate-200 bg-white p-2.5 sm:grid-cols-12 sm:items-center"
-              >
-                <input
-                  type="text"
-                  inputMode="text"
-                  value={promo.code}
-                  disabled={locked}
-                  placeholder="CODE"
-                  onChange={(e) =>
-                    setPromoCodes((prev) =>
-                      prev.map((p, i) =>
-                        i === idx ? { ...p, code: e.target.value.toUpperCase() } : p
-                      )
-                    )
-                  }
-                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-mono text-xs uppercase sm:col-span-3"
-                />
-                <select
-                  value={promo.discount_type}
-                  disabled={locked}
-                  onChange={(e) =>
-                    setPromoCodes((prev) =>
-                      prev.map((p, i) =>
-                        i === idx
-                          ? { ...p, discount_type: e.target.value as "percent" | "fixed" }
-                          : p
-                      )
-                    )
-                  }
-                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs sm:col-span-3"
-                >
-                  <option value="percent">% Percent</option>
-                  <option value="fixed">Fixed Amount</option>
-                </select>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  value={promo.discount_value}
-                  disabled={locked}
-                  placeholder="Value"
-                  onChange={(e) =>
-                    setPromoCodes((prev) =>
-                      prev.map((p, i) =>
-                        i === idx ? { ...p, discount_value: Number(e.target.value) || 0 } : p
-                      )
-                    )
-                  }
-                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-2"
-                />
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  value={promo.min_subtotal ?? 0}
-                  disabled={locked}
-                  placeholder="Min Subtotal"
-                  onChange={(e) =>
-                    setPromoCodes((prev) =>
-                      prev.map((p, i) =>
-                        i === idx ? { ...p, min_subtotal: Number(e.target.value) || 0 } : p
-                      )
-                    )
-                  }
-                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:col-span-3"
-                />
+          )}
+
+          {activeTab === "promos" && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+                  <Tag className="h-4 w-4 text-emerald-700" />
+                  <span>Promo &amp; Discount Codes</span>
+                </div>
                 <button
                   type="button"
                   disabled={locked}
-                  onClick={() => setPromoCodes((prev) => prev.filter((_, i) => i !== idx))}
-                  className="flex justify-center rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:col-span-1"
+                  onClick={() =>
+                    setPromoCodes((prev) => [
+                      ...prev,
+                      {
+                        id: `pr-${Date.now()}`,
+                        code: "SAVE10",
+                        discount_type: "percent",
+                        discount_value: 10,
+                        min_subtotal: 0,
+                        is_active: true,
+                      },
+                    ])
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Promo Code
                 </button>
               </div>
-            ))}
+              <div className="space-y-2">
+                {promoCodes.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 py-6 text-center text-xs text-slate-500">
+                    No promo codes created yet.
+                  </p>
+                ) : (
+                  promoCodes.map((promo, idx) => (
+                    <div
+                      key={promo.id}
+                      className="grid gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 sm:grid-cols-12 sm:items-center"
+                    >
+                      <input
+                        type="text"
+                        inputMode="text"
+                        value={promo.code}
+                        disabled={locked}
+                        placeholder="CODE"
+                        onChange={(e) =>
+                          setPromoCodes((prev) =>
+                            prev.map((p, i) =>
+                              i === idx ? { ...p, code: e.target.value.toUpperCase() } : p
+                            )
+                          )
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs uppercase sm:col-span-3"
+                      />
+                      <select
+                        value={promo.discount_type}
+                        disabled={locked}
+                        onChange={(e) =>
+                          setPromoCodes((prev) =>
+                            prev.map((p, i) =>
+                              i === idx
+                                ? { ...p, discount_type: e.target.value as "percent" | "fixed" }
+                                : p
+                            )
+                          )
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs sm:col-span-3"
+                      >
+                        <option value="percent">% Percent</option>
+                        <option value="fixed">Fixed Amount</option>
+                      </select>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        value={promo.discount_value}
+                        disabled={locked}
+                        placeholder="Value"
+                        onChange={(e) =>
+                          setPromoCodes((prev) =>
+                            prev.map((p, i) =>
+                              i === idx ? { ...p, discount_value: Number(e.target.value) || 0 } : p
+                            )
+                          )
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:col-span-2"
+                      />
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        value={promo.min_subtotal ?? 0}
+                        disabled={locked}
+                        placeholder="Min Subtotal"
+                        onChange={(e) =>
+                          setPromoCodes((prev) =>
+                            prev.map((p, i) =>
+                              i === idx ? { ...p, min_subtotal: Number(e.target.value) || 0 } : p
+                            )
+                          )
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:col-span-3"
+                      />
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() =>
+                          setPromoCodes((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="flex justify-center rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:col-span-1"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "domain" && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Tenant Domain &amp; Subscription Info
+                </h3>
+                <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
+                  <div className="rounded-lg bg-white p-3">
+                    <dt className="text-slate-500">Store Slug / Path</dt>
+                    <dd className="mt-1 font-mono font-semibold text-slate-900">/{tenant.slug}</dd>
+                  </div>
+                  <div className="rounded-lg bg-white p-3">
+                    <dt className="text-slate-500">Custom Domain</dt>
+                    <dd className="mt-1 font-mono font-semibold text-slate-900">
+                      {tenant.custom_domain || "Not assigned (managed by Super Admin)"}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg bg-white p-3">
+                    <dt className="text-slate-500">SSL &amp; DNS Status</dt>
+                    <dd className="mt-1 font-semibold text-slate-900">
+                      {tenant.custom_domain_verified ? "Verified & Active" : "Pending / Platform URL"}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg bg-white p-3">
+                    <dt className="text-slate-500">Current Plan</dt>
+                    <dd className="mt-1 font-semibold text-slate-900">
+                      {tenant.subscription_plan} (${tenant.monthly_fee}/mo)
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+              <p className="text-xs text-slate-500">
+                Custom domains and billing plans are provisioned and renewed directly via the Super Admin
+                Control Panel.
+              </p>
+            </div>
+          )}
+
+          {error && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              {error}
+            </div>
+          )}
+          {message && (
+            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>{message}</span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+            <p className="text-[11px] text-slate-500">
+              Changes across all tabs save together to your storefront.
+            </p>
+            <button
+              type="submit"
+              disabled={locked || saving}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:bg-slate-300"
+            >
+              <Save className="h-3.5 w-3.5" />
+              {saving ? "Saving..." : "Save Settings"}
+            </button>
           </div>
         </div>
-
-        {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-            {error}
-          </div>
-        )}
-        {message && (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
-            {message}
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={locked || saving}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:bg-slate-300"
-        >
-          <Save className="h-3.5 w-3.5" />
-          {saving ? "Saving..." : "Save Settings"}
-        </button>
       </form>
 
-      <div className="h-fit space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex items-center gap-2">
-          <Globe className="h-4 w-4 text-blue-600" />
-          <h2 className="text-sm font-bold text-slate-900">Domain &amp; Plan Status</h2>
+      <div className="space-y-4">
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="border-b border-slate-100 px-4 py-3">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+              Live Theme Preview
+            </h2>
+          </div>
+          <div style={{ backgroundColor }} className="p-4">
+            {announcementBar && (
+              <div
+                style={{ backgroundColor: themeColor }}
+                className="mb-2 rounded px-2 py-1 text-center text-[10px] font-medium text-white"
+              >
+                {announcementBar}
+              </div>
+            )}
+            <div
+              style={{ borderColor: accentColor }}
+              className={`rounded-lg border bg-white/95 px-3 py-2.5 shadow-xs ${
+                headerStyle === "centered" ? "text-center" : "text-left"
+              }`}
+            >
+              <p style={{ color: themeColor }} className="text-xs font-bold">
+                {name || tenant.name}
+              </p>
+              <p className="mt-0.5 text-[10px] text-slate-500">
+                {tagline || "Your store tagline preview"}
+              </p>
+              <div
+                style={{ backgroundColor: themeColor }}
+                className="mt-2 inline-block rounded px-2.5 py-1 text-[10px] font-semibold text-white"
+              >
+                Shop Collection
+              </div>
+            </div>
+            <p className="mt-2.5 text-center text-[10px] text-slate-500">
+              {footerText || name} · {currency}
+            </p>
+          </div>
         </div>
-        <div className="space-y-2 text-xs text-slate-600">
-          <p>
-            Subdomain: <code>{tenant.subdomain || `${tenant.slug}.platform.local`}</code>
-          </p>
-          <p>
-            Custom Domain:{" "}
-            <code>{tenant.custom_domain || "Managed via Super Admin (/superadmin)"}</code>
-          </p>
-          <p>
-            SSL Verified:{" "}
-            <strong className="text-slate-900">
-              {tenant.custom_domain_verified ? "Active" : "Pending / Not Configured"}
-            </strong>
-          </p>
-          <p>
-            Plan: <strong className="text-slate-900">{tenant.subscription_plan}</strong> (
-            ${tenant.monthly_fee}/mo)
-          </p>
+
+        <div className="h-fit space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+          <div className="flex items-center gap-2">
+            <Globe className="h-4 w-4 text-blue-600" />
+            <h2 className="text-sm font-bold text-slate-900">Domain &amp; Plan Status</h2>
+          </div>
+          <div className="space-y-2 text-xs text-slate-600">
+            <p>
+              Subdomain:{" "}
+              <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">
+                {tenant.subdomain || `${tenant.slug}.platform.local`}
+              </code>
+            </p>
+            <p>
+              Custom Domain:{" "}
+              <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">
+                {tenant.custom_domain || "Managed via Super Admin (/superadmin)"}
+              </code>
+            </p>
+            <p>
+              SSL Verified:{" "}
+              <strong className="text-slate-900">
+                {tenant.custom_domain_verified ? "Active" : "Pending / Not Configured"}
+              </strong>
+            </p>
+            <p>
+              Plan: <strong className="text-slate-900">{tenant.subscription_plan}</strong> (
+              ${tenant.monthly_fee}/mo)
+            </p>
+          </div>
         </div>
       </div>
     </div>
