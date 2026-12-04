@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
+  Download,
   Eye,
   Mail,
   MessageCircle,
   Package,
   Phone,
+  Printer,
   Search,
   Truck,
   X,
@@ -28,18 +30,23 @@ const STATUSES: OrderStatus[] = [
 function getStatusSelectClass(status: OrderStatus): string {
   switch (status) {
     case "Delivered":
-      return "border-emerald-200 bg-emerald-50 text-emerald-800";
+      return "border-emerald-200 bg-emerald-50 text-emerald-700";
     case "Shipped":
-      return "border-blue-200 bg-blue-50 text-blue-800";
+      return "border-blue-200 bg-blue-50 text-blue-700";
     case "Packed":
-      return "border-indigo-200 bg-indigo-50 text-indigo-800";
+      return "border-violet-200 bg-violet-50 text-violet-700";
     case "Confirmed":
-      return "border-amber-200 bg-amber-50 text-amber-800";
+      return "border-amber-200 bg-amber-50 text-amber-700";
     case "Cancelled":
       return "border-rose-200 bg-rose-50 text-rose-700";
     default:
-      return "border-slate-200 bg-slate-50 text-slate-700";
+      return "border-slate-200 bg-slate-100 text-slate-700";
   }
+}
+
+function escapeCsv(val: unknown): string {
+  const s = String(val ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 export function AdminOrdersClient({
@@ -66,6 +73,18 @@ export function AdminOrdersClient({
   const [savedId, setSavedId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [inspectOrder, setInspectOrder] = useState<Order | null>(null);
+
+  useEffect(() => {
+    setOrders(initialData.items);
+    setTrackingDrafts(
+      Object.fromEntries(initialData.items.map((o) => [o.id, o.tracking_number || ""]))
+    );
+  }, [initialData.items]);
+
+  useEffect(() => {
+    setQ(initialQuery.q);
+    setStatus(initialQuery.status);
+  }, [initialQuery.q, initialQuery.status]);
 
   function navigateFilters(nextStatus: string, nextQ = q) {
     const params = new URLSearchParams();
@@ -130,69 +149,129 @@ export function AdminOrdersClient({
     return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
   }
 
+  function handleExportCsv() {
+    const headers = [
+      "Order Number",
+      "Date",
+      "Customer",
+      "Email",
+      "Phone",
+      "City",
+      "Address",
+      "Courier",
+      "Tracking Number",
+      "Payment Method",
+      "Status",
+      "Total",
+    ];
+    const lines = [
+      headers.join(","),
+      ...orders.map((o) =>
+        [
+          o.order_number,
+          o.created_at,
+          o.customer_name,
+          o.customer_email,
+          o.customer_phone,
+          o.city,
+          o.shipping_address,
+          o.courier_company || "Standard",
+          o.tracking_number || "",
+          o.payment_method,
+          o.status,
+          o.total_amount,
+        ]
+          .map(escapeCsv)
+          .join(",")
+      ),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `orders-${status}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
-    <div className="space-y-4">
-      {/* Status Tabs + Search Bar */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-        <div className="flex flex-wrap gap-1.5">
-          {["all", ...STATUSES].map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => {
-                setStatus(st);
-                navigateFilters(st, q);
-              }}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                status === st
-                  ? "bg-slate-900 text-white"
-                  : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              {st === "all" ? "All Orders" : st}
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={applyFilters} className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[220px] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-            <input
-              type="search"
-              inputMode="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search order #, customer name, email, phone, city..."
-              className="w-full rounded-xl border border-slate-200 py-2 pl-8 pr-3 text-xs outline-none focus:border-slate-900"
-            />
+    <div className="space-y-3.5">
+      {/* DMS Segmented Status Tabs + DataTable Filter Bar */}
+      <div className="no-print overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-100/80 p-1">
+            {["all", ...STATUSES].map((st) => {
+              const active = status === st;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => {
+                    setStatus(st);
+                    navigateFilters(st, q);
+                  }}
+                  className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                    active
+                      ? "bg-blue-600 text-white shadow-2xs"
+                      : "text-slate-600 hover:bg-white/60 hover:text-slate-900"
+                  }`}
+                >
+                  {st === "all" ? "All Orders" : st}
+                </button>
+              );
+            })}
           </div>
-          <button
-            type="submit"
-            className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-          >
-            Search
-          </button>
-        </form>
-      </div>
-
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-          {error}
         </div>
-      )}
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div className="flex flex-col gap-2.5 border-b border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <form onSubmit={applyFilters} className="flex flex-1 flex-wrap items-center gap-2">
+            <div className="relative min-w-[220px] flex-1 max-w-md">
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                type="search"
+                inputMode="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search order #, customer name, email, phone, city..."
+                className="h-9 w-full rounded-md border border-slate-200 bg-slate-50/70 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
+            <button
+              type="submit"
+              className="h-9 cursor-pointer rounded-md border border-blue-600 bg-blue-600 px-3.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-blue-700"
+            >
+              Search
+            </button>
+          </form>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={orders.length === 0}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-yellow-400 bg-yellow-400 px-3 text-xs font-semibold text-slate-950 shadow-xs transition-colors hover:bg-yellow-500 disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
+        </div>
+
+        {error && (
+          <div className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-700">
+            {error}
+          </div>
+        )}
+
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Order</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Destination</th>
-                <th className="px-4 py-3">Tracking # &amp; Visibility</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Total</th>
-                <th className="px-4 py-3 text-right">Details</th>
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2.5">Order</th>
+                <th className="px-4 py-2.5">Customer</th>
+                <th className="px-4 py-2.5">Destination</th>
+                <th className="px-4 py-2.5">Tracking # &amp; Visibility</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5 text-right">Total</th>
+                <th className="px-4 py-2.5 text-right">Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -207,10 +286,12 @@ export function AdminOrdersClient({
                   const isBusy = busyId === order.id;
                   const draft = trackingDrafts[order.id] ?? "";
                   return (
-                    <tr key={order.id} className="hover:bg-slate-50/70">
+                    <tr key={order.id} className="hover:bg-slate-50/80">
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-slate-900">{order.order_number}</div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="font-mono font-semibold text-slate-900">
+                          {order.order_number}
+                        </div>
+                        <div className="text-[11px] text-slate-500 tabular-nums">
                           {formatShortDate(order.created_at)}
                         </div>
                       </td>
@@ -220,7 +301,9 @@ export function AdminOrdersClient({
                       </td>
                       <td className="px-4 py-3 text-slate-600">
                         <div>{order.city || "—"}</div>
-                        <div className="text-[11px] text-slate-400">{order.customer_phone}</div>
+                        <div className="text-[11px] text-slate-400 tabular-nums">
+                          {order.customer_phone}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-col gap-1.5">
@@ -236,8 +319,8 @@ export function AdminOrdersClient({
                                   [order.id]: e.target.value,
                                 }))
                               }
-                              placeholder="e.g. TRK-MZ-1004"
-                              className="w-32 rounded-lg border border-slate-200 px-2 py-1 font-mono text-[11px] outline-none focus:border-slate-900 disabled:bg-slate-100"
+                              placeholder="TRK-MZ-1004"
+                              className="h-7 w-32 rounded-md border border-slate-200 bg-white px-2 font-mono text-[11px] text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
                             />
                             <button
                               type="button"
@@ -247,7 +330,7 @@ export function AdminOrdersClient({
                                   tracking_number: draft.trim() || null,
                                 })
                               }
-                              className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                              className="h-7 cursor-pointer rounded-md border border-emerald-600 bg-emerald-600 px-2.5 text-[11px] font-medium text-white shadow-xs hover:bg-emerald-700 disabled:opacity-50"
                             >
                               Save
                             </button>
@@ -263,16 +346,16 @@ export function AdminOrdersClient({
                                 tracking_enabled: !order.tracking_enabled,
                               })
                             }
-                            className={`inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                            className={`inline-flex w-fit cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition ${
                               order.tracking_enabled
-                                ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                : "border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200"
                             } disabled:cursor-not-allowed disabled:opacity-50`}
                           >
                             <Truck className="h-2.5 w-2.5" />
                             {order.tracking_enabled
-                              ? "Allowed on Storefront"
-                              : "Hidden (Click to Allow)"}
+                              ? "Visible on Storefront"
+                              : "Hidden (Click to Show)"}
                           </button>
                         </div>
                       </td>
@@ -283,7 +366,7 @@ export function AdminOrdersClient({
                           onChange={(e) =>
                             patchOrder(order.id, { status: e.target.value as OrderStatus })
                           }
-                          className={`rounded-lg border px-2.5 py-1 text-xs font-semibold outline-none disabled:opacity-60 ${getStatusSelectClass(
+                          className={`h-7 cursor-pointer rounded-md border px-2 text-xs font-medium outline-none disabled:opacity-60 ${getStatusSelectClass(
                             order.status
                           )}`}
                         >
@@ -294,14 +377,14 @@ export function AdminOrdersClient({
                           ))}
                         </select>
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold text-slate-900">
+                      <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">
                         {formatCurrency(order.total_amount, currency)}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => setInspectOrder(order)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                          className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-700 shadow-2xs hover:bg-slate-50"
                         >
                           <Eye className="h-3 w-3" />
                           View
@@ -317,52 +400,62 @@ export function AdminOrdersClient({
         {paginationFooter}
       </div>
 
-      {/* Order Details Modal */}
+      {/* DMS Order Details & Printable Packing Slip / Invoice Modal */}
       {inspectOrder && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-[1px] print:static print:bg-white print:p-0"
           onClick={() => setInspectOrder(null)}
         >
           <div
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl print:max-h-none print:border-none print:shadow-none"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
+            <div className="flex items-start justify-between border-b border-slate-200 px-5 py-3.5">
               <div>
-                <h2 className="text-base font-bold text-slate-900">
-                  Order {inspectOrder.order_number}
+                <h2 className="text-base font-semibold text-slate-900">
+                  Invoice / Packing Slip — {inspectOrder.order_number}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-slate-500">
                   Placed {formatShortDate(inspectOrder.created_at)} · Payment:{" "}
-                  <span className="font-semibold uppercase">{inspectOrder.payment_method}</span>
+                  <span className="font-semibold uppercase">{inspectOrder.payment_method}</span> ·
+                  Status: <span className="font-semibold">{inspectOrder.status}</span>
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setInspectOrder(null)}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="no-print flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-slate-950 bg-slate-950 px-2.5 text-xs font-medium text-white hover:bg-slate-800"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  Print
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInspectOrder(null)}
+                  className="cursor-pointer rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="flex-1 space-y-5 overflow-y-auto p-5 text-xs">
-              {/* Customer & Shipping */}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1.5">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Customer
+            <div className="flex-1 space-y-4 overflow-y-auto p-5 text-xs">
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    Customer Details
                   </p>
                   <p className="text-sm font-bold text-slate-900">{inspectOrder.customer_name}</p>
                   <p className="text-slate-600">{inspectOrder.customer_email}</p>
-                  <p className="text-slate-600">{inspectOrder.customer_phone}</p>
-                  <div className="flex flex-wrap gap-1.5 pt-2">
+                  <p className="text-slate-600 tabular-nums">{inspectOrder.customer_phone}</p>
+                  <div className="no-print flex flex-wrap gap-1.5 pt-2">
                     {buildWhatsAppHref(inspectOrder) && (
                       <a
                         href={buildWhatsAppHref(inspectOrder)!}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
                       >
                         <MessageCircle className="h-3 w-3" />
                         WhatsApp
@@ -371,7 +464,7 @@ export function AdminOrdersClient({
                     {inspectOrder.customer_phone && (
                       <a
                         href={`tel:${inspectOrder.customer_phone.replace(/\s+/g, "")}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
                       >
                         <Phone className="h-3 w-3" />
                         Call
@@ -379,7 +472,7 @@ export function AdminOrdersClient({
                     )}
                     <a
                       href={`mailto:${inspectOrder.customer_email}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
                     >
                       <Mail className="h-3 w-3" />
                       Email
@@ -387,8 +480,8 @@ export function AdminOrdersClient({
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1.5">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                     Shipping &amp; Courier
                   </p>
                   <p className="font-semibold text-slate-900">{inspectOrder.city}</p>
@@ -399,46 +492,53 @@ export function AdminOrdersClient({
                   <p className="text-slate-600">
                     Courier: <strong>{inspectOrder.courier_company || "Standard"}</strong>
                   </p>
+                  {inspectOrder.tracking_number && (
+                    <p className="font-mono text-[11px] text-slate-700">
+                      Tracking: <strong>{inspectOrder.tracking_number}</strong>
+                    </p>
+                  )}
                   {inspectOrder.notes && (
-                    <p className="rounded-lg bg-white p-2 text-[11px] text-slate-600 border border-slate-200">
+                    <p className="rounded-md border border-slate-200 bg-white p-2 text-[11px] text-slate-600">
                       Note: {inspectOrder.notes}
                     </p>
                   )}
                 </div>
               </div>
 
-              {/* Order Items */}
-              <div className="rounded-xl border border-slate-200 overflow-hidden">
-                <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-3.5 py-2.5 font-semibold text-slate-700">
+              <div className="overflow-hidden rounded-lg border border-slate-200">
+                <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50/90 px-3.5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                   <Package className="h-3.5 w-3.5 text-slate-500" />
-                  Items ({inspectOrder.items?.length || 0})
+                  Order Line Items ({inspectOrder.items?.length || 0})
                 </div>
                 <div className="divide-y divide-slate-100">
                   {(inspectOrder.items ?? []).length === 0 ? (
                     <p className="p-4 text-center text-slate-500">No line items recorded.</p>
                   ) : (
                     inspectOrder.items!.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                      >
                         <div className="flex min-w-0 items-center gap-3">
                           {item.image_url && (
                             <img
                               src={item.image_url}
                               alt={item.product_title}
-                              className="h-10 w-10 rounded-lg border border-slate-200 object-cover"
+                              className="h-9 w-9 rounded-md border border-slate-200 object-cover"
                             />
                           )}
                           <div className="min-w-0">
                             <p className="truncate font-semibold text-slate-900">
                               {item.product_title}
                             </p>
-                            <p className="text-[11px] text-slate-500">
+                            <p className="text-[11px] text-slate-500 tabular-nums">
                               {item.variant_name ? `${item.variant_name} · ` : ""}
                               SKU: {item.sku} · Qty {item.quantity} ×{" "}
                               {formatCurrency(item.unit_price, currency)}
                             </p>
                           </div>
                         </div>
-                        <span className="shrink-0 font-semibold text-slate-900">
+                        <span className="shrink-0 font-semibold text-slate-900 tabular-nums">
                           {formatCurrency(item.line_total, currency)}
                         </span>
                       </div>
@@ -447,8 +547,7 @@ export function AdminOrdersClient({
                 </div>
               </div>
 
-              {/* Totals Summary */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1.5">
+              <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 tabular-nums">
                 <div className="flex justify-between text-slate-600">
                   <span>Subtotal</span>
                   <span>{formatCurrency(inspectOrder.subtotal, currency)}</span>

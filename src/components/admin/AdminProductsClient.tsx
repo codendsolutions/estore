@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Check,
+  Download,
   Image as ImageIcon,
+  Minus,
   Pencil,
   Plus,
   Search,
@@ -29,6 +31,11 @@ const STATUS_PILLS = [
   { key: "active", label: "Active" },
   { key: "inactive", label: "Draft / Inactive" },
 ] as const;
+
+function escapeCsv(val: unknown): string {
+  const s = String(val ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
 
 export function AdminProductsClient({
   initialData,
@@ -223,43 +230,65 @@ export function AdminProductsClient({
     ? products.filter((p) => p.stock <= 10)
     : products;
 
+  function handleExportCsv() {
+    const headers = [
+      "SKU",
+      "Title",
+      "Category",
+      "Sale Price",
+      "Compare At Price",
+      "Cost Price",
+      "Stock",
+      "Active",
+      "Featured",
+    ];
+    const lines = [
+      headers.join(","),
+      ...visibleProducts.map((p) =>
+        [
+          p.sku,
+          p.title,
+          p.category,
+          p.price,
+          p.compare_at_price ?? "",
+          p.cost_price,
+          p.stock,
+          p.is_active ? "Yes" : "No",
+          p.is_featured ? "Yes" : "No",
+        ]
+          .map(escapeCsv)
+          .join(",")
+      ),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `catalog-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <form onSubmit={applyFilters} className="flex flex-1 flex-wrap items-center gap-2">
-            <div className="relative min-w-[220px] flex-1">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-              <input
-                type="search"
-                inputMode="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search title, SKU, or category..."
-                className="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-slate-900"
-              />
-            </div>
-            <button
-              type="submit"
-              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
-            >
-              Search
-            </button>
-          </form>
-
-          <button
-            type="button"
-            disabled={locked}
-            onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white shadow-xs hover:bg-slate-800 disabled:bg-slate-300"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Product
-          </button>
+    <div className="space-y-3.5">
+      {notice && (
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800">
+          <Check className="h-3.5 w-3.5" />
+          <span>{notice}</span>
         </div>
+      )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-          <div className="flex flex-wrap items-center gap-1.5">
+      {error && !modalMode && (
+        <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700">
+          <AlertCircle className="h-3.5 w-3.5" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        {/* Segmented Status Tabs Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-100/80 p-1">
             {STATUS_PILLS.map((pill) => {
               const active = status === pill.key;
               return (
@@ -270,10 +299,10 @@ export function AdminProductsClient({
                     setStatus(pill.key);
                     navigateFilters(q, pill.key);
                   }}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                  className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
                     active
-                      ? "bg-slate-900 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      ? "bg-blue-600 text-white shadow-2xs"
+                      : "text-slate-600 hover:bg-white/60 hover:text-slate-900"
                   }`}
                 >
                   {pill.label}
@@ -283,46 +312,75 @@ export function AdminProductsClient({
             <button
               type="button"
               onClick={() => setLowStockOnly((v) => !v)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
                 lowStockOnly
-                  ? "border-amber-300 bg-amber-50 text-amber-800"
-                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  ? "bg-amber-500 text-white shadow-2xs"
+                  : "text-slate-600 hover:bg-white/60 hover:text-slate-900"
               }`}
             >
               Low Stock (&le; 10)
             </button>
           </div>
-          <p className="text-xs text-slate-500">
-            Showing {visibleProducts.length} of {initialData.total} products
+          <p className="text-xs text-slate-500 tabular-nums">
+            Showing <strong className="text-slate-900">{visibleProducts.length}</strong> of{" "}
+            <strong className="text-slate-900">{initialData.total}</strong> products
           </p>
         </div>
-      </div>
 
-      {notice && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
-          <Check className="h-3.5 w-3.5" />
-          <span>{notice}</span>
+        {/* DMS Search + Right Action Buttons */}
+        <div className="flex flex-col gap-2.5 border-b border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <form onSubmit={applyFilters} className="flex flex-1 flex-wrap items-center gap-2">
+            <div className="relative min-w-[220px] flex-1 max-w-md">
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                type="search"
+                inputMode="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search title, SKU, or category..."
+                className="h-9 w-full rounded-md border border-slate-200 bg-slate-50/70 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
+            <button
+              type="submit"
+              className="h-9 cursor-pointer rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50"
+            >
+              Search
+            </button>
+          </form>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={visibleProducts.length === 0}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-yellow-400 bg-yellow-400 px-3 text-xs font-semibold text-slate-950 shadow-xs transition-colors hover:bg-yellow-500 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </button>
+            <button
+              type="button"
+              disabled={locked}
+              onClick={openCreateModal}
+              className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-blue-600 bg-blue-600 px-3.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-blue-700 disabled:opacity-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Product
+            </button>
+          </div>
         </div>
-      )}
 
-      {error && !modalMode && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-          <AlertCircle className="h-3.5 w-3.5" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-medium">Product</th>
-                <th className="px-4 py-3 font-medium">Category</th>
-                <th className="px-4 py-3 font-medium">Pricing &amp; Margin</th>
-                <th className="px-4 py-3 font-medium">Stock</th>
-                <th className="px-4 py-3 font-medium">Visibility</th>
-                <th className="px-4 py-3 text-right font-medium">Actions</th>
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2.5">Product</th>
+                <th className="px-4 py-2.5">Category</th>
+                <th className="px-4 py-2.5">Pricing &amp; Margin</th>
+                <th className="px-4 py-2.5">Quick Stock</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -337,13 +395,13 @@ export function AdminProductsClient({
                   const margin =
                     p.price > 0 ? Math.round(((p.price - p.cost_price) / p.price) * 100) : 0;
                   return (
-                    <tr key={p.id} className="hover:bg-slate-50/70">
+                    <tr key={p.id} className="hover:bg-slate-50/80">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <img
                             src={p.image_url || "/images/cat-skincare-serum.jpg"}
                             alt={p.title}
-                            className="h-11 w-11 shrink-0 rounded-lg border border-slate-200 bg-slate-100 object-cover"
+                            className="h-10 w-10 shrink-0 rounded-md border border-slate-200 bg-slate-100 object-cover"
                           />
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
@@ -355,7 +413,7 @@ export function AdminProductsClient({
                                 onClick={() =>
                                   handlePatchProduct(p, { is_featured: !p.is_featured })
                                 }
-                                className="rounded p-0.5 transition hover:bg-amber-50 disabled:opacity-50"
+                                className="cursor-pointer rounded p-0.5 transition hover:bg-amber-50 disabled:opacity-50"
                               >
                                 <Star
                                   className={`h-3.5 w-3.5 ${
@@ -371,11 +429,11 @@ export function AdminProductsClient({
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                        <span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
                           {p.category}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 tabular-nums">
                         <div className="flex items-baseline gap-1.5">
                           <span className="font-semibold text-slate-900">
                             {formatCurrency(p.price, currency)}
@@ -391,41 +449,63 @@ export function AdminProductsClient({
                           <span className="font-medium text-emerald-700">{margin}% margin</span>
                         </p>
                       </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                            p.stock <= 0
-                              ? "bg-red-100 text-red-700"
-                              : p.stock <= 10
-                                ? "bg-amber-100 text-amber-800"
-                                : "bg-emerald-50 text-emerald-700"
-                          }`}
-                        >
-                          {p.stock <= 0 ? "Out of stock" : `${p.stock} left`}
-                        </span>
+                      <td className="px-4 py-3 tabular-nums">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={locked || p.stock <= 0}
+                            onClick={() =>
+                              handlePatchProduct(p, { stock: Math.max(0, p.stock - 1) })
+                            }
+                            title="Decrease stock by 1"
+                            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <span
+                            className={`inline-flex min-w-[68px] justify-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                              p.stock <= 0
+                                ? "border-rose-200 bg-rose-50 text-rose-700"
+                                : p.stock <= 10
+                                  ? "border-amber-200 bg-amber-50 text-amber-700"
+                                  : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            }`}
+                          >
+                            {p.stock <= 0 ? "Out" : `${p.stock} left`}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={locked}
+                            onClick={() => handlePatchProduct(p, { stock: p.stock + 1 })}
+                            title="Restock +1"
+                            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <button
                           type="button"
                           disabled={locked}
                           onClick={() => handlePatchProduct(p, { is_active: !p.is_active })}
-                          className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition disabled:opacity-50 ${
+                          className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition disabled:opacity-50 ${
                             p.is_active
-                              ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                              : "border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200"
                           }`}
                         >
                           {p.is_active ? "Active" : "Draft"}
                         </button>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center justify-end gap-1">
+                        <div className="inline-flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             disabled={locked}
                             onClick={() => openEditModal(p)}
                             title="Edit product"
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                            className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-50"
                           >
                             <Pencil className="h-3 w-3" />
                             Edit
@@ -436,14 +516,14 @@ export function AdminProductsClient({
                                 type="button"
                                 disabled={locked}
                                 onClick={() => handleDelete(p)}
-                                className="rounded-lg bg-red-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-red-700"
+                                className="h-7 cursor-pointer rounded-md border border-rose-600 bg-rose-600 px-2 text-[11px] font-medium text-white hover:bg-rose-700"
                               >
                                 Confirm
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-50"
+                                className="h-7 cursor-pointer rounded-md border border-slate-200 bg-white px-2 text-[11px] text-slate-600 hover:bg-slate-50"
                               >
                                 Cancel
                               </button>
@@ -454,7 +534,7 @@ export function AdminProductsClient({
                               disabled={locked}
                               onClick={() => setConfirmDeleteId(p.id)}
                               title="Delete product"
-                              className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                              className="cursor-pointer rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -468,19 +548,20 @@ export function AdminProductsClient({
             </tbody>
           </table>
         </div>
+
+        {paginationFooter}
       </div>
 
-      {paginationFooter}
-
+      {/* DMS Modal for Create / Edit Product */}
       {modalMode && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-[1px]">
+          <div className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+            <div className="flex items-start justify-between border-b border-slate-200 px-5 py-3.5">
               <div>
-                <h2 className="text-base font-bold text-slate-900">
+                <h2 className="text-base font-semibold text-slate-900">
                   {modalMode === "edit" ? "Edit Product" : "Add Store Product"}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-slate-500">
                   {modalMode === "edit"
                     ? "Update catalog details, pricing, stock, and storefront visibility."
                     : "Create a new product in your tenant catalog."}
@@ -489,13 +570,13 @@ export function AdminProductsClient({
               <button
                 type="button"
                 onClick={() => setModalMode(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                className="cursor-pointer rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitProduct} className="space-y-3.5">
+            <form onSubmit={handleSubmitProduct} className="space-y-3.5 overflow-y-auto p-5">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-medium text-slate-700">Title *</label>
@@ -506,7 +587,7 @@ export function AdminProductsClient({
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Saffron Radiance Elixir"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-900"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
                 <div>
@@ -518,7 +599,7 @@ export function AdminProductsClient({
                     value={sku}
                     onChange={(e) => setSku(e.target.value)}
                     placeholder="SKU-101"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-xs outline-none focus:border-slate-900"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 font-mono text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
               </div>
@@ -532,7 +613,7 @@ export function AdminProductsClient({
                     required
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-900"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
                 <div>
@@ -544,7 +625,7 @@ export function AdminProductsClient({
                     required
                     value={stock}
                     onChange={(e) => setStock(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-900"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
               </div>
@@ -561,7 +642,7 @@ export function AdminProductsClient({
                     required
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-900"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
                 <div>
@@ -575,7 +656,7 @@ export function AdminProductsClient({
                     value={compareAtPrice}
                     onChange={(e) => setCompareAtPrice(e.target.value)}
                     placeholder="Optional"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-900"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
                 <div>
@@ -589,17 +670,17 @@ export function AdminProductsClient({
                     required
                     value={costPrice}
                     onChange={(e) => setCostPrice(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-900"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
                 <div className="flex items-start gap-3">
                   <img
                     src={imageUrl || "/images/cat-skincare-serum.jpg"}
                     alt="Preview"
-                    className="h-14 w-14 shrink-0 rounded-lg border border-slate-200 bg-white object-cover"
+                    className="h-14 w-14 shrink-0 rounded-md border border-slate-200 bg-white object-cover"
                   />
                   <div className="min-w-0 flex-1 space-y-2">
                     <div>
@@ -612,7 +693,7 @@ export function AdminProductsClient({
                         inputMode="url"
                         value={imageUrl}
                         onChange={(e) => setImageUrl(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-slate-900"
+                        className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs focus:border-blue-500 focus:outline-none"
                       />
                     </div>
                     <div className="flex flex-wrap gap-1">
@@ -621,9 +702,9 @@ export function AdminProductsClient({
                           key={preset.url}
                           type="button"
                           onClick={() => setImageUrl(preset.url)}
-                          className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                          className={`cursor-pointer rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
                             imageUrl === preset.url
-                              ? "border-slate-900 bg-slate-900 text-white"
+                              ? "border-blue-600 bg-blue-600 text-white"
                               : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
                           }`}
                         >
@@ -642,17 +723,17 @@ export function AdminProductsClient({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Describe ingredients, benefits, sizing, or care details..."
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-900"
+                  className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-5 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2.5">
+              <div className="flex flex-wrap items-center gap-5 rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
                 <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
                   <input
                     type="checkbox"
                     checked={isActive}
                     onChange={(e) => setIsActive(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-slate-300 text-slate-900"
+                    className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
                   />
                   <span>Active on storefront</span>
                 </label>
@@ -661,36 +742,36 @@ export function AdminProductsClient({
                     type="checkbox"
                     checked={isFeatured}
                     onChange={(e) => setIsFeatured(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-slate-300 text-slate-900"
+                    className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
                   />
                   <span>Featured item</span>
                 </label>
               </div>
 
               {error && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                   {error}
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+              <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
                 <button
                   type="button"
                   onClick={() => setModalMode(null)}
-                  className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="h-9 cursor-pointer rounded-md border border-rose-600 bg-rose-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-rose-700"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:bg-slate-300"
+                  className={`h-9 cursor-pointer rounded-md border px-4 text-xs font-medium text-white shadow-xs disabled:opacity-50 ${
+                    modalMode === "edit"
+                      ? "border-emerald-600 bg-emerald-600 hover:bg-emerald-700"
+                      : "border-blue-600 bg-blue-600 hover:bg-blue-700"
+                  }`}
                 >
-                  {saving
-                    ? "Saving..."
-                    : modalMode === "edit"
-                      ? "Save Changes"
-                      : "Create Product"}
+                  {saving ? "Saving..." : modalMode === "edit" ? "Save" : "Create Product"}
                 </button>
               </div>
             </form>

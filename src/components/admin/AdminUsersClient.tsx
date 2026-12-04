@@ -185,13 +185,13 @@ export function AdminUsersClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {message && (
         <div
-          className={`rounded-xl border px-4 py-2.5 text-xs font-medium ${
+          className={`rounded-lg border px-4 py-2.5 text-xs font-medium ${
             message.type === "ok"
               ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-red-200 bg-red-50 text-red-700"
+              : "border-rose-200 bg-rose-50 text-rose-700"
           }`}
         >
           {message.text}
@@ -201,16 +201,20 @@ export function AdminUsersClient({
       {/* Create Team User & Assign Rights */}
       <form
         onSubmit={handleCreateUser}
-        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+        className="space-y-4 rounded-lg border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
-            <h2 className="text-sm font-bold text-slate-900">Add Admin / Staff User</h2>
+            <h2 className="text-sm font-semibold tracking-tight text-slate-900">
+              Add Admin / Staff User
+            </h2>
             <p className="text-xs text-slate-500">
-              Create team accounts and choose which admin modules they can access.
+              Create team accounts and assign granular module permissions.
             </p>
           </div>
-          <Shield className="h-4 w-4 text-slate-400" />
+          <span className="rounded-md bg-blue-50 p-1.5 text-blue-600">
+            <Shield className="h-4 w-4" />
+          </span>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -222,7 +226,7 @@ export function AdminUsersClient({
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Full name"
-            className="rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-900"
+            className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           />
           <input
             type="email"
@@ -232,7 +236,7 @@ export function AdminUsersClient({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="user@estore.com"
-            className="rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-900"
+            className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           />
           <input
             type="password"
@@ -243,13 +247,13 @@ export function AdminUsersClient({
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Password (min 6 chars)"
-            className="rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-slate-900"
+            className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           />
           <select
             value={role}
             disabled={locked}
             onChange={(e) => handleRoleChange(e.target.value as AdminRole)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-slate-900"
+            className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           >
             <option value="staff">User / Staff</option>
             <option value="manager">Manager</option>
@@ -261,7 +265,7 @@ export function AdminUsersClient({
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Assigned Module Rights
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {ADMIN_MODULES.map((mod) => {
               const checked =
                 role === "owner" || selectedPermissions.includes(mod.permission);
@@ -271,9 +275,9 @@ export function AdminUsersClient({
                   type="button"
                   disabled={locked || role === "owner"}
                   onClick={() => toggleNewPermission(mod.permission)}
-                  className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+                  className={`h-7 cursor-pointer rounded-md border px-2.5 text-xs font-medium transition ${
                     checked
-                      ? "border-slate-900 bg-slate-900 text-white"
+                      ? "border-blue-600 bg-blue-600 text-white shadow-2xs"
                       : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
                   }`}
                 >
@@ -287,7 +291,7 @@ export function AdminUsersClient({
         <button
           type="submit"
           disabled={locked || saving}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-blue-600 bg-blue-600 px-3.5 text-xs font-medium text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-50"
         >
           <Plus className="h-3.5 w-3.5" />
           {saving ? "Creating..." : "Create User"}
@@ -302,26 +306,26 @@ export function AdminUsersClient({
           return (
             <div
               key={user.id}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+              className="rounded-lg border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
             >
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-slate-900">{user.full_name}</span>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-700">
+                    <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-700">
                       {ROLE_LABELS[user.role]}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                         user.is_active
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-red-100 text-red-700"
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : "border-rose-200 bg-rose-50 text-rose-700"
                       }`}
                     >
                       {user.is_active ? "Active" : "Disabled"}
                     </span>
                     {isSelf && (
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                      <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
                         You
                       </span>
                     )}
@@ -336,7 +340,7 @@ export function AdminUsersClient({
                       value={user.role}
                       disabled={locked || isBusy}
                       onChange={(e) => handleChangeUserRole(user, e.target.value as AdminRole)}
-                      className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-slate-900 disabled:opacity-50"
+                      className="h-8 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 outline-none focus:border-blue-500 disabled:opacity-50"
                     >
                       <option value="staff">User / Staff</option>
                       <option value="manager">Manager</option>
@@ -346,7 +350,7 @@ export function AdminUsersClient({
                       type="button"
                       disabled={locked || isBusy}
                       onClick={() => handleToggleActive(user)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                     >
                       {user.is_active ? (
                         <>
@@ -362,7 +366,7 @@ export function AdminUsersClient({
                       type="button"
                       disabled={locked || isBusy}
                       onClick={() => handleDeleteUser(user)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                      className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-rose-600 bg-rose-600 px-2.5 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Remove
                     </button>
@@ -386,9 +390,9 @@ export function AdminUsersClient({
                         type="button"
                         disabled={locked || isBusy || user.role === "owner"}
                         onClick={() => handleToggleUserPermission(user, mod.permission)}
-                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                        className={`cursor-pointer rounded-md border px-2.5 py-1 text-[11px] font-medium transition ${
                           granted
-                            ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                             : "border-slate-200 bg-slate-50 text-slate-400 hover:text-slate-700"
                         } disabled:cursor-default`}
                       >

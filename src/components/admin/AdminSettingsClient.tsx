@@ -133,39 +133,41 @@ export function AdminSettingsClient({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid gap-4 lg:grid-cols-3">
       <form
         onSubmit={handleSave}
-        className="overflow-hidden rounded-xl border border-slate-200 bg-white lg:col-span-2"
+        className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] lg:col-span-2"
       >
-        <div className="flex flex-wrap gap-1 border-b border-slate-200 bg-slate-50 px-4 pt-3">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setActiveTab(tab.key)}
-                className={`inline-flex items-center gap-1.5 rounded-t-lg border-b-2 px-3 py-2 text-xs font-medium transition ${
-                  active
-                    ? "border-slate-900 bg-white text-slate-900"
-                    : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-100/80 p-1">
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                    active
+                      ? "bg-blue-600 text-white shadow-2xs"
+                      : "text-slate-600 hover:bg-white/60 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="space-y-5 p-5 sm:p-6">
+        <div className="space-y-5 p-5">
           {activeTab === "brand" && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
                 <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                  <Sparkles className="h-4 w-4 text-emerald-700" />
+                  <Sparkles className="h-4 w-4 text-blue-600" />
                   <span>Quick Storefront Theme Presets</span>
                 </div>
                 <div className="flex gap-2">
@@ -173,7 +175,7 @@ export function AdminSettingsClient({
                     type="button"
                     disabled={locked}
                     onClick={() => applyPreset("botanical")}
-                    className="rounded-md border border-[#c5a869] bg-[#1d4332] px-2.5 py-1 text-[11px] font-medium text-white hover:opacity-90"
+                    className="h-7 cursor-pointer rounded-md border border-[#c5a869] bg-[#1d4332] px-2.5 text-[11px] font-medium text-white hover:opacity-90"
                   >
                     Botanical Editorial (Forest &amp; Gold)
                   </button>
@@ -181,7 +183,7 @@ export function AdminSettingsClient({
                     type="button"
                     disabled={locked}
                     onClick={() => applyPreset("minimal")}
-                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                    className="h-7 cursor-pointer rounded-md border border-slate-300 bg-white px-2.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
                   >
                     Modern Slate
                   </button>
@@ -197,7 +199,7 @@ export function AdminSettingsClient({
                     value={name}
                     disabled={locked}
                     onChange={(e) => setName(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
                   />
                 </div>
                 <div>
@@ -206,7 +208,7 @@ export function AdminSettingsClient({
                     value={currency}
                     disabled={locked}
                     onChange={(e) => setCurrency(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
                   >
                     <option value="PKR">PKR</option>
                     <option value="USD">USD</option>
@@ -225,7 +227,7 @@ export function AdminSettingsClient({
                   value={tagline}
                   disabled={locked}
                   onChange={(e) => setTagline(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                  className="mt-1 h-9 w-full rounded-md border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
                 />
               </div>
 
@@ -241,7 +243,7 @@ export function AdminSettingsClient({
                     disabled={locked}
                     onChange={(e) => setAnnouncementBar(e.target.value)}
                     placeholder="Free delivery on orders above 3000"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
                   />
                 </div>
                 <div>
@@ -252,7 +254,7 @@ export function AdminSettingsClient({
                     onChange={(e) =>
                       setHeaderStyle(e.target.value as "clean" | "centered" | "minimal")
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
                   >
                     <option value="centered">Centered Editorial (Split Nav)</option>
                     <option value="clean">Clean Left-Aligned</option>
@@ -272,7 +274,7 @@ export function AdminSettingsClient({
                     value={themeColor}
                     disabled={locked}
                     onChange={(e) => setThemeColor(e.target.value)}
-                    className="mt-1 h-10 w-full cursor-pointer rounded-lg border border-slate-200 p-1"
+                    className="mt-1 h-10 w-full cursor-pointer rounded-md border border-slate-200 p-1"
                   />
                 </div>
                 <div>
@@ -285,7 +287,7 @@ export function AdminSettingsClient({
                     value={accentColor}
                     disabled={locked}
                     onChange={(e) => setAccentColor(e.target.value)}
-                    className="mt-1 h-10 w-full cursor-pointer rounded-lg border border-slate-200 p-1"
+                    className="mt-1 h-10 w-full cursor-pointer rounded-md border border-slate-200 p-1"
                   />
                 </div>
                 <div>
@@ -298,7 +300,7 @@ export function AdminSettingsClient({
                     value={backgroundColor}
                     disabled={locked}
                     onChange={(e) => setBackgroundColor(e.target.value)}
-                    className="mt-1 h-10 w-full cursor-pointer rounded-lg border border-slate-200 p-1"
+                    className="mt-1 h-10 w-full cursor-pointer rounded-md border border-slate-200 p-1"
                   />
                 </div>
               </div>
@@ -316,7 +318,7 @@ export function AdminSettingsClient({
                     value={supportEmail}
                     disabled={locked}
                     onChange={(e) => setSupportEmail(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
                   />
                 </div>
                 <div>
@@ -327,7 +329,7 @@ export function AdminSettingsClient({
                     value={footerText}
                     disabled={locked}
                     onChange={(e) => setFooterText(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
                   />
                 </div>
               </div>
@@ -340,8 +342,8 @@ export function AdminSettingsClient({
                     disabled={locked}
                     onChange={setSupportPhone}
                     className="mt-1"
-                    selectClassName="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-slate-900 disabled:bg-slate-100"
-                    inputClassName="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 disabled:bg-slate-100"
+                    selectClassName="h-9 shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500 disabled:bg-slate-100"
+                    inputClassName="h-9 min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 disabled:bg-slate-100"
                   />
                 </div>
                 <div>
@@ -353,8 +355,8 @@ export function AdminSettingsClient({
                     disabled={locked}
                     onChange={setWhatsappNumber}
                     className="mt-1"
-                    selectClassName="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-slate-900 disabled:bg-slate-100"
-                    inputClassName="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 disabled:bg-slate-100"
+                    selectClassName="h-9 shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500 disabled:bg-slate-100"
+                    inputClassName="h-9 min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 disabled:bg-slate-100"
                   />
                 </div>
               </div>
@@ -369,7 +371,7 @@ export function AdminSettingsClient({
                     disabled={locked}
                     onChange={(e) => setTwitterUrl(e.target.value)}
                     placeholder="https://x.com/yourbrand"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none disabled:bg-slate-50"
                   />
                 </div>
                 <div>
@@ -381,7 +383,7 @@ export function AdminSettingsClient({
                     disabled={locked}
                     onChange={(e) => setInstagramUrl(e.target.value)}
                     placeholder="https://instagram.com/yourbrand"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none disabled:bg-slate-50"
                   />
                 </div>
                 <div>
@@ -393,7 +395,7 @@ export function AdminSettingsClient({
                     disabled={locked}
                     onChange={(e) => setFacebookUrl(e.target.value)}
                     placeholder="https://facebook.com/yourbrand"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100"
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none disabled:bg-slate-50"
                   />
                 </div>
               </div>
@@ -404,7 +406,7 @@ export function AdminSettingsClient({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-                  <Truck className="h-4 w-4 text-emerald-700" />
+                  <Truck className="h-4 w-4 text-blue-600" />
                   <span>City-Wise Courier Delivery Charges</span>
                 </div>
                 <button
@@ -423,7 +425,7 @@ export function AdminSettingsClient({
                       },
                     ])
                   }
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-blue-600 bg-blue-600 px-2.5 text-xs font-medium text-white hover:bg-blue-700"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add City Rule
@@ -434,14 +436,14 @@ export function AdminSettingsClient({
               </p>
               <div className="space-y-2">
                 {shippingRules.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 py-6 text-center text-xs text-slate-500">
+                  <p className="rounded-md border border-dashed border-slate-200 bg-slate-50 py-6 text-center text-xs text-slate-500">
                     No shipping rules configured yet.
                   </p>
                 ) : (
                   shippingRules.map((rule, idx) => (
                     <div
                       key={rule.id}
-                      className="grid gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 sm:grid-cols-12 sm:items-center"
+                      className="grid gap-2 rounded-md border border-slate-200 bg-slate-50 p-2.5 sm:grid-cols-12 sm:items-center"
                     >
                       <input
                         type="text"
@@ -454,7 +456,7 @@ export function AdminSettingsClient({
                             prev.map((r, i) => (i === idx ? { ...r, city: e.target.value } : r))
                           )
                         }
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:col-span-3"
+                        className="h-8 rounded-md border border-slate-200 bg-white px-2.5 text-xs sm:col-span-3"
                       />
                       <input
                         type="text"
@@ -469,7 +471,7 @@ export function AdminSettingsClient({
                             )
                           )
                         }
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:col-span-3"
+                        className="h-8 rounded-md border border-slate-200 bg-white px-2.5 text-xs sm:col-span-3"
                       />
                       <input
                         type="number"
@@ -485,7 +487,7 @@ export function AdminSettingsClient({
                             )
                           )
                         }
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:col-span-2"
+                        className="h-8 rounded-md border border-slate-200 bg-white px-2.5 text-xs sm:col-span-2"
                       />
                       <input
                         type="text"
@@ -500,7 +502,7 @@ export function AdminSettingsClient({
                             )
                           )
                         }
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:col-span-3"
+                        className="h-8 rounded-md border border-slate-200 bg-white px-2.5 text-xs sm:col-span-3"
                       />
                       <button
                         type="button"
@@ -508,7 +510,7 @@ export function AdminSettingsClient({
                         onClick={() =>
                           setShippingRules((prev) => prev.filter((_, i) => i !== idx))
                         }
-                        className="flex justify-center rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:col-span-1"
+                        className="flex cursor-pointer justify-center rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 sm:col-span-1"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -523,7 +525,7 @@ export function AdminSettingsClient({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-                  <Tag className="h-4 w-4 text-emerald-700" />
+                  <Tag className="h-4 w-4 text-blue-600" />
                   <span>Promo &amp; Discount Codes</span>
                 </div>
                 <button
@@ -542,7 +544,7 @@ export function AdminSettingsClient({
                       },
                     ])
                   }
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-blue-600 bg-blue-600 px-2.5 text-xs font-medium text-white hover:bg-blue-700"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Promo Code
@@ -550,14 +552,14 @@ export function AdminSettingsClient({
               </div>
               <div className="space-y-2">
                 {promoCodes.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 py-6 text-center text-xs text-slate-500">
+                  <p className="rounded-md border border-dashed border-slate-200 bg-slate-50 py-6 text-center text-xs text-slate-500">
                     No promo codes created yet.
                   </p>
                 ) : (
                   promoCodes.map((promo, idx) => (
                     <div
                       key={promo.id}
-                      className="grid gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 sm:grid-cols-12 sm:items-center"
+                      className="grid gap-2 rounded-md border border-slate-200 bg-slate-50 p-2.5 sm:grid-cols-12 sm:items-center"
                     >
                       <input
                         type="text"
@@ -572,7 +574,7 @@ export function AdminSettingsClient({
                             )
                           )
                         }
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs uppercase sm:col-span-3"
+                        className="h-8 rounded-md border border-slate-200 bg-white px-2.5 font-mono text-xs uppercase sm:col-span-3"
                       />
                       <select
                         value={promo.discount_type}
@@ -586,7 +588,7 @@ export function AdminSettingsClient({
                             )
                           )
                         }
-                        className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs sm:col-span-3"
+                        className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs sm:col-span-3"
                       >
                         <option value="percent">% Percent</option>
                         <option value="fixed">Fixed Amount</option>
@@ -605,7 +607,7 @@ export function AdminSettingsClient({
                             )
                           )
                         }
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:col-span-2"
+                        className="h-8 rounded-md border border-slate-200 bg-white px-2.5 text-xs sm:col-span-2"
                       />
                       <input
                         type="number"
@@ -621,7 +623,7 @@ export function AdminSettingsClient({
                             )
                           )
                         }
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:col-span-3"
+                        className="h-8 rounded-md border border-slate-200 bg-white px-2.5 text-xs sm:col-span-3"
                       />
                       <button
                         type="button"
@@ -629,7 +631,7 @@ export function AdminSettingsClient({
                         onClick={() =>
                           setPromoCodes((prev) => prev.filter((_, i) => i !== idx))
                         }
-                        className="flex justify-center rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:col-span-1"
+                        className="flex cursor-pointer justify-center rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 sm:col-span-1"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -642,30 +644,30 @@ export function AdminSettingsClient({
 
           {activeTab === "domain" && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
                   Tenant Domain &amp; Subscription Info
                 </h3>
                 <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
-                  <div className="rounded-lg bg-white p-3">
+                  <div className="rounded-md border border-slate-200 bg-white p-3">
                     <dt className="text-slate-500">Store Slug / Path</dt>
                     <dd className="mt-1 font-mono font-semibold text-slate-900">/{tenant.slug}</dd>
                   </div>
-                  <div className="rounded-lg bg-white p-3">
+                  <div className="rounded-md border border-slate-200 bg-white p-3">
                     <dt className="text-slate-500">Custom Domain</dt>
                     <dd className="mt-1 font-mono font-semibold text-slate-900">
                       {tenant.custom_domain || "Not assigned (managed by Super Admin)"}
                     </dd>
                   </div>
-                  <div className="rounded-lg bg-white p-3">
+                  <div className="rounded-md border border-slate-200 bg-white p-3">
                     <dt className="text-slate-500">SSL &amp; DNS Status</dt>
                     <dd className="mt-1 font-semibold text-slate-900">
                       {tenant.custom_domain_verified ? "Verified & Active" : "Pending / Platform URL"}
                     </dd>
                   </div>
-                  <div className="rounded-lg bg-white p-3">
+                  <div className="rounded-md border border-slate-200 bg-white p-3">
                     <dt className="text-slate-500">Current Plan</dt>
-                    <dd className="mt-1 font-semibold text-slate-900">
+                    <dd className="mt-1 font-semibold text-slate-900 tabular-nums">
                       {tenant.subscription_plan} (${tenant.monthly_fee}/mo)
                     </dd>
                   </div>
@@ -679,37 +681,37 @@ export function AdminSettingsClient({
           )}
 
           {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
               {error}
             </div>
           )}
           {message && (
-            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
+            <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
               <CheckCircle2 className="h-3.5 w-3.5" />
               <span>{message}</span>
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+          <div className="flex items-center justify-between border-t border-slate-200 pt-4">
             <p className="text-[11px] text-slate-500">
               Changes across all tabs save together to your storefront.
             </p>
             <button
               type="submit"
               disabled={locked || saving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:bg-slate-300"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-emerald-600 bg-emerald-600 px-4 text-xs font-medium text-white shadow-xs hover:bg-emerald-700 disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
-              {saving ? "Saving..." : "Save Settings"}
+              {saving ? "Saving..." : "Save"}
             </button>
           </div>
         </div>
       </form>
 
-      <div className="space-y-4">
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="space-y-3.5">
+        <div className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <div className="border-b border-slate-100 px-4 py-3">
-            <h2 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
               Live Theme Preview
             </h2>
           </div>
@@ -724,7 +726,7 @@ export function AdminSettingsClient({
             )}
             <div
               style={{ borderColor: accentColor }}
-              className={`rounded-lg border bg-white/95 px-3 py-2.5 shadow-xs ${
+              className={`rounded-md border bg-white/95 px-3 py-2.5 shadow-xs ${
                 headerStyle === "centered" ? "text-center" : "text-left"
               }`}
             >
@@ -747,21 +749,23 @@ export function AdminSettingsClient({
           </div>
         </div>
 
-        <div className="h-fit space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+        <div className="h-fit space-y-3 rounded-lg border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <div className="flex items-center gap-2">
-            <Globe className="h-4 w-4 text-blue-600" />
-            <h2 className="text-sm font-bold text-slate-900">Domain &amp; Plan Status</h2>
+            <span className="rounded-md bg-blue-50 p-1.5 text-blue-600">
+              <Globe className="h-4 w-4" />
+            </span>
+            <h2 className="text-sm font-semibold text-slate-900">Domain &amp; Plan Status</h2>
           </div>
           <div className="space-y-2 text-xs text-slate-600">
             <p>
               Subdomain:{" "}
-              <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">
+              <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px]">
                 {tenant.subdomain || `${tenant.slug}.platform.local`}
               </code>
             </p>
             <p>
               Custom Domain:{" "}
-              <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">
+              <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px]">
                 {tenant.custom_domain || "Managed via Super Admin (/superadmin)"}
               </code>
             </p>

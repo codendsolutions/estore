@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   Check,
   Copy,
+  Download,
   Mail,
   MessageCircle,
   Phone,
@@ -14,6 +15,11 @@ import {
 } from "lucide-react";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
 import type { Customer, PaginatedResult } from "@/types/store";
+
+function escapeCsv(val: unknown): string {
+  const s = String(val ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
 
 export function AdminCustomersClient({
   initialData,
@@ -106,95 +112,182 @@ export function AdminCustomersClient({
     return `https://wa.me/${digits}?text=${encodeURIComponent(greeting)}`;
   }
 
+  function handleExportCsv() {
+    const headers = [
+      "Full Name",
+      "Email",
+      "Phone",
+      "City",
+      "Address",
+      "Type",
+      "Orders Count",
+      "Total Spent",
+      "Joined Date",
+    ];
+    const lines = [
+      headers.join(","),
+      ...rows.map((c) =>
+        [
+          c.full_name,
+          c.email,
+          c.phone || "",
+          c.city || "",
+          c.address || "",
+          Number(c.orders_count || 0) > 0 ? "Ordered" : "Signup Lead",
+          c.orders_count,
+          c.total_spent,
+          c.created_at,
+        ]
+          .map(escapeCsv)
+          .join(",")
+      ),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `customers-${source}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
-    <div className="space-y-5">
-      {/* KPI Summary Cards */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Total Registered Signups</span>
-            <UserCheck className="h-4 w-4 text-slate-400" />
+    <div className="space-y-3.5">
+      {/* DMS KPI Summary Cards */}
+      <div className="grid gap-3.5 sm:grid-cols-3">
+        <div className="rounded-lg border border-slate-200/90 bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">Total Registered Signups</span>
+            <span className="rounded-md bg-slate-100 p-1.5 text-slate-600">
+              <UserCheck className="h-4 w-4" />
+            </span>
           </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900">{stats.totalCustomers}</div>
-          <p className="mt-1 text-[11px] text-slate-500">All signup &amp; checkout customers</p>
+          <div className="mt-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums">
+            {stats.totalCustomers}
+          </div>
+          <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+            <span>All signup &amp; checkout profiles</span>
+            <span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+              Directory
+            </span>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-blue-700">
-            <span>Just Signed Up (No Order Yet)</span>
-            <UserPlus className="h-4 w-4 text-blue-500" />
+        <div className="rounded-lg border border-slate-200/90 bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">Just Signed Up (No Order)</span>
+            <span className="rounded-md bg-blue-50 p-1.5 text-blue-600">
+              <UserPlus className="h-4 w-4" />
+            </span>
           </div>
-          <div className="mt-2 text-2xl font-bold text-blue-900">{stats.signupOnlyCount}</div>
-          <p className="mt-1 text-[11px] text-blue-700/80">Ready to follow up via WhatsApp/Call</p>
+          <div className="mt-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums">
+            {stats.signupOnlyCount}
+          </div>
+          <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+            <span>Ready to contact via WhatsApp</span>
+            <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 font-medium text-blue-700">
+              Warm Leads
+            </span>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-emerald-700">
-            <span>Checkout Customers (Ordered)</span>
-            <ShoppingBag className="h-4 w-4 text-emerald-500" />
+        <div className="rounded-lg border border-slate-200/90 bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">Checkout Customers</span>
+            <span className="rounded-md bg-emerald-50 p-1.5 text-emerald-600">
+              <ShoppingBag className="h-4 w-4" />
+            </span>
           </div>
-          <div className="mt-2 text-2xl font-bold text-emerald-900">{stats.checkoutCount}</div>
-          <p className="mt-1 text-[11px] text-emerald-700/80">Registered at checkout or ordered</p>
+          <div className="mt-1.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums">
+            {stats.checkoutCount}
+          </div>
+          <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+            <span>Completed 1+ store orders</span>
+            <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
+              Converted
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Filters & Search */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5">
-          {[
-            { id: "all" as const, label: `All (${stats.totalCustomers})` },
-            { id: "signup" as const, label: `Just Signed Up (${stats.signupOnlyCount})` },
-            { id: "checkout" as const, label: `Checkout / Ordered (${stats.checkoutCount})` },
-          ].map((tab) => (
+      {/* DMS Table Shell */}
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-2.5">
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-100/80 p-1">
+            {[
+              { id: "all" as const, label: "All", badge: stats.totalCustomers },
+              { id: "signup" as const, label: "Just Signed Up", badge: stats.signupOnlyCount },
+              { id: "checkout" as const, label: "Ordered", badge: stats.checkoutCount },
+            ].map((tab) => {
+              const active = source === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleSourceChange(tab.id)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                    active
+                      ? "bg-blue-600 text-white shadow-2xs"
+                      : "text-slate-600 hover:bg-white/60 hover:text-slate-900"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-semibold tabular-nums ${
+                      active ? "bg-blue-50 text-blue-700" : "bg-slate-200/80 text-slate-600"
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2.5 border-b border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <form onSubmit={handleSearchSubmit} className="flex flex-1 flex-wrap items-center gap-2">
+            <div className="relative min-w-[220px] flex-1 max-w-md">
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search name, email, phone, city..."
+                className="h-9 w-full rounded-md border border-slate-200 bg-slate-50/70 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
             <button
-              key={tab.id}
-              type="button"
-              onClick={() => handleSourceChange(tab.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                source === tab.id
-                  ? "bg-slate-900 text-white"
-                  : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-              }`}
+              type="submit"
+              disabled={loading}
+              className="h-9 cursor-pointer rounded-md border border-blue-600 bg-blue-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-blue-700 disabled:opacity-60"
             >
-              {tab.label}
+              Search
             </button>
-          ))}
+          </form>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={rows.length === 0}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-yellow-400 bg-yellow-400 px-3 text-xs font-semibold text-slate-950 shadow-xs transition-colors hover:bg-yellow-500 disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export Leads CSV
+          </button>
         </div>
 
-        <form onSubmit={handleSearchSubmit} className="flex w-full gap-2 sm:w-auto">
-          <div className="relative flex-1 sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, email, phone, city..."
-              className="w-full rounded-lg border border-slate-200 py-2 pl-8 pr-3 text-xs outline-none focus:border-slate-500"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
-          >
-            Search
-          </button>
-        </form>
-      </div>
-
-      {/* Customers / Signups Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Source</th>
-                <th className="px-4 py-3">Contact Info</th>
-                <th className="px-4 py-3">City / Address</th>
-                <th className="px-4 py-3">Orders &amp; Spend</th>
-                <th className="px-4 py-3">Joined</th>
-                <th className="px-4 py-3 text-right">Contact Actions</th>
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2.5">Customer</th>
+                <th className="px-4 py-2.5">Source</th>
+                <th className="px-4 py-2.5">Contact Info</th>
+                <th className="px-4 py-2.5">City / Address</th>
+                <th className="px-4 py-2.5">Orders &amp; Spend</th>
+                <th className="px-4 py-2.5">Joined</th>
+                <th className="px-4 py-2.5 text-right">Contact Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -209,16 +302,16 @@ export function AdminCustomersClient({
                   const isOrdered = Number(c.orders_count || 0) > 0;
                   const waHref = buildWhatsAppHref(c);
                   return (
-                    <tr key={c.id} className="hover:bg-slate-50/70">
+                    <tr key={c.id} className="hover:bg-slate-50/80">
                       <td className="px-4 py-3 font-semibold text-slate-900">{c.full_name}</td>
                       <td className="px-4 py-3">
                         {isOrdered ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
                             <ShoppingBag className="h-2.5 w-2.5" />
                             Ordered ({c.orders_count})
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
                             <UserPlus className="h-2.5 w-2.5" />
                             Just Signed Up
                           </span>
@@ -226,7 +319,9 @@ export function AdminCustomersClient({
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-slate-800">{c.email}</div>
-                        <div className="text-[11px] text-slate-500">{c.phone || "—"}</div>
+                        <div className="text-[11px] text-slate-500 tabular-nums">
+                          {c.phone || "—"}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-slate-600">
                         <div>{c.city || "—"}</div>
@@ -236,7 +331,7 @@ export function AdminCustomersClient({
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 tabular-nums">
                         <div className="font-semibold text-slate-900">
                           {formatCurrency(Number(c.total_spent || 0), currency)}
                         </div>
@@ -244,7 +339,7 @@ export function AdminCustomersClient({
                           {c.orders_count} {c.orders_count === 1 ? "order" : "orders"}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-slate-500">
+                      <td className="px-4 py-3 text-slate-500 tabular-nums">
                         {formatShortDate(c.created_at)}
                       </td>
                       <td className="px-4 py-3">
@@ -255,7 +350,7 @@ export function AdminCustomersClient({
                               target="_blank"
                               rel="noopener noreferrer"
                               title="Message on WhatsApp"
-                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                              className="inline-flex h-7 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
                             >
                               <MessageCircle className="h-3 w-3" />
                               WhatsApp
@@ -265,16 +360,18 @@ export function AdminCustomersClient({
                             <a
                               href={`tel:${c.phone.replace(/\s+/g, "")}`}
                               title={`Call ${c.phone}`}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                              className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
                             >
                               <Phone className="h-3 w-3" />
                               Call
                             </a>
                           )}
                           <a
-                            href={`mailto:${c.email}?subject=${encodeURIComponent(`Hello from ${storeName}`)}`}
+                            href={`mailto:${c.email}?subject=${encodeURIComponent(
+                              `Hello from ${storeName}`
+                            )}`}
                             title={`Email ${c.email}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                            className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
                           >
                             <Mail className="h-3 w-3" />
                             Email
@@ -283,7 +380,7 @@ export function AdminCustomersClient({
                             type="button"
                             onClick={() => void copyContact(c)}
                             title="Copy contact info"
-                            className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                            className="inline-flex h-7 cursor-pointer items-center rounded-md border border-slate-200 bg-white px-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
                           >
                             {copiedId === c.id ? (
                               <Check className="h-3 w-3 text-emerald-600" />
@@ -301,18 +398,19 @@ export function AdminCustomersClient({
           </table>
         </div>
 
-        {/* Pagination */}
+        {/* DMS-Style Pagination Strip */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
+          <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs text-slate-600 tabular-nums">
             <span>
-              Showing page {page} of {totalPages} ({total} total)
+              Page <strong className="text-slate-900">{page}</strong> of{" "}
+              <strong className="text-slate-900">{totalPages}</strong> ({total} entries)
             </span>
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               <button
                 type="button"
                 disabled={page <= 1 || loading}
                 onClick={() => void fetchCustomers({ page: page - 1 })}
-                className="rounded-lg border border-slate-200 px-3 py-1 font-medium hover:bg-slate-50 disabled:opacity-50"
+                className="h-7 cursor-pointer rounded-md border border-slate-200 bg-white px-2.5 font-medium hover:bg-slate-50 disabled:opacity-45"
               >
                 Previous
               </button>
@@ -320,7 +418,7 @@ export function AdminCustomersClient({
                 type="button"
                 disabled={page >= totalPages || loading}
                 onClick={() => void fetchCustomers({ page: page + 1 })}
-                className="rounded-lg border border-slate-200 px-3 py-1 font-medium hover:bg-slate-50 disabled:opacity-50"
+                className="h-7 cursor-pointer rounded-md border border-slate-200 bg-white px-2.5 font-medium hover:bg-slate-50 disabled:opacity-45"
               >
                 Next
               </button>

@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle,
   BarChart3,
-  ChevronRight,
+  Bell,
   ExternalLink,
   FileText,
   Globe,
@@ -17,7 +17,6 @@ import {
   Settings,
   ShieldCheck,
   ShoppingCart,
-  Store,
   UserCheck,
   Users,
   X,
@@ -70,7 +69,11 @@ export function AdminShell({
   const pathname = usePathname() || "/admin";
   const router = useRouter();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+
+  const alertsRef = useRef<HTMLDivElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   const storeHref = isCustomDomain ? "/" : `/store/${tenant.slug}`;
   const effectivePermissions = normalizeAdminPermissions(role, permissions);
@@ -82,9 +85,21 @@ export function AdminShell({
       m.href === "/admin" ? pathname === "/admin" : pathname.startsWith(m.href)
     ) ?? allowedModules[0];
   const roleLabel = ROLE_LABELS[role] || "Admin";
-  const primaryColor = tenant.theme_color || "#1d4332";
-  const accentColor = tenant.accent_color || "#c5a869";
   const initials = (fullName || email || tenant.name).slice(0, 2).toUpperCase();
+
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      const target = e.target as Node;
+      if (alertsRef.current && !alertsRef.current.contains(target)) {
+        setAlertsOpen(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(target)) {
+        setProfileOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
 
   async function handleLogout() {
     await fetch("/api/admin/auth", { method: "DELETE" });
@@ -92,45 +107,81 @@ export function AdminShell({
     router.refresh();
   }
 
+  const daysUntilExpiry = (() => {
+    const ms = new Date(tenant.subscription_expires_at).getTime() - Date.now();
+    return Number.isNaN(ms) ? 999 : Math.ceil(ms / 86_400_000);
+  })();
+
+  const quickNotices = [
+    ...(lockedMessage
+      ? [
+          {
+            id: "locked",
+            tag: "ACCOUNT LOCKED",
+            text: lockedMessage,
+            href: "/admin/settings",
+          },
+        ]
+      : []),
+    ...(daysUntilExpiry <= 15 && !lockedMessage
+      ? [
+          {
+            id: "expiry",
+            tag: "SUBSCRIPTION",
+            text: `Your ${tenant.subscription_plan} plan expires in ${Math.max(0, daysUntilExpiry)} day(s).`,
+            href: "/admin/settings",
+          },
+        ]
+      : []),
+    {
+      id: "orders",
+      tag: "ORDERS",
+      text: "Review Pending & Confirmed storefront orders and update courier tracking.",
+      href: "/admin/orders?status=Pending",
+    },
+    {
+      id: "signups",
+      tag: "LEADS",
+      text: "Follow up with registered store signups via WhatsApp or email.",
+      href: "/admin/customers",
+    },
+  ];
+
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-white text-slate-900">
-      {/* Store Identity */}
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-4">
+    <div className="flex h-full flex-col bg-[#0f172a] text-slate-200">
+      {/* DMS-Style Business Logo Header */}
+      <div className="flex items-center justify-between border-b border-slate-800 px-3 py-3.5">
         <Link
           href={allowedModules[0]?.href || "/admin"}
           onClick={() => setMobileSidebarOpen(false)}
-          className="flex min-w-0 items-center gap-3"
+          className="flex min-w-0 flex-1 items-center justify-center gap-2.5"
         >
-          <div
-            className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border text-xs font-bold text-white shadow-xs"
-            style={{ backgroundColor: primaryColor, borderColor: accentColor }}
-          >
-            {tenant.logo_url ? (
-              <img src={tenant.logo_url} alt={tenant.name} className="h-full w-full bg-white object-contain p-1" />
-            ) : (
-              tenant.name.slice(0, 2).toUpperCase()
-            )}
-          </div>
-          <div className="min-w-0 leading-tight">
-            <span className="block truncate text-sm font-bold text-slate-900">
-              {tenant.name}
-            </span>
-            <span className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-slate-500">
-              <span
-                className={`inline-block h-1.5 w-1.5 rounded-full ${
-                  lockedMessage ? "bg-rose-500" : "bg-emerald-500"
-                }`}
-              />
-              {tenant.subscription_plan} · Exp {formatShortDate(tenant.subscription_expires_at)}
-            </span>
-          </div>
+          {tenant.logo_url ? (
+            <img
+              src={tenant.logo_url}
+              alt={tenant.name}
+              className="mx-auto h-9 w-full max-w-[200px] rounded bg-white/95 object-contain px-2 py-0.5"
+            />
+          ) : (
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white shadow-xs">
+                {tenant.name.slice(0, 2).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-bold tracking-tight text-white">
+                  {tenant.name}
+                </p>
+                <p className="truncate text-[11px] text-slate-400">E-Commerce Admin</p>
+              </div>
+            </div>
+          )}
         </Link>
 
         <button
           type="button"
           onClick={() => setMobileSidebarOpen(false)}
           aria-label="Close sidebar"
-          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden"
+          className="rounded-md p-1 text-slate-400 hover:text-white lg:hidden"
         >
           <X className="h-4 w-4" />
         </button>
@@ -139,14 +190,14 @@ export function AdminShell({
       {/* Categorized Navigation */}
       <nav
         aria-label="Admin sidebar navigation"
-        className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-3 py-4"
+        className="no-scrollbar flex-1 space-y-4 overflow-y-auto px-2.5 py-3"
       >
         {NAV_GROUPS.map((group) => {
           const items = allowedModules.filter((m) => group.permissions.includes(m.permission));
           if (items.length === 0) return null;
           return (
-            <div key={group.title} className="space-y-1">
-              <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+            <div key={group.title} className="space-y-0.5">
+              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                 {group.title}
               </p>
               {items.map((item) => {
@@ -160,20 +211,14 @@ export function AdminShell({
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileSidebarOpen(false)}
-                    style={active ? { backgroundColor: primaryColor } : undefined}
-                    className={`group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-medium transition ${
+                    className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium transition-colors ${
                       active
-                        ? "text-white shadow-sm"
-                        : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+                        ? "bg-blue-600 text-white shadow-xs"
+                        : "text-slate-300 hover:bg-slate-800 hover:text-white"
                     }`}
                   >
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${
-                        active ? "text-white" : "text-slate-400 group-hover:text-slate-700"
-                      }`}
-                    />
-                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                    {active && <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-80" />}
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
                   </Link>
                 );
               })}
@@ -182,232 +227,302 @@ export function AdminShell({
         })}
       </nav>
 
-      {/* Account Summary & Storefront Shortcut */}
-      <div className="space-y-2.5 border-t border-slate-200 bg-slate-50/60 p-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-              <ShieldCheck className="h-3 w-3" />
-              {roleLabel}
-            </span>
-            <span className="text-[10px] font-medium text-slate-400">
-              {effectivePermissions.length}/{ADMIN_MODULES.length} Rights
-            </span>
-          </div>
-          {fullName && (
-            <p className="mt-1.5 truncate text-xs font-semibold text-slate-800">{fullName}</p>
-          )}
-          <p className="truncate text-[11px] text-slate-500">{email}</p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <Link
-            href={storeHref}
+      {/* DMS-Style Clean Workspace Footer */}
+      <div className="space-y-1.5 border-t border-slate-800 px-3.5 py-2.5 text-[11px] text-slate-400">
+        <div className="flex items-center justify-between gap-2">
+          <a
+            href="https://codendsolutions.com/"
             target="_blank"
-            className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100"
+            rel="noopener noreferrer"
+            className="truncate font-medium text-slate-300 transition-colors hover:text-white"
           >
-            <ExternalLink className="h-3.5 w-3.5" />
-            Storefront
-          </Link>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+            CodEnd Solutions
+          </a>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+              lockedMessage
+                ? "border-rose-500/30 bg-rose-500/15 text-rose-300"
+                : "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+            }`}
           >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign Out
-          </button>
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                lockedMessage ? "bg-rose-400" : "bg-emerald-400"
+              }`}
+            />
+            <span>{lockedMessage ? "Locked" : "Store Live"}</span>
+          </span>
+        </div>
+        <div className="flex items-center justify-between border-t border-slate-800 pt-1.5 text-[10px] text-slate-400">
+          <span>{tenant.subscription_plan} Plan</span>
+          <span className="font-mono font-medium text-slate-400 tabular-nums">
+            Exp {formatShortDate(tenant.subscription_expires_at)}
+          </span>
         </div>
       </div>
     </div>
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-100/80 text-slate-900">
-      {/* Desktop Sticky Full-Height Sidebar */}
-      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-slate-200 lg:bg-white">
+    <div className="flex min-h-screen bg-[#f8fafc] text-slate-900">
+      {/* Desktop Sticky Sidebar (w-60 matching DMS) */}
+      <aside className="no-print hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-60 lg:shrink-0">
         {sidebarContent}
       </aside>
 
-      {/* Mobile / Tablet Slide-Over Sidebar */}
+      {/* Mobile Drawer Sidebar */}
       {mobileSidebarOpen && (
         <div
-          className="fixed inset-0 z-50 flex lg:hidden"
+          className="no-print fixed inset-0 z-50 flex lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Admin sidebar drawer"
         >
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-slate-950/50"
             onClick={() => setMobileSidebarOpen(false)}
           />
-          <aside className="relative z-10 flex h-full w-68 max-w-[85vw] flex-col border-r border-slate-200 bg-white shadow-2xl">
+          <aside className="relative z-10 h-full w-64 max-w-[82vw] shadow-xl">
             {sidebarContent}
           </aside>
         </div>
       )}
 
-      {/* Main Column: Top Header -> Content -> Footer */}
+      {/* Main Content Column: Top Header -> Content -> Footer */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Unified Desktop + Mobile Sticky Top Header */}
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3">
+        {/* DMS Sticky Top Bar (h-14) */}
+        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              aria-label="Open menu"
+              className="cursor-pointer rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="truncate text-sm font-bold text-slate-900">{tenant.name}</h1>
+                <span className="hidden items-center rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 sm:inline-flex">
+                  {tenant.currency || "PKR"}
+                </span>
+                <span className="hidden items-center rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 md:inline-flex">
+                  {activeModule?.label || "Overview"}
+                </span>
+              </div>
+              <p className="hidden truncate text-[11px] text-slate-500 sm:block">
+                {tenant.custom_domain || `/store/${tenant.slug}`} · {tenant.tagline || "Multi-Tenant E-Store"}
+              </p>
+            </div>
+          </div>
+
+          {/* Right Header Controls: Storefront Link, Alerts Bell, Profile Pill */}
+          <div className="flex items-center gap-2">
+            <Link
+              href={storeHref}
+              target="_blank"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-slate-50"
+            >
+              <ExternalLink className="h-3.5 w-3.5 text-blue-600" />
+              <span className="hidden sm:inline">View Store</span>
+            </Link>
+
+            {/* Activity / Store Alerts Bell */}
+            <div className="relative" ref={alertsRef}>
               <button
                 type="button"
-                onClick={() => setMobileSidebarOpen(true)}
-                aria-label="Open admin sidebar"
-                className="inline-flex items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-700 hover:bg-slate-50 lg:hidden"
+                onClick={() => {
+                  setProfileOpen(false);
+                  setAlertsOpen((prev) => !prev);
+                }}
+                title="Store Shortcuts & Notices"
+                className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors ${
+                  alertsOpen
+                    ? "border-blue-500 bg-blue-50 text-blue-700"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-slate-50"
+                }`}
               >
-                <Menu className="h-4 w-4" />
+                <Bell className="h-4 w-4" />
+                {(lockedMessage || daysUntilExpiry <= 15) && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white">
+                    !
+                  </span>
+                )}
               </button>
 
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-                  <Store className="h-3 w-3 shrink-0" />
-                  <span className="truncate">{tenant.name}</span>
-                  <span>/</span>
-                  <span className="text-slate-600">{activeModule?.label || "Admin"}</span>
+              {alertsOpen && (
+                <div className="fixed inset-x-3 top-14 z-50 flex max-h-[80vh] w-auto flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-88">
+                  <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-2.5">
+                    <div>
+                      <p className="text-xs font-bold text-slate-900">Store Activity &amp; Shortcuts</p>
+                      <p className="text-[10px] text-slate-500">
+                        Quick status checks for {tenant.name}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="divide-y divide-slate-100 overflow-y-auto">
+                    {quickNotices.map((n) => (
+                      <Link
+                        key={n.id}
+                        href={n.href}
+                        onClick={() => setAlertsOpen(false)}
+                        className="block px-4 py-2.5 text-xs transition-colors hover:bg-slate-50"
+                      >
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-600">
+                          {n.tag}
+                        </span>
+                        <p className="mt-1 leading-snug text-slate-800">{n.text}</p>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-                <p className="truncate text-sm font-bold text-slate-900">
-                  {activeModule?.label || "Admin Workspace"}
-                </p>
-              </div>
+              )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              {/* Custom Domain / Store Path Badge */}
-              <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-600 md:inline-flex">
-                <Globe className="h-3 w-3 text-slate-400" />
-                {tenant.custom_domain || `/${tenant.slug}`}
-              </span>
-
-              {/* Visit Live Storefront */}
-              <Link
-                href={storeHref}
-                target="_blank"
-                style={{ borderColor: accentColor, color: primaryColor }}
-                className="inline-flex items-center gap-1.5 rounded-xl border bg-white px-3 py-1.5 text-xs font-semibold transition hover:bg-slate-50"
+            {/* Top-Right Profile Pill -> Opens DMS Header Profile Popover */}
+            <div className="relative border-l border-slate-200 pl-2" ref={profileRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setAlertsOpen(false);
+                  setProfileOpen((prev) => !prev);
+                }}
+                title={profileOpen ? "Close User Profile" : "Open User Profile"}
+                className={`flex cursor-pointer items-center gap-2 rounded-full border p-0.5 pr-2.5 text-left transition-all ${
+                  profileOpen
+                    ? "border-blue-500 bg-blue-50/70 ring-2 ring-blue-500/20"
+                    : "border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50"
+                }`}
               >
-                <ExternalLink className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">View Store</span>
-              </Link>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-[11px] font-bold text-white">
+                  {initials}
+                </span>
+                <div className="hidden max-w-[130px] sm:block">
+                  <p className="truncate text-xs font-semibold leading-tight text-slate-900">
+                    {fullName || roleLabel}
+                  </p>
+                  <p className="truncate text-[10px] leading-tight text-slate-500">{roleLabel}</p>
+                </div>
+              </button>
 
-              {/* Profile Dropdown */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setProfileOpen((p) => !p)}
-                  className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left transition hover:bg-slate-50"
-                >
-                  <span
-                    className="flex h-7 w-7 items-center justify-center rounded-lg text-[11px] font-bold text-white"
-                    style={{ backgroundColor: primaryColor }}
-                  >
-                    {initials}
-                  </span>
-                  <div className="hidden min-w-0 sm:block">
-                    <p className="max-w-[120px] truncate text-xs font-semibold text-slate-800">
-                      {fullName || roleLabel}
-                    </p>
-                    <p className="max-w-[120px] truncate text-[10px] text-slate-500">
-                      {roleLabel}
-                    </p>
-                  </div>
-                </button>
-
-                {profileOpen && (
-                  <>
-                    <div
-                      className="fixed inset-0 z-40"
-                      onClick={() => setProfileOpen(false)}
-                    />
-                    <div className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
-                      <div className="border-b border-slate-100 px-3 py-2">
-                        <p className="truncate text-xs font-bold text-slate-900">
-                          {fullName || tenant.name}
-                        </p>
-                        <p className="truncate text-[11px] text-slate-500">{email}</p>
-                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                          {tenant.subscription_plan} Plan
-                        </span>
-                      </div>
-                      <div className="mt-1 space-y-1">
-                        {hasAdminPermission({ role, permissions: effectivePermissions }, "settings") && (
-                          <Link
-                            href="/admin/settings"
-                            onClick={() => setProfileOpen(false)}
-                            className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                          >
-                            <Settings className="h-3.5 w-3.5 text-slate-400" />
-                            Store Settings
-                          </Link>
-                        )}
-                        <button
-                          type="button"
-                          onClick={handleLogout}
-                          className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50"
-                        >
-                          <LogOut className="h-3.5 w-3.5" />
-                          Sign Out
-                        </button>
-                      </div>
+              {profileOpen && (
+                <div className="fixed inset-x-3 top-14 z-50 overflow-hidden rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80">
+                  <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                      {initials}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-900">
+                        {fullName || tenant.name}
+                      </p>
+                      <p className="truncate text-[11px] text-slate-500">{email}</p>
+                      <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                        <ShieldCheck className="h-3 w-3" />
+                        {roleLabel} · {effectivePermissions.length}/{ADMIN_MODULES.length} Rights
+                      </span>
                     </div>
-                  </>
-                )}
-              </div>
+                  </div>
+
+                  {/* DMS Subscription Strip */}
+                  <div className="mt-3 flex items-center justify-center gap-4 rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-center text-xs">
+                    <div className="space-y-0.5">
+                      <p className="text-[10px] font-medium text-slate-400">Subscription Plan</p>
+                      <p className="font-semibold text-slate-800">{tenant.subscription_plan}</p>
+                    </div>
+                    <div className="h-7 w-px bg-slate-200" />
+                    <div className="space-y-0.5">
+                      <p className="text-[10px] font-medium text-slate-400">Expiry</p>
+                      <p className="font-semibold text-rose-600 tabular-nums">
+                        {formatShortDate(tenant.subscription_expires_at)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 space-y-1">
+                    <div className="flex items-center gap-1.5 rounded-md bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-600">
+                      <Globe className="h-3.5 w-3.5 text-slate-400" />
+                      <span className="truncate font-mono">
+                        {tenant.custom_domain || `/store/${tenant.slug}`}
+                      </span>
+                    </div>
+                    {hasAdminPermission({ role, permissions: effectivePermissions }, "settings") && (
+                      <Link
+                        href="/admin/settings"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                      >
+                        <Settings className="h-3.5 w-3.5 text-slate-500" />
+                        Store &amp; Theme Settings
+                      </Link>
+                    )}
+                    {hasAdminPermission({ role, permissions: effectivePermissions }, "users") && (
+                      <Link
+                        href="/admin/users"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                      >
+                        <Users className="h-3.5 w-3.5 text-slate-500" />
+                        Team &amp; Permissions
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-md bg-rose-50/70 px-2.5 py-2 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Sign Out
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </header>
 
         {lockedMessage && (
-          <div className="border-b border-red-200 bg-red-50 px-4 py-2.5 text-center text-xs font-medium text-red-800">
+          <div className="no-print border-b border-rose-200 bg-rose-50 px-4 py-2 text-center text-xs font-medium text-rose-800">
             <span className="inline-flex items-center gap-1.5">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
               {lockedMessage} Editing and storefront checkout are disabled until renewed.
             </span>
           </div>
         )}
 
-        {/* Main Workspace */}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          {children}
-        </main>
+        {/* Active Module Viewport (matches DMS max-w-[1600px] p-4 sm:p-5) */}
+        <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-5">{children}</main>
 
-        {/* Admin Footer */}
-        <footer className="border-t border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-4 text-[11px] text-slate-500 sm:flex-row sm:px-6 lg:px-8">
+        {/* Clean Workspace Footer */}
+        <footer className="no-print border-t border-slate-200 bg-white">
+          <div className="mx-auto flex max-w-[1600px] flex-col items-center justify-between gap-2 px-4 py-3 text-[11px] text-slate-500 sm:flex-row sm:px-5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-slate-700">{tenant.name}</span>
-              <span>·</span>
-              <span>
-                {tenant.subscription_plan} Plan (Expires{" "}
-                {formatShortDate(tenant.subscription_expires_at)})
+              <span className="font-semibold text-slate-800">{tenant.name}</span>
+              <span className="text-slate-300">•</span>
+              <span className="font-mono text-[11px] text-slate-500">
+                {tenant.custom_domain || `/store/${tenant.slug}`}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               {allowedModules.slice(0, 5).map((mod) => (
                 <Link
                   key={mod.href}
                   href={mod.href}
-                  className="font-medium text-slate-600 transition hover:text-slate-900"
+                  className="font-medium text-slate-600 transition-colors hover:text-blue-600"
                 >
                   {mod.label}
                 </Link>
               ))}
               <span className="text-slate-300">|</span>
-              <span>
-                Powered by{" "}
-                <a
-                  href="https://codendsolutions.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-slate-700 hover:underline"
-                >
-                  CodEnd Solutions
-                </a>
-              </span>
+              <a
+                href="https://codendsolutions.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-slate-700 hover:text-blue-600"
+              >
+                CodEnd Solutions
+              </a>
             </div>
           </div>
         </footer>
