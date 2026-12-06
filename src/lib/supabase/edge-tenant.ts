@@ -35,7 +35,6 @@ export function isPlatformRootHost(host: string): boolean {
   const platformCandidates = [
     process.env.NEXT_PUBLIC_ROOT_DOMAIN,
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/^https?:\/\//i, "").replace(/\/.*$/, ""),
-    process.env.VERCEL_PROJECT_PRODUCTION_URL,
     process.env.VERCEL_URL,
     "estore.codendsolutions.com",
   ];

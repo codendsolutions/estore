@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { authorizeSuperadminRequest } from "@/lib/auth";
 import {
+  hashCustomerPassword,
   resolveTenantByIdentifier,
   resolveTenantForAdminEmail,
   updateTenantSubscriptionOrState,
@@ -124,6 +125,7 @@ export async function PATCH(
               tenant_id: existing.id,
               tenant_slug: existing.slug,
               role: "owner",
+              admin_password_hash: hashCustomerPassword(nextOwnerPassword),
             },
           });
           const profileRow = {

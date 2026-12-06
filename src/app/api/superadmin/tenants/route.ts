@@ -4,6 +4,7 @@ import {
   createBrandTenant,
   getPaginatedTenants,
   getSuperadminMetrics,
+  hashCustomerPassword,
   resolveTenantByHost,
   resolveTenantByIdentifier,
   resolveTenantForAdminEmail,
@@ -174,6 +175,7 @@ export async function POST(request: Request) {
               tenant_id: tenant.id,
               tenant_slug: tenant.slug,
               role: "owner",
+              ...(validPassword ? { admin_password_hash: hashCustomerPassword(validPassword) } : {}),
             },
           });
           if (updErr) {
@@ -194,6 +196,7 @@ export async function POST(request: Request) {
               tenant_id: tenant.id,
               tenant_slug: tenant.slug,
               role: "owner",
+              admin_password_hash: hashCustomerPassword(validPassword),
             },
           });
           if (crtErr || !createdAuth?.user) {

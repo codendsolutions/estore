@@ -32,7 +32,16 @@ export async function middleware(request: NextRequest) {
   const rawHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
   const host = normalizeHost(rawHost);
   const subSlug = extractSubdomainSlug(host);
-  const isCustomOrSubdomain = !isPlatformRootHost(host) || subSlug !== null;
+  const explicitPlatformHost =
+    !host ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "estore.codendsolutions.com" ||
+    host === "www.estore.codendsolutions.com" ||
+    (host.endsWith(".vercel.app") && !host.includes("--"));
+
+  const matchedCustomTenant = !explicitPlatformHost ? await getTenantByHostEdge(rawHost) : null;
+  const isCustomOrSubdomain = Boolean(matchedCustomTenant) || !isPlatformRootHost(host) || subSlug !== null;
 
   if (!isCustomOrSubdomain) {
     // Support clean store-scoped admin URLs like /store/<slug>/admin/login

@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { getDemoStore } from "@/lib/demo-store";
 import {
   createSupabaseAdminClient,
+  createSupabaseAnonVerifierClient,
   createSupabaseAuthVerifierClient,
   isServiceRoleConfigured,
   isSupabaseServerConfigured,
@@ -1591,6 +1592,7 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
   if (tenantErr) throw new Error(tenantErr.message);
 
   // Create or link owner user in Supabase Auth with tenant_id claim
+  const adminPasswordHash = hashCustomerPassword(input.ownerPassword);
   const { data: authData, error: authErr } = await supabase.auth.admin.createUser({
     email: tenant.support_email,
     password: input.ownerPassword,
@@ -1599,6 +1601,7 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
       tenant_id: tenant.id,
       tenant_slug: tenant.slug,
       role: "owner",
+      admin_password_hash: adminPasswordHash,
     },
   });
 
@@ -1627,6 +1630,7 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
             tenant_id: tenant.id,
             tenant_slug: tenant.slug,
             role: "owner",
+            admin_password_hash: adminPasswordHash,
           },
         }
       );
@@ -1902,6 +1906,42 @@ export async function updateTenantSubscriptionOrState(
   return data as Tenant;
 }
 
+async function verifyAdminAuthUser(cleanEmail: string, password: string) {
+  const primaryClient = createSupabaseAuthVerifierClient();
+  const primaryRes = await primaryClient.auth.signInWithPassword({
+    email: cleanEmail,
+    password,
+  });
+  if (!primaryRes.error && primaryRes.data.user) {
+    return primaryRes.data.user;
+  }
+
+  let lastErrMsg = primaryRes.error?.message || "";
+  if (/api key/i.test(lastErrMsg)) {
+    const fallbackClient = createSupabaseAnonVerifierClient();
+    if (fallbackClient) {
+      const fallbackRes = await fallbackClient.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      if (!fallbackRes.error && fallbackRes.data.user) {
+        return fallbackRes.data.user;
+      }
+      lastErrMsg = fallbackRes.error?.message || lastErrMsg;
+    }
+  }
+
+  if (/api key/i.test(lastErrMsg)) {
+    const authUser = await findSupabaseAuthUserByEmail(cleanEmail);
+    const adminHash = authUser?.app_metadata?.admin_password_hash as string | undefined;
+    if (authUser && adminHash && verifyCustomerPasswordHash(password, adminHash)) {
+      return authUser;
+    }
+  }
+
+  throw new Error("Invalid email or password.");
+}
+
 async function fetchProfileRowSafe(
   supabase: ReturnType<typeof getClient>,
   query: { by: "id"; id: string } | { by: "tenantEmail"; tenantId: string; email: string }
@@ -2042,16 +2082,7 @@ export async function authenticateTenantOwner(
   }
 
   const supabase = getClient();
-  const authVerifier = createSupabaseAuthVerifierClient();
-  const { data: signInData, error: signInErr } = await authVerifier.auth.signInWithPassword({
-    email: cleanEmail,
-    password,
-  });
-  if (signInErr || !signInData.user) {
-    throw new Error("Invalid email or password.");
-  }
-
-  const user = signInData.user;
+  const user = await verifyAdminAuthUser(cleanEmail, password);
   const metaTenant = user.app_metadata?.tenant_id as string | undefined;
 
   const [profileById, profileByTenantEmail, tenantRow] = await Promise.all([
@@ -2135,16 +2166,7 @@ export async function authenticateAdminAutoResolve(
   }
 
   const supabase = getClient();
-  const authVerifier = createSupabaseAuthVerifierClient();
-  const { data: signInData, error: signInErr } = await authVerifier.auth.signInWithPassword({
-    email: cleanEmail,
-    password,
-  });
-  if (signInErr || !signInData.user) {
-    throw new Error(signInErr?.message || "Invalid email or password.");
-  }
-
-  const user = signInData.user;
+  const user = await verifyAdminAuthUser(cleanEmail, password);
   let resolvedTenantId = user.app_metadata?.tenant_id as string | undefined;
   let role: AdminRole = "owner";
   let fullName = (user.user_metadata?.full_name as string) || user.email || cleanEmail;
@@ -2325,11 +2347,12 @@ export async function createStoreUser(
       throw new Error("A team user with this email already exists in this store.");
     }
 
+    const adminHash = hashCustomerPassword(input.password);
     const { data: createdAuth, error: authErr } = await supabase.auth.admin.createUser({
       email: cleanEmail,
       password: input.password,
       email_confirm: true,
-      app_metadata: { tenant_id: tenantId, role: input.role },
+      app_metadata: { tenant_id: tenantId, role: input.role, admin_password_hash: adminHash },
       user_metadata: { full_name: input.full_name.trim() || cleanEmail },
     });
 
@@ -2358,6 +2381,7 @@ export async function createStoreUser(
             ...(existingAuthUser.app_metadata ?? {}),
             tenant_id: tenantId,
             role: input.role,
+            admin_password_hash: adminHash,
           },
           user_metadata: {
             ...(existingAuthUser.user_metadata ?? {}),
@@ -2490,7 +2514,15 @@ export async function updateStoreUser(
     }
 
     if (patch.password && patch.password.trim().length >= 6) {
-      await supabase.auth.admin.updateUserById(userId, { password: patch.password.trim() });
+      const nextPwd = patch.password.trim();
+      const { data: userRes } = await supabase.auth.admin.getUserById(userId);
+      await supabase.auth.admin.updateUserById(userId, {
+        password: nextPwd,
+        app_metadata: {
+          ...(userRes?.user?.app_metadata ?? {}),
+          admin_password_hash: hashCustomerPassword(nextPwd),
+        },
+      });
     }
 
     return {
@@ -2557,7 +2589,7 @@ function ensureCustomerMap() {
   return store;
 }
 
-function hashCustomerPassword(password: string): string {
+export function hashCustomerPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const hash = crypto.scryptSync(password, salt, 64).toString("hex");
   return `scrypt$${salt}$${hash}`;

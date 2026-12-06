@@ -76,16 +76,35 @@ export function createSupabaseAdminClient(): SupabaseClient {
 /**
  * Isolated ephemeral client solely for verifying user email/password via signInWithPassword
  * so the privileged service-role singleton never receives a user JWT.
+ * Uses SUPABASE_SERVICE_ROLE_KEY first (when available) so stale or invalid
+ * publishable/anon keys cannot break server-side admin authentication.
  */
 export function createSupabaseAuthVerifierClient(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
   const key =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+    serviceKey && !serviceKey.includes("your-supabase-service-role-key")
+      ? serviceKey
+      : anonKey;
   if (!url || !key) {
     throw new Error("Supabase environment variables are missing.");
   }
   return createClient(url, key, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+}
+
+export function createSupabaseAnonVerifierClient(): SupabaseClient | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  if (!url || !anonKey || url.includes("your-project-id")) {
+    return null;
+  }
+  return createClient(url, anonKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
