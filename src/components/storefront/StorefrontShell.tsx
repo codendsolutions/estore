@@ -1022,49 +1022,9 @@ export function StorefrontShell({
               <h2 className="font-editorial mt-3 text-2xl font-normal tracking-wide">
                 {tenant.name}
               </h2>
-              <p className="mt-1 text-xs opacity-80">
-                {customerMode === "login"
-                  ? "Sign in as Customer, Staff, or Store Admin"
-                  : "Create your customer storefront account"}
-              </p>
             </div>
 
-            <div className="border-b border-slate-100 bg-slate-50/80 px-6 pt-3 pb-2">
-              <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCustomerMode("login");
-                    setLoginError("");
-                  }}
-                  style={customerMode === "login" ? { backgroundColor: primaryColor } : undefined}
-                  className={`rounded-md py-1.5 text-xs font-semibold transition ${
-                    customerMode === "login"
-                      ? "text-white shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCustomerMode("register");
-                    setLoginError("");
-                  }}
-                  style={customerMode === "register" ? { backgroundColor: primaryColor } : undefined}
-                  className={`rounded-md py-1.5 text-xs font-semibold transition ${
-                    customerMode === "register"
-                      ? "text-white shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  Customer Sign Up
-                </button>
-              </div>
-            </div>
-
-            <form onSubmit={handleLoginSubmit} className="space-y-4 p-6 pt-4">
+            <form onSubmit={handleLoginSubmit} className="space-y-4 p-6">
               {customerMode === "register" ? (
                 <>
                   <div>
