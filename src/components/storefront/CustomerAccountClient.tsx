@@ -217,8 +217,7 @@ export function CustomerAccountClient({
         return;
       }
       if (json.kind === "admin") {
-        router.push(json.redirectTo || "/admin");
-        router.refresh();
+        window.location.assign(json.redirectTo || "/admin");
         return;
       }
 

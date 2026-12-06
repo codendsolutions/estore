@@ -106,10 +106,15 @@ export async function PATCH(
       const sb = createSupabaseAdminClient();
       const targetEmail = nextOwnerEmail || existing.support_email?.toLowerCase() || "";
       if (targetEmail) {
-        const { data: listData } = await sb.auth.admin.listUsers({ perPage: 200 });
-        const authUser = listData?.users?.find(
-          (u) => u.email?.toLowerCase() === targetEmail
-        );
+        let authUser = null;
+        let page = 1;
+        while (page <= 10 && !authUser) {
+          const { data: listData } = await sb.auth.admin.listUsers({ page, perPage: 200 });
+          authUser =
+            listData?.users?.find((u) => u.email?.toLowerCase() === targetEmail) ?? null;
+          if (!listData?.users || listData.users.length < 200) break;
+          page += 1;
+        }
         if (authUser) {
           await sb.auth.admin.updateUserById(authUser.id, {
             password: nextOwnerPassword,
@@ -121,14 +126,20 @@ export async function PATCH(
               role: "owner",
             },
           });
-          await sb.from("profiles").upsert({
+          const profileRow = {
             id: authUser.id,
             tenant_id: existing.id,
             full_name: `${body.name?.trim() || existing.name} Owner`,
             email: targetEmail,
             role: "owner",
+          };
+          const { error: profErr } = await sb.from("profiles").upsert({
+            ...profileRow,
             is_active: true,
           });
+          if (profErr) {
+            await sb.from("profiles").upsert(profileRow);
+          }
         }
       }
     }

@@ -9,10 +9,28 @@ import {
   resolveTenantForAdminEmail,
   updateTenantSubscriptionOrState,
 } from "@/lib/data-service";
+import { getDemoStore } from "@/lib/demo-store";
 import { createSupabaseAdminClient, isServiceRoleConfigured } from "@/lib/supabase/server";
 import { slugify } from "@/lib/utils";
 import { addCustomDomainToVercel } from "@/lib/vercel-domains";
 import type { SubscriptionPlan } from "@/types/store";
+
+async function upsertOwnerProfileSafe(
+  sb: ReturnType<typeof createSupabaseAdminClient>,
+  row: { id: string; tenant_id: string; full_name: string; email: string }
+) {
+  const { error } = await sb.from("profiles").upsert({
+    ...row,
+    role: "owner",
+    is_active: true,
+  });
+  if (error) {
+    await sb.from("profiles").upsert({
+      ...row,
+      role: "owner",
+    });
+  }
+}
 
 async function findAuthUserByEmailPaginated(
   sb: ReturnType<typeof createSupabaseAdminClient>,
@@ -122,8 +140,8 @@ export async function POST(request: Request) {
     if (shouldUpsert && !tenant && rawCustomDomain) {
       tenant = await resolveTenantByHost(rawCustomDomain);
     }
-    if (shouldUpsert && !tenant && (body.slug || name)) {
-      const candidateSlug = slugify(body.slug || name);
+    if (shouldUpsert && !tenant && body.slug) {
+      const candidateSlug = slugify(body.slug);
       if (candidateSlug) {
         tenant = await resolveTenantByIdentifier(candidateSlug);
       }
@@ -148,7 +166,7 @@ export async function POST(request: Request) {
           ownerPassword && ownerPassword.length >= 6 ? ownerPassword : undefined;
 
         if (existingAuthUser) {
-          await sb.auth.admin.updateUserById(existingAuthUser.id, {
+          const { error: updErr } = await sb.auth.admin.updateUserById(existingAuthUser.id, {
             ...(validPassword ? { password: validPassword } : {}),
             email_confirm: true,
             app_metadata: {
@@ -158,16 +176,17 @@ export async function POST(request: Request) {
               role: "owner",
             },
           });
-          await sb.from("profiles").upsert({
+          if (updErr) {
+            throw new Error(`Failed to update store owner login: ${updErr.message}`);
+          }
+          await upsertOwnerProfileSafe(sb, {
             id: existingAuthUser.id,
             tenant_id: tenant.id,
             full_name: `${tenant.name} Owner`,
             email: ownerEmail,
-            role: "owner",
-            is_active: true,
           });
         } else if (validPassword) {
-          const { data: createdAuth } = await sb.auth.admin.createUser({
+          const { data: createdAuth, error: crtErr } = await sb.auth.admin.createUser({
             email: ownerEmail,
             password: validPassword,
             email_confirm: true,
@@ -177,17 +196,23 @@ export async function POST(request: Request) {
               role: "owner",
             },
           });
-          if (createdAuth?.user) {
-            await sb.from("profiles").upsert({
-              id: createdAuth.user.id,
-              tenant_id: tenant.id,
-              full_name: `${tenant.name} Owner`,
-              email: ownerEmail,
-              role: "owner",
-              is_active: true,
-            });
+          if (crtErr || !createdAuth?.user) {
+            throw new Error(crtErr?.message || "Failed to create store owner login.");
           }
+          await upsertOwnerProfileSafe(sb, {
+            id: createdAuth.user.id,
+            tenant_id: tenant.id,
+            full_name: `${tenant.name} Owner`,
+            email: ownerEmail,
+          });
         }
+      } else if (ownerPassword && ownerPassword.length >= 6) {
+        const demoStore = getDemoStore();
+        demoStore.ownerCredentials[ownerEmail] = {
+          email: ownerEmail,
+          password: ownerPassword,
+          tenantId: tenant.id,
+        };
       }
     } else {
       if (!name || !ownerPassword) {

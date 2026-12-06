@@ -1642,14 +1642,20 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
   }
 
   if (ownerAuthUser) {
-    await supabase.from("profiles").upsert({
+    const baseProfile = {
       id: ownerAuthUser.id,
       tenant_id: tenant.id,
       full_name: `${tenant.name} Owner`,
       email: tenant.support_email,
       role: "owner",
+    };
+    const { error: profErr } = await supabase.from("profiles").upsert({
+      ...baseProfile,
       is_active: true,
     });
+    if (profErr) {
+      await supabase.from("profiles").upsert(baseProfile);
+    }
   }
 
   await supabase.from("tenant_theme_settings").insert({
@@ -1896,6 +1902,31 @@ export async function updateTenantSubscriptionOrState(
   return data as Tenant;
 }
 
+async function fetchProfileRowSafe(
+  supabase: ReturnType<typeof getClient>,
+  query: { by: "id"; id: string } | { by: "tenantEmail"; tenantId: string; email: string }
+): Promise<{
+  tenant_id?: string;
+  full_name?: string;
+  role?: string;
+  permissions?: unknown;
+  is_active?: boolean;
+} | null> {
+  const buildBase = (cols: string) => {
+    const q = supabase.from("profiles").select(cols);
+    return query.by === "id"
+      ? q.eq("id", query.id).maybeSingle()
+      : q.eq("tenant_id", query.tenantId).ilike("email", query.email).limit(1).maybeSingle();
+  };
+
+  const full = await buildBase("tenant_id, full_name, role, permissions, is_active");
+  if (!full.error) {
+    return (full.data as Record<string, unknown> | null) ?? null;
+  }
+  const basic = await buildBase("tenant_id, full_name, role");
+  return (basic.data as Record<string, unknown> | null) ?? null;
+}
+
 async function isEmailAdminForTenant(tenantId: string, cleanEmail: string): Promise<boolean> {
   if (!cleanEmail) return false;
 
@@ -2023,19 +2054,9 @@ export async function authenticateTenantOwner(
   const user = signInData.user;
   const metaTenant = user.app_metadata?.tenant_id as string | undefined;
 
-  const [{ data: profileById }, { data: profileByTenantEmail }, tenantRow] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("tenant_id, full_name, role, permissions, is_active")
-      .eq("id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("profiles")
-      .select("id, tenant_id, full_name, role, permissions, is_active")
-      .eq("tenant_id", tenantId)
-      .ilike("email", cleanEmail)
-      .limit(1)
-      .maybeSingle(),
+  const [profileById, profileByTenantEmail, tenantRow] = await Promise.all([
+    fetchProfileRowSafe(supabase, { by: "id", id: user.id }),
+    fetchProfileRowSafe(supabase, { by: "tenantEmail", tenantId, email: cleanEmail }),
     resolveTenantByIdentifier(tenantId),
   ]);
 
@@ -2129,11 +2150,7 @@ export async function authenticateAdminAutoResolve(
   let fullName = (user.user_metadata?.full_name as string) || user.email || cleanEmail;
   let explicitPermissions: AdminPermission[] | undefined;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("tenant_id, full_name, role, permissions, is_active")
-    .eq("id", user.id)
-    .maybeSingle();
+  const profile = await fetchProfileRowSafe(supabase, { by: "id", id: user.id });
 
   if (profile) {
     if (profile.is_active === false) {
@@ -2188,7 +2205,7 @@ export async function resolveTenantForAdminEmail(email: string): Promise<Tenant 
     const bySupport = store.tenants.find(
       (t) => t.support_email.toLowerCase() === cleanEmail
     );
-    return bySupport ?? resolveTenantByIdentifier("demo");
+    return bySupport ?? null;
   }
 
   const supabase = getClient();

@@ -144,7 +144,9 @@ export async function getTenantBySlugEdge(rawSlug: string): Promise<EdgeTenantMa
 
     const rows = (await res.json()) as EdgeTenantMatch[];
     const match = rows[0] ?? null;
-    slugCache.set(slug, { tenant: match, expiresAt: Date.now() + CACHE_TTL_MS });
+    if (match) {
+      slugCache.set(slug, { tenant: match, expiresAt: Date.now() + CACHE_TTL_MS });
+    }
     return match;
   } catch {
     return null;
@@ -248,7 +250,9 @@ export async function getTenantByHostEdge(rawHost: string | null): Promise<EdgeT
 
     const rows = (await res.json()) as EdgeTenantMatch[];
     const match = rows[0] ?? null;
-    hostCache.set(host, { tenant: match, expiresAt: Date.now() + CACHE_TTL_MS });
+    if (match) {
+      hostCache.set(host, { tenant: match, expiresAt: Date.now() + CACHE_TTL_MS });
+    }
     return match;
   } catch {
     return null;

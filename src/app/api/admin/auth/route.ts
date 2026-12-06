@@ -81,6 +81,7 @@ export async function POST(request: Request) {
       permissions: authResult.permissions,
     });
 
+    const adminRoute = getFirstAllowedAdminRoute(authResult);
     return NextResponse.json({
       ok: true,
       tenantId: tenant.id,
@@ -89,7 +90,7 @@ export async function POST(request: Request) {
       fullName: authResult.fullName,
       role: authResult.role,
       permissions: authResult.permissions,
-      redirectTo: getFirstAllowedAdminRoute(authResult),
+      redirectTo: isCustomHost ? adminRoute : `/store/${tenant.slug}${adminRoute}`,
     });
   } catch (err) {
     return NextResponse.json(

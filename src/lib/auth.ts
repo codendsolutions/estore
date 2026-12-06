@@ -265,11 +265,27 @@ export async function getTenantAdminSession(
         let fullName = (user.user_metadata?.full_name as string) || user.email || "";
         let explicitPermissions: AdminPermission[] | undefined;
 
-        const { data: profile } = await supabase
+        const fullProfileRes = await supabase
           .from("profiles")
           .select("tenant_id, full_name, role, permissions, is_active")
           .eq("id", user.id)
           .maybeSingle();
+
+        const profile = (fullProfileRes.error
+          ? (
+              await supabase
+                .from("profiles")
+                .select("tenant_id, full_name, role")
+                .eq("id", user.id)
+                .maybeSingle()
+            ).data
+          : fullProfileRes.data) as {
+          tenant_id?: string;
+          full_name?: string;
+          role?: string;
+          permissions?: unknown;
+          is_active?: boolean;
+        } | null;
 
         if (profile) {
           if (profile.is_active === false) {

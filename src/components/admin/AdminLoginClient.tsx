@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowRight, Lock } from "lucide-react";
 import type { Tenant, TenantThemeSettings } from "@/types/store";
 
@@ -15,7 +14,6 @@ export function AdminLoginClient({
   theme: TenantThemeSettings | null;
   isCustomDomain: boolean;
 }) {
-  const router = useRouter();
   const [urlSlugFallback, setUrlSlugFallback] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -68,8 +66,7 @@ export function AdminLoginClient({
         setError(json.error || "Sign in failed.");
         return;
       }
-      router.push(json.redirectTo || "/admin");
-      router.refresh();
+      window.location.assign(json.redirectTo || "/admin");
     } catch {
       setError("Network error while signing in.");
     } finally {

@@ -276,10 +276,10 @@ export function StorefrontShell({
           email: json.customer.email,
         });
         router.push(accountHref);
+        router.refresh();
       } else {
-        router.push(json.redirectTo || "/admin");
+        window.location.assign(json.redirectTo || "/admin");
       }
-      router.refresh();
     } catch {
       setLoginError("Network error while signing in.");
     } finally {

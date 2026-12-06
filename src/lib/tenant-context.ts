@@ -128,6 +128,7 @@ export async function getActiveAdminContext(): Promise<{
 }> {
   const headerStore = await headers();
   const headerTenantId = headerStore.get("x-tenant-id");
+  const headerTenantSlug = headerStore.get("x-tenant-slug");
   const rawHost = headerStore.get("x-forwarded-host") || headerStore.get("host");
   const host = normalizeHost(rawHost);
   const subSlug = extractSubdomainSlug(host);
@@ -140,6 +141,9 @@ export async function getActiveAdminContext(): Promise<{
   }
   if (!tenant && isCustomDomain) {
     tenant = await resolveTenantByHost(rawHost);
+  }
+  if (!tenant && !isCustomDomain && headerTenantSlug) {
+    tenant = await resolveTenantByIdentifier(headerTenantSlug);
   }
 
   const session = await getTenantAdminSession(tenant?.id);
