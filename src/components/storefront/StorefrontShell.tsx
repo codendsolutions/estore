@@ -190,7 +190,12 @@ export function StorefrontShell({
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/store/${tenant.id}/auth?quiet=1`)
+    const clearLoggedIn = () => {
+      if (active) setLoggedInCustomer(null);
+    };
+    window.addEventListener("estore-customer-logout", clearLoggedIn);
+
+    fetch(`/api/store/${tenant.id}/auth?quiet=1`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((json: { authenticated?: boolean; session?: { fullName: string; email: string } } | null) => {
         if (!active) return;
@@ -206,6 +211,7 @@ export function StorefrontShell({
       .catch(() => undefined);
     return () => {
       active = false;
+      window.removeEventListener("estore-customer-logout", clearLoggedIn);
     };
   }, [tenant.id, pathname]);
 
@@ -244,8 +250,7 @@ export function StorefrontShell({
         setCustomerPhone("");
         setLoginEmail("");
         setLoginPassword("");
-        router.push(accountHref);
-        router.refresh();
+        window.location.assign(accountHref);
         return;
       }
 
@@ -275,8 +280,7 @@ export function StorefrontShell({
           fullName: json.customer.full_name,
           email: json.customer.email,
         });
-        router.push(accountHref);
-        router.refresh();
+        window.location.assign(accountHref);
       } else {
         window.location.assign(json.redirectTo || "/admin");
       }

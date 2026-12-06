@@ -6,8 +6,18 @@ import { getTenantLockState } from "@/lib/tenant-lock";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminSettingsPage() {
+export default async function AdminSettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { tenant, session, isCustomDomain } = await requireAdminPageAccess("settings");
+  const sp = await searchParams;
+  const rawTab = typeof sp.tab === "string" ? sp.tab : "brand";
+  const allowedTabs = new Set(["brand", "contact", "shipping", "promos", "domain"]);
+  const initialTab = allowedTabs.has(rawTab)
+    ? (rawTab as "brand" | "contact" | "shipping" | "promos" | "domain")
+    : "brand";
 
   const [theme, lock] = await Promise.all([
     getTenantThemeSettings(tenant.id),
@@ -34,7 +44,12 @@ export default async function AdminSettingsPage() {
           </p>
         </div>
 
-        <AdminSettingsClient tenant={tenant} theme={theme} locked={lock.locked} />
+        <AdminSettingsClient
+          tenant={tenant}
+          theme={theme}
+          locked={lock.locked}
+          initialTab={initialTab}
+        />
       </div>
     </AdminShell>
   );

@@ -6,8 +6,14 @@ import { getTenantLockState } from "@/lib/tenant-lock";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPagesPage() {
+export default async function AdminPagesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { tenant, session, isCustomDomain } = await requireAdminPageAccess("pages");
+  const sp = await searchParams;
+  const initialSelectedSlug = typeof sp.page === "string" ? sp.page : undefined;
 
   const pages = await getTenantPages(tenant.id);
   const lock = getTenantLockState(tenant);
@@ -30,7 +36,11 @@ export default async function AdminPagesPage() {
           </p>
         </div>
 
-        <AdminPagesClient initialPages={pages} locked={lock.locked} />
+        <AdminPagesClient
+          initialPages={pages}
+          locked={lock.locked}
+          initialSelectedSlug={initialSelectedSlug}
+        />
       </div>
     </AdminShell>
   );

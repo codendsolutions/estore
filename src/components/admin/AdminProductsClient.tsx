@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   AlertCircle,
   Check,
@@ -91,13 +91,14 @@ export function AdminProductsClient({
     return () => clearTimeout(t);
   }, [notice]);
 
+  const pathname = usePathname() || "/admin/products";
   function navigateFilters(nextQ: string, nextStatus: string) {
     const params = new URLSearchParams();
     params.set("page", "1");
     params.set("limit", String(initialData.limit));
     if (nextQ.trim()) params.set("q", nextQ.trim());
     if (nextStatus !== "all") params.set("status", nextStatus);
-    router.push(`/admin/products?${params.toString()}`);
+    router.push(`${pathname}?${params.toString()}`);
   }
 
   function applyFilters(e: React.FormEvent) {

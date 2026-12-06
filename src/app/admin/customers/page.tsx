@@ -6,10 +6,21 @@ import { getTenantLockState } from "@/lib/tenant-lock";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminCustomersPage() {
+export default async function AdminCustomersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { tenant, session, isCustomDomain } = await requireAdminPageAccess("customers");
+  const sp = await searchParams;
+  const page = Math.max(1, Number(sp.page || 1) || 1);
+  const q = typeof sp.q === "string" ? sp.q : "";
+  const rawSource = typeof sp.source === "string" ? sp.source : "all";
+  const source: "all" | "signup" | "checkout" =
+    rawSource === "signup" || rawSource === "checkout" ? rawSource : "all";
+
   const [{ stats, ...paginated }, lock] = await Promise.all([
-    listTenantCustomers({ tenantId: tenant.id, page: 1, limit: 20, source: "all" }),
+    listTenantCustomers({ tenantId: tenant.id, page, limit: 20, q, source }),
     Promise.resolve(getTenantLockState(tenant)),
   ]);
 
@@ -38,6 +49,8 @@ export default async function AdminCustomersPage() {
           initialStats={stats}
           currency={tenant.currency}
           storeName={tenant.name}
+          initialSource={source}
+          initialSearch={q}
         />
       </div>
     </AdminShell>

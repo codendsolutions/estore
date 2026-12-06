@@ -152,10 +152,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(targetUrl);
   }
 
-  // Block accessing another tenant's /store/[otherSlug] prefix directly on a custom domain
+  // Redirect /store/<slug>/... on a custom domain cleanly back to root URLs (/account, /shop, /)
   if (pathname.startsWith("/store/")) {
-    const requestedSlug = pathname.slice("/store/".length).split("/")[0]?.toLowerCase();
-    const restAfterSlug = pathname.slice(`/store/${requestedSlug || ""}`.length);
+    const rawSegment = pathname.slice("/store/".length).split("/")[0] || "";
+    const requestedSlug = rawSegment.toLowerCase();
+    const restAfterSlug = pathname.slice("/store/".length + rawSegment.length);
     if (
       requestedSlug === "admin" &&
       tenant.slug.toLowerCase() !== "admin" &&
@@ -170,11 +171,7 @@ export async function middleware(request: NextRequest) {
     ) {
       return new NextResponse("Forbidden: Domain belongs to a different store.", { status: 403 });
     }
-    return NextResponse.next({
-      request: {
-        headers: requestHeaders,
-      },
-    });
+    return NextResponse.redirect(new URL(`${restAfterSlug || "/"}${search}`, request.url));
   }
 
   // Map singular /product/[slug] -> /products/[slug] alongside standard storefront routes

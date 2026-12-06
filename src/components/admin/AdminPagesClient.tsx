@@ -122,13 +122,19 @@ function createDefaultBlock(type: PageBlockType): PageBlock {
 export function AdminPagesClient({
   initialPages,
   locked,
+  initialSelectedSlug,
 }: {
   initialPages: StorePage[];
   locked: boolean;
+  initialSelectedSlug?: string;
 }) {
   const router = useRouter();
   const [pages, setPages] = useState<StorePage[]>(initialPages);
-  const [selectedSlug, setSelectedSlug] = useState(initialPages[0]?.slug || "home");
+  const [selectedSlug, setSelectedSlug] = useState(
+    (initialSelectedSlug && initialPages.some((p) => p.slug === initialSelectedSlug)
+      ? initialSelectedSlug
+      : initialPages[0]?.slug) || "home"
+  );
   const current = pages.find((p) => p.slug === selectedSlug) ?? pages[0];
 
   const [title, setTitle] = useState(current?.title || "Home");
@@ -165,6 +171,15 @@ export function AdminPagesClient({
     setBlocksJson(JSON.stringify(page.blocks ?? [], null, 2));
     setMessage("");
     setError("");
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("page", page.slug);
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${url.pathname}${url.search}${url.hash}`
+      );
+    }
   }
 
   function syncBlocks(next: PageBlock[]) {

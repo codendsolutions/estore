@@ -26,6 +26,8 @@ export function AdminCustomersClient({
   initialStats,
   currency,
   storeName,
+  initialSource = "all",
+  initialSearch = "",
 }: {
   initialData: PaginatedResult<Customer>;
   initialStats: {
@@ -35,14 +37,16 @@ export function AdminCustomersClient({
   };
   currency: string;
   storeName: string;
+  initialSource?: "all" | "signup" | "checkout";
+  initialSearch?: string;
 }) {
   const [rows, setRows] = useState<Customer[]>(initialData.items);
   const [total, setTotal] = useState(initialData.total);
   const [page, setPage] = useState(initialData.page);
   const [totalPages, setTotalPages] = useState(initialData.totalPages);
   const [stats, setStats] = useState(initialStats);
-  const [source, setSource] = useState<"all" | "signup" | "checkout">("all");
-  const [search, setSearch] = useState("");
+  const [source, setSource] = useState<"all" | "signup" | "checkout">(initialSource);
+  const [search, setSearch] = useState(initialSearch);
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -54,6 +58,20 @@ export function AdminCustomersClient({
     const targetPage = next.page ?? page;
     const targetQ = next.q ?? search;
     const targetSource = next.source ?? source;
+    if (typeof window !== "undefined") {
+      const browserUrl = new URL(window.location.href);
+      browserUrl.searchParams.delete("page");
+      browserUrl.searchParams.delete("q");
+      browserUrl.searchParams.delete("source");
+      if (targetPage > 1) browserUrl.searchParams.set("page", String(targetPage));
+      if (targetQ.trim()) browserUrl.searchParams.set("q", targetQ.trim());
+      if (targetSource !== "all") browserUrl.searchParams.set("source", targetSource);
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${browserUrl.pathname}${browserUrl.search}${browserUrl.hash}`
+      );
+    }
     setLoading(true);
     try {
       const params = new URLSearchParams({

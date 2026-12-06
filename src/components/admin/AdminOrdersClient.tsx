@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Check,
   Download,
@@ -86,13 +86,14 @@ export function AdminOrdersClient({
     setStatus(initialQuery.status);
   }, [initialQuery.q, initialQuery.status]);
 
+  const pathname = usePathname() || "/admin/orders";
   function navigateFilters(nextStatus: string, nextQ = q) {
     const params = new URLSearchParams();
     params.set("page", "1");
     params.set("limit", String(initialData.limit));
     if (nextQ.trim()) params.set("q", nextQ.trim());
     if (nextStatus !== "all") params.set("status", nextStatus);
-    router.push(`/admin/orders?${params.toString()}`);
+    router.push(`${pathname}?${params.toString()}`);
   }
 
   function applyFilters(e: React.FormEvent) {

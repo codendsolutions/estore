@@ -61,7 +61,7 @@ export default async function AdminProductsPage({
               limit={paginated.limit}
               total={paginated.total}
               totalPages={paginated.totalPages}
-              basePath="/admin/products"
+              basePath={isCustomDomain ? "/admin/products" : `/store/${tenant.slug}/admin/products`}
               queryParams={{ q, status }}
               itemLabel="products"
               pageSizeOptions={[10, 25, 50]}

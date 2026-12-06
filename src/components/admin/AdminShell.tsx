@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
   BarChart3,
@@ -67,7 +67,6 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "/admin";
-  const router = useRouter();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -76,14 +75,31 @@ export function AdminShell({
   const profileRef = useRef<HTMLDivElement>(null);
 
   const storeHref = isCustomDomain ? "/" : `/store/${tenant.slug}`;
+  const adminBase = isCustomDomain ? "/admin" : `/store/${tenant.slug}/admin`;
+  function toAdminHref(moduleHref: string) {
+    if (moduleHref === "/admin") return adminBase;
+    if (moduleHref.startsWith("/admin/")) {
+      return `${adminBase}${moduleHref.slice("/admin".length)}`;
+    }
+    if (moduleHref.startsWith("/admin?")) {
+      return `${adminBase}${moduleHref.slice("/admin".length)}`;
+    }
+    return moduleHref;
+  }
+  function isModuleActive(moduleHref: string) {
+    const scopedHref = toAdminHref(moduleHref);
+    if (moduleHref === "/admin") {
+      return pathname === "/admin" || pathname === adminBase;
+    }
+    return pathname.startsWith(moduleHref) || pathname.startsWith(scopedHref);
+  }
+
   const effectivePermissions = normalizeAdminPermissions(role, permissions);
   const allowedModules = ADMIN_MODULES.filter((mod) =>
     hasAdminPermission({ role, permissions: effectivePermissions }, mod.permission)
   );
   const activeModule =
-    allowedModules.find((m) =>
-      m.href === "/admin" ? pathname === "/admin" : pathname.startsWith(m.href)
-    ) ?? allowedModules[0];
+    allowedModules.find((m) => isModuleActive(m.href)) ?? allowedModules[0];
   const roleLabel = ROLE_LABELS[role] || "Admin";
   const initials = (fullName || email || tenant.name).slice(0, 2).toUpperCase();
 
@@ -103,8 +119,7 @@ export function AdminShell({
 
   async function handleLogout() {
     await fetch("/api/admin/auth", { method: "DELETE" });
-    router.push(storeHref);
-    router.refresh();
+    window.location.assign(storeHref);
   }
 
   const daysUntilExpiry = (() => {
@@ -119,7 +134,7 @@ export function AdminShell({
             id: "locked",
             tag: "ACCOUNT LOCKED",
             text: lockedMessage,
-            href: "/admin/settings",
+            href: toAdminHref("/admin/settings"),
           },
         ]
       : []),
@@ -129,7 +144,7 @@ export function AdminShell({
             id: "expiry",
             tag: "SUBSCRIPTION",
             text: `Your ${tenant.subscription_plan} plan expires in ${Math.max(0, daysUntilExpiry)} day(s).`,
-            href: "/admin/settings",
+            href: toAdminHref("/admin/settings"),
           },
         ]
       : []),
@@ -137,13 +152,13 @@ export function AdminShell({
       id: "orders",
       tag: "ORDERS",
       text: "Review Pending & Confirmed storefront orders and update courier tracking.",
-      href: "/admin/orders?status=Pending",
+      href: toAdminHref("/admin/orders?status=Pending"),
     },
     {
       id: "signups",
       tag: "LEADS",
       text: "Follow up with registered store signups via WhatsApp or email.",
-      href: "/admin/customers",
+      href: toAdminHref("/admin/customers"),
     },
   ];
 
@@ -152,7 +167,7 @@ export function AdminShell({
       {/* DMS-Style Business Logo Header */}
       <div className="flex items-center justify-between border-b border-slate-800 px-3 py-3.5">
         <Link
-          href={allowedModules[0]?.href || "/admin"}
+          href={toAdminHref(allowedModules[0]?.href || "/admin")}
           onClick={() => setMobileSidebarOpen(false)}
           className="flex min-w-0 flex-1 items-center justify-center gap-2.5"
         >
@@ -202,14 +217,12 @@ export function AdminShell({
               </p>
               {items.map((item) => {
                 const Icon = PERMISSION_ICONS[item.permission];
-                const active =
-                  item.href === "/admin"
-                    ? pathname === "/admin"
-                    : pathname.startsWith(item.href);
+                const href = toAdminHref(item.href);
+                const active = isModuleActive(item.href);
                 return (
                   <Link
                     key={item.href}
-                    href={item.href}
+                    href={href}
                     onClick={() => setMobileSidebarOpen(false)}
                     className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium transition-colors ${
                       active
@@ -448,7 +461,7 @@ export function AdminShell({
                     </div>
                     {hasAdminPermission({ role, permissions: effectivePermissions }, "settings") && (
                       <Link
-                        href="/admin/settings"
+                        href={toAdminHref("/admin/settings")}
                         onClick={() => setProfileOpen(false)}
                         className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
                       >
@@ -458,7 +471,7 @@ export function AdminShell({
                     )}
                     {hasAdminPermission({ role, permissions: effectivePermissions }, "users") && (
                       <Link
-                        href="/admin/users"
+                        href={toAdminHref("/admin/users")}
                         onClick={() => setProfileOpen(false)}
                         className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
                       >

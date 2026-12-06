@@ -180,7 +180,16 @@ export function CustomerAccountClient({
 
   useEffect(() => {
     setProfileMsg(null);
-  }, [activeTab]);
+    if (!authenticated || typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (activeTab === "dashboard") {
+      url.searchParams.delete("tab");
+    } else {
+      url.searchParams.set("tab", activeTab);
+    }
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    window.history.replaceState(window.history.state, "", nextUrl);
+  }, [activeTab, authenticated]);
 
   async function handleCustomerAuth(e: React.FormEvent) {
     e.preventDefault();
@@ -243,6 +252,8 @@ export function CustomerAccountClient({
         );
         setAddress(portalJson.profile.address || "");
         setAvatarUrl(portalJson.profile.avatar_url || "");
+        window.location.assign(basePath ? `${basePath}/account` : "/account");
+        return;
       }
       router.refresh();
     } catch {
@@ -286,11 +297,13 @@ export function CustomerAccountClient({
 
   async function handleLogout() {
     await fetch(`/api/store/${tenant.id}/auth`, { method: "DELETE" });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("estore-customer-logout"));
+    }
     setAuthenticated(false);
     setProfile(null);
     setOrders([]);
-    router.push(basePath || "/");
-    router.refresh();
+    window.location.assign(basePath || "/");
   }
 
   function handleAvatarFileChange(e: React.ChangeEvent<HTMLInputElement>) {

@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { CartProvider } from "@/components/storefront/CartProvider";
 import { PageBlockRenderer } from "@/components/storefront/PageBlockRenderer";
@@ -8,18 +9,27 @@ import {
   getTenantPageBySlug,
   getTenantThemeSettings,
   resolveDefaultRootTenant,
+  resolveTenantByHost,
 } from "@/lib/data-service";
+import { isPlatformRootHost, normalizeHost } from "@/lib/supabase/edge-tenant";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
 export const dynamic = "force-dynamic";
 
 export default async function RootStorefrontPage() {
-  const tenant = await resolveDefaultRootTenant();
+  const h = await headers();
+  const rawHost = h.get("x-forwarded-host") || h.get("host");
+  const host = normalizeHost(rawHost);
+  const isCustomOrDomainRoot = !isPlatformRootHost(host) || h.get("x-custom-domain") === "1";
+
+  const tenant =
+    (isCustomOrDomainRoot ? await resolveTenantByHost(rawHost) : null) ??
+    (await resolveDefaultRootTenant());
   if (!tenant) {
     notFound();
   }
 
-  const basePath = `/store/${tenant.slug}`;
+  const basePath = isCustomOrDomainRoot ? "" : `/store/${tenant.slug}`;
   const [homePage, productsResult, theme, categories] = await Promise.all([
     getTenantPageBySlug(tenant.id, "home"),
     getPaginatedProducts({ tenantId: tenant.id, page: 1, limit: 12, onlyActive: true }),

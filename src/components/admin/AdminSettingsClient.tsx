@@ -37,13 +37,32 @@ export function AdminSettingsClient({
   tenant,
   theme,
   locked,
+  initialTab = "brand",
 }: {
   tenant: Tenant;
   theme: TenantThemeSettings | null;
   locked: boolean;
+  initialTab?: SettingsTab;
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<SettingsTab>("brand");
+  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
+
+  function selectTab(nextTab: SettingsTab) {
+    setActiveTab(nextTab);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (nextTab === "brand") {
+        url.searchParams.delete("tab");
+      } else {
+        url.searchParams.set("tab", nextTab);
+      }
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${url.pathname}${url.search}${url.hash}`
+      );
+    }
+  }
 
   const [name, setName] = useState(tenant.name);
   const [tagline, setTagline] = useState(tenant.tagline);
@@ -147,7 +166,7 @@ export function AdminSettingsClient({
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => setActiveTab(tab.key)}
+                  onClick={() => selectTab(tab.key)}
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
                     active
                       ? "bg-blue-600 text-white shadow-2xs"
