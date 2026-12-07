@@ -248,6 +248,16 @@ function createInitialState(): DemoStoreState {
       seo_description: "High-performance botanical formulations for everyday skincare and grooming.",
       blocks: [
         {
+          id: "blk_grid_1",
+          type: "product_grid",
+          data: {
+            title: "Featured Products",
+            subtitle: "Best-selling essentials & extra discounts with live stock",
+            limit: 8,
+            onlyFeatured: false,
+          },
+        },
+        {
           id: "blk_hero_1",
           type: "hero_banner",
           data: {
@@ -257,38 +267,6 @@ function createInitialState(): DemoStoreState {
             ctaLabel: "Shop The Collection",
             ctaHref: "/shop",
             imageUrl: "/images/editorial-botanical-hero.jpg",
-          },
-        },
-        {
-          id: "blk_editorial_cards_1",
-          type: "editorial_cards",
-          data: {
-            items: [
-              {
-                title: "Radiance Serum Ritual",
-                description:
-                  "10% Niacinamide & triple-weight Hyaluronic Acid formulated for visible glass-skin clarity.",
-                imageUrl: "/images/cat-skincare-serum.jpg",
-                ctaLabel: "View Product",
-                ctaHref: "/products/radiance-elixir-niacinamide-serum",
-              },
-              {
-                title: "Botanical Night Care",
-                description:
-                  "Ceramide NP, Squalane, and Bakuchiol overnight recovery cream for deep barrier repair.",
-                imageUrl: "/images/prod-night-cream.jpg",
-                ctaLabel: "View Product",
-                ctaHref: "/products/hydra-surge-botanical-night-cream",
-              },
-              {
-                title: "Herbal Hair & Grooming",
-                description:
-                  "Cold-pressed Moroccan Argan and Rosemary elixirs crafted to nourish and restore shine.",
-                imageUrl: "/images/cat-haircare-oil.jpg",
-                ctaLabel: "View Product",
-                ctaHref: "/collections/haircare",
-              },
-            ],
           },
         },
         {
@@ -313,16 +291,6 @@ function createInitialState(): DemoStoreState {
                 icon: "cruelty_free",
               },
             ],
-          },
-        },
-        {
-          id: "blk_grid_1",
-          type: "product_grid",
-          data: {
-            title: "Featured Collection",
-            subtitle: "Best-selling essentials with real-time stock tracking",
-            limit: 8,
-            onlyFeatured: false,
           },
         },
         {

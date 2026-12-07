@@ -6,6 +6,7 @@ import { PaginationControls } from "@/components/PaginationControls";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { getPaginatedProducts, getProductCategories, getTenantThemeSettings } from "@/lib/data-service";
 import { buildPaginatedSeoMetadata } from "@/lib/seo-pagination";
+import { formatCurrency } from "@/lib/utils";
 import { getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
@@ -88,6 +89,12 @@ export default async function StorefrontShopPage({
   const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
   const lock = getTenantLockState(tenant);
   const shopPath = `${basePath}/shop`;
+  const activePromo = theme?.promo_codes?.find((p) => p.is_active);
+  const promoHint = activePromo
+    ? activePromo.discount_type === "percent"
+      ? `Extra ${activePromo.discount_value}% Off • Code: ${activePromo.code}`
+      : `Extra ${formatCurrency(activePromo.discount_value, tenant.currency)} Off • Code: ${activePromo.code}`
+    : null;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -177,6 +184,7 @@ export default async function StorefrontShopPage({
               disabled={lock.locked}
               primaryColor={primaryColor}
               accentColor={accentColor}
+              promoHint={promoHint}
             />
           ))}
         </div>

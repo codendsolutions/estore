@@ -1475,6 +1475,16 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
       seo_description: tenant.seo_description,
       blocks: [
         {
+          id: `blk_grid_${Date.now()}`,
+          type: "product_grid",
+          data: {
+            title: "Featured Products",
+            subtitle: "Top picks & exclusive savings ready to order",
+            limit: 8,
+            onlyFeatured: false,
+          },
+        },
+        {
           id: `blk_${Date.now()}`,
           type: "hero_banner",
           data: {
@@ -1487,35 +1497,6 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
           },
         },
         {
-          id: `blk_cards_${Date.now()}`,
-          type: "editorial_cards",
-          data: {
-            items: [
-              {
-                title: "Signature Ritual",
-                description: "Curated formulations crafted with pure botanical extracts.",
-                imageUrl: "/images/cat-skincare-serum.jpg",
-                ctaLabel: "View Product",
-                ctaHref: "/shop",
-              },
-              {
-                title: "Daily Care",
-                description: "Balanced essentials designed for modern everyday routines.",
-                imageUrl: "/images/prod-night-cream.jpg",
-                ctaLabel: "View Product",
-                ctaHref: "/shop",
-              },
-              {
-                title: "Pure Elixirs",
-                description: "Cold-pressed oils and natural remedies for lasting glow.",
-                imageUrl: "/images/cat-haircare-oil.jpg",
-                ctaLabel: "View Product",
-                ctaHref: "/shop",
-              },
-            ],
-          },
-        },
-        {
           id: `blk_promise_${Date.now()}`,
           type: "feature_highlights",
           data: {
@@ -1525,16 +1506,6 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
               { title: "Botanical Formulas", icon: "botanical" },
               { title: "Cruelty-Free", icon: "cruelty_free" },
             ],
-          },
-        },
-        {
-          id: `blk_grid_${Date.now()}`,
-          type: "product_grid",
-          data: {
-            title: "Featured Products",
-            subtitle: "Explore our latest releases",
-            limit: 8,
-            onlyFeatured: false,
           },
         },
       ],
@@ -1682,6 +1653,16 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
     seo_description: tenant.seo_description,
     blocks: [
       {
+        id: `blk_grid_${Date.now()}`,
+        type: "product_grid",
+        data: {
+          title: "Featured Products",
+          subtitle: "Top picks & exclusive savings ready to order",
+          limit: 8,
+          onlyFeatured: false,
+        },
+      },
+      {
         id: `blk_${Date.now()}`,
         type: "hero_banner",
         data: {
@@ -1694,35 +1675,6 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
         },
       },
       {
-        id: `blk_cards_${Date.now()}`,
-        type: "editorial_cards",
-        data: {
-          items: [
-            {
-              title: "Signature Ritual",
-              description: "Curated formulations crafted with pure botanical extracts.",
-              imageUrl: "/images/cat-skincare-serum.jpg",
-              ctaLabel: "View Product",
-              ctaHref: "/shop",
-            },
-            {
-              title: "Daily Care",
-              description: "Balanced essentials designed for modern everyday routines.",
-              imageUrl: "/images/prod-night-cream.jpg",
-              ctaLabel: "View Product",
-              ctaHref: "/shop",
-            },
-            {
-              title: "Pure Elixirs",
-              description: "Cold-pressed oils and natural remedies for lasting glow.",
-              imageUrl: "/images/cat-haircare-oil.jpg",
-              ctaLabel: "View Product",
-              ctaHref: "/shop",
-            },
-          ],
-        },
-      },
-      {
         id: `blk_promise_${Date.now()}`,
         type: "feature_highlights",
         data: {
@@ -1732,16 +1684,6 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
             { title: "Botanical Formulas", icon: "botanical" },
             { title: "Cruelty-Free", icon: "cruelty_free" },
           ],
-        },
-      },
-      {
-        id: `blk_grid_${Date.now()}`,
-        type: "product_grid",
-        data: {
-          title: "Featured Products",
-          subtitle: "Explore our latest releases",
-          limit: 8,
-          onlyFeatured: false,
         },
       },
     ],

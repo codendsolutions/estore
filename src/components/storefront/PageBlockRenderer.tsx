@@ -1,7 +1,32 @@
 import Link from "next/link";
 import { Check, Flower2, Leaf, Sparkles, Truck } from "lucide-react";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import { formatCurrency } from "@/lib/utils";
 import type { FeatureHighlightItem, PageBlock, Product, Tenant, TenantThemeSettings } from "@/types/store";
+
+export function normalizeHomeBlocks(blocks: PageBlock[]): PageBlock[] {
+  const withoutFixedEditorial = blocks.filter((block) => block.type !== "editorial_cards");
+  const productGrids = withoutFixedEditorial.filter((block) => block.type === "product_grid");
+  const rest = withoutFixedEditorial.filter((block) => block.type !== "product_grid");
+
+  if (productGrids.length === 0) {
+    return [
+      {
+        id: "default-grid",
+        type: "product_grid",
+        data: {
+          title: "Featured Products",
+          subtitle: "Top picks & exclusive savings ready to order",
+          limit: 8,
+          onlyFeatured: false,
+        },
+      },
+      ...rest,
+    ];
+  }
+
+  return [...productGrids, ...rest];
+}
 
 function renderPromiseIcon(icon: FeatureHighlightItem["icon"], primary: string, accent: string) {
   if (icon === "natural") return <Leaf className="h-7 w-7 stroke-[1.5]" style={{ color: accent }} />;
@@ -28,6 +53,12 @@ export function PageBlockRenderer({
 }) {
   const primaryColor = theme?.theme_color || tenant.theme_color || "#1d4332";
   const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
+  const activePromo = theme?.promo_codes?.find((p) => p.is_active);
+  const promoHint = activePromo
+    ? activePromo.discount_type === "percent"
+      ? `Extra ${activePromo.discount_value}% Off • Code: ${activePromo.code}`
+      : `Extra ${formatCurrency(activePromo.discount_value, tenant.currency)} Off • Code: ${activePromo.code}`
+    : null;
 
   return (
     <div>
@@ -178,14 +209,20 @@ export function PageBlockRenderer({
         if (block.type === "product_grid") {
           let filtered = products.filter((p) => p.is_active);
           if (block.data.onlyFeatured) {
-            filtered = filtered.filter((p) => p.is_featured);
+            const featuredOnly = filtered.filter((p) => p.is_featured);
+            if (featuredOnly.length > 0) {
+              filtered = featuredOnly;
+            }
           }
           if (block.data.categoryFilter) {
             filtered = filtered.filter(
               (p) => p.category.toLowerCase() === block.data.categoryFilter?.toLowerCase()
             );
           }
-          const visible = filtered.slice(0, block.data.limit || 8);
+          const sorted = [...filtered].sort(
+            (a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured))
+          );
+          const visible = sorted.slice(0, block.data.limit || 8);
 
           return (
             <section id="catalog" key={block.id} className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -219,6 +256,7 @@ export function PageBlockRenderer({
                     disabled={locked}
                     primaryColor={primaryColor}
                     accentColor={accentColor}
+                    promoHint={promoHint}
                   />
                 ))}
               </div>

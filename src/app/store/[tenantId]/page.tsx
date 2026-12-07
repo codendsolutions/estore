@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageBlockRenderer } from "@/components/storefront/PageBlockRenderer";
+import { normalizeHomeBlocks, PageBlockRenderer } from "@/components/storefront/PageBlockRenderer";
 import { getPaginatedProducts, getTenantPageBySlug, getTenantThemeSettings } from "@/lib/data-service";
 import { getRequestHostOrigin, getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
@@ -52,30 +52,32 @@ export default async function StorefrontHomePage({
   ]);
 
   const lock = getTenantLockState(tenant);
-  const blocks = homePage?.blocks ?? [
-    {
-      id: "default-hero",
-      type: "hero_banner" as const,
-      data: {
-        badge: tenant.name,
-        headline: "The Art of Botanical Glow",
-        subheadline: "Authentic | Natural | Clinical",
-        ctaLabel: "Shop The Collection",
-        ctaHref: "/shop",
-        imageUrl: "/images/editorial-botanical-hero.jpg",
+  const blocks = normalizeHomeBlocks(
+    homePage?.blocks ?? [
+      {
+        id: "default-grid",
+        type: "product_grid" as const,
+        data: {
+          title: "Featured Products",
+          subtitle: "Top picks & exclusive savings ready to order",
+          limit: 8,
+          onlyFeatured: false,
+        },
       },
-    },
-    {
-      id: "default-grid",
-      type: "product_grid" as const,
-      data: {
-        title: "Featured Collection",
-        subtitle: "Explore our curated lineup",
-        limit: 8,
-        onlyFeatured: false,
+      {
+        id: "default-hero",
+        type: "hero_banner" as const,
+        data: {
+          badge: tenant.name,
+          headline: "The Art of Botanical Glow",
+          subheadline: "Authentic | Natural | Clinical",
+          ctaLabel: "Shop The Collection",
+          ctaHref: "/shop",
+          imageUrl: "/images/editorial-botanical-hero.jpg",
+        },
       },
-    },
-  ];
+    ]
+  );
 
   return (
     <PageBlockRenderer
