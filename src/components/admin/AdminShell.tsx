@@ -297,9 +297,9 @@ export function AdminShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-slate-900">
-      {/* Desktop Sticky Sidebar (w-60 matching DMS) */}
-      <aside className="no-print hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-60 lg:shrink-0">
+    <div className="admin-no-scrollbars flex h-screen w-full overflow-hidden bg-[#f8fafc] text-slate-900">
+      {/* Desktop Fixed Sidebar (w-60 matching DMS) */}
+      <aside className="no-print hidden lg:block lg:h-full lg:w-60 lg:shrink-0">
         {sidebarContent}
       </aside>
 
@@ -321,10 +321,10 @@ export function AdminShell({
         </div>
       )}
 
-      {/* Main Content Column: Top Header -> Content -> Footer */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* DMS Sticky Top Bar (h-14) */}
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs">
+      {/* Main Content Column: Fixed Header -> Scrollable Feature Area */}
+      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+        {/* DMS Fixed Top Bar (h-14) */}
+        <header className="no-print z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
@@ -522,7 +522,7 @@ export function AdminShell({
         </header>
 
         {lockedMessage && (
-          <div className="no-print border-b border-rose-200 bg-rose-50 px-4 py-2 text-center text-xs font-medium text-rose-800">
+          <div className="no-print shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-center text-xs font-medium text-rose-800">
             <span className="inline-flex items-center gap-1.5">
               <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
               {lockedMessage} Editing and storefront checkout are disabled until renewed.
@@ -530,42 +530,45 @@ export function AdminShell({
           </div>
         )}
 
-        {/* Active Module Viewport (matches DMS max-w-[1600px] p-4 sm:p-5) */}
-        <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-5">{children}</main>
+        {/* Scrollable Feature Viewport Only (all scrollbars hidden) */}
+        <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
+          {/* Active Module Viewport (matches DMS max-w-[1600px] p-4 sm:p-5) */}
+          <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-5">{children}</main>
 
-        {/* Clean Workspace Footer */}
-        <footer className="no-print border-t border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-[1600px] flex-col items-center justify-between gap-2 px-4 py-3 text-[11px] text-slate-500 sm:flex-row sm:px-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-slate-800">{tenant.name}</span>
-              <span className="text-slate-300">•</span>
-              <span className="font-mono text-[11px] text-slate-500">
-                {tenant.custom_domain || `/store/${tenant.slug}`}
-              </span>
-            </div>
+          {/* Clean Workspace Footer */}
+          <footer className="no-print border-t border-slate-200 bg-white">
+            <div className="mx-auto flex max-w-[1600px] flex-col items-center justify-between gap-2 px-4 py-3 text-[11px] text-slate-500 sm:flex-row sm:px-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-slate-800">{tenant.name}</span>
+                <span className="text-slate-300">•</span>
+                <span className="font-mono text-[11px] text-slate-500">
+                  {tenant.custom_domain || `/store/${tenant.slug}`}
+                </span>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              {allowedModules.slice(0, 5).map((mod) => (
-                <Link
-                  key={mod.href}
-                  href={mod.href}
-                  className="font-medium text-slate-600 transition-colors hover:text-blue-600"
+              <div className="flex flex-wrap items-center gap-3">
+                {allowedModules.slice(0, 5).map((mod) => (
+                  <Link
+                    key={mod.href}
+                    href={toAdminHref(mod.href)}
+                    className="font-medium text-slate-600 transition-colors hover:text-blue-600"
+                  >
+                    {mod.label}
+                  </Link>
+                ))}
+                <span className="text-slate-300">|</span>
+                <a
+                  href="https://codendsolutions.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-slate-700 hover:text-blue-600"
                 >
-                  {mod.label}
-                </Link>
-              ))}
-              <span className="text-slate-300">|</span>
-              <a
-                href="https://codendsolutions.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-slate-700 hover:text-blue-600"
-              >
-                CodEnd Solutions
-              </a>
+                  CodEnd Solutions
+                </a>
+              </div>
             </div>
-          </div>
-        </footer>
+          </footer>
+        </div>
       </div>
     </div>
   );
