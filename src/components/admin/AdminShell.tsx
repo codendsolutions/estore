@@ -28,6 +28,7 @@ import {
   normalizeAdminPermissions,
   ROLE_LABELS,
 } from "@/lib/rbac";
+import { APP_VERSION } from "@/lib/app-version";
 import { formatShortDate } from "@/lib/utils";
 import type { AdminPermission, AdminRole, Tenant } from "@/types/store";
 
@@ -287,9 +288,9 @@ export function AdminShell({
           </span>
         </div>
         <div className="flex items-center justify-between border-t border-slate-800 pt-1.5 text-[10px] text-slate-400">
-          <span>{tenant.subscription_plan} Plan</span>
-          <span className="font-mono font-medium text-slate-400 tabular-nums">
-            Exp {formatShortDate(tenant.subscription_expires_at)}
+          <span>Version</span>
+          <span className="font-mono font-medium text-slate-300 tabular-nums">
+            {APP_VERSION}
           </span>
         </div>
       </div>
