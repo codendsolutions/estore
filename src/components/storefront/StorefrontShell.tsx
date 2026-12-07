@@ -78,8 +78,14 @@ export function StorefrontShell({
     fullName: string;
     email: string;
   } | null>(null);
+  const [loggedInAdmin, setLoggedInAdmin] = useState<{
+    email: string;
+    fullName: string;
+    role: string;
+  } | null>(null);
 
   const accountHref = `${basePath}/account`;
+  const adminHref = `${basePath}/admin`;
 
   const [trackingOpen, setTrackingOpen] = useState(false);
   const [trackingCode, setTrackingCode] = useState("");
@@ -195,23 +201,52 @@ export function StorefrontShell({
     };
     window.addEventListener("estore-customer-logout", clearLoggedIn);
 
-    fetch(`/api/store/${tenant.id}/auth?quiet=1`, { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: { authenticated?: boolean; session?: { fullName: string; email: string } } | null) => {
-        if (!active) return;
-        if (json?.authenticated && json.session) {
-          setLoggedInCustomer({
-            fullName: json.session.fullName,
-            email: json.session.email,
-          });
-        } else {
-          setLoggedInCustomer(null);
-        }
-      })
-      .catch(() => undefined);
+    const syncAuth = () => {
+      fetch(`/api/store/${tenant.id}/auth?quiet=1`, { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json: { authenticated?: boolean; session?: { fullName: string; email: string } } | null) => {
+          if (!active) return;
+          if (json?.authenticated && json.session) {
+            setLoggedInCustomer({
+              fullName: json.session.fullName,
+              email: json.session.email,
+            });
+          } else {
+            setLoggedInCustomer(null);
+          }
+        })
+        .catch(() => undefined);
+
+      fetch("/api/admin/auth", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then(
+          (
+            json: {
+              authenticated?: boolean;
+              session?: { tenantId?: string; email: string; fullName: string; role: string };
+            } | null
+          ) => {
+            if (!active) return;
+            if (json?.authenticated && json.session?.tenantId === tenant.id) {
+              setLoggedInAdmin({
+                email: json.session.email,
+                fullName: json.session.fullName,
+                role: json.session.role,
+              });
+            } else {
+              setLoggedInAdmin(null);
+            }
+          }
+        )
+        .catch(() => undefined);
+    };
+
+    syncAuth();
+    window.addEventListener("focus", syncAuth);
     return () => {
       active = false;
       window.removeEventListener("estore-customer-logout", clearLoggedIn);
+      window.removeEventListener("focus", syncAuth);
     };
   }, [tenant.id, pathname]);
 
@@ -483,6 +518,15 @@ export function StorefrontShell({
                 title={`Signed in as ${loggedInCustomer.email}`}
               >
                 ACCOUNT
+              </Link>
+            ) : loggedInAdmin ? (
+              <Link
+                href={adminHref}
+                className={navItemClass(pathname.startsWith(adminHref))}
+                style={{ color: pathname.startsWith(adminHref) ? primaryColor : undefined }}
+                title={`Signed in as Admin (${loggedInAdmin.email})`}
+              >
+                ADMIN PANEL
               </Link>
             ) : (
               <button

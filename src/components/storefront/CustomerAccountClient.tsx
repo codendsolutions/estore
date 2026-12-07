@@ -191,6 +191,50 @@ export function CustomerAccountClient({
     window.history.replaceState(window.history.state, "", nextUrl);
   }, [activeTab, authenticated]);
 
+  useEffect(() => {
+    if (!authenticated) return;
+    let active = true;
+    const syncPortal = async () => {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const res = await fetch(`/api/store/${tenant.id}/auth`, { cache: "no-store" });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          authenticated?: boolean;
+          profile?: CustomerAccount | null;
+          orders?: Order[];
+          pointsSummary?: CustomerPointsSummary;
+        };
+        if (!active || !json.authenticated || !json.profile) return;
+        setProfile(json.profile);
+        setPointsSummary(json.pointsSummary ?? null);
+        if (Array.isArray(json.orders)) {
+          setOrders(json.orders);
+        }
+        const activeTag = document.activeElement?.tagName;
+        const isTyping = activeTag && ["INPUT", "TEXTAREA", "SELECT"].includes(activeTag);
+        if (!isTyping) {
+          setFullName(json.profile.full_name || "");
+          setPhone(json.profile.phone || "");
+          setCity(json.profile.city || "");
+          setCountry(json.profile.country || (tenant.currency === "PKR" ? "Pakistan" : ""));
+          setAddress(json.profile.address || "");
+          setAvatarUrl(json.profile.avatar_url || "");
+        }
+      } catch {
+        // Keep current portal state on transient network failure
+      }
+    };
+
+    const timer = window.setInterval(syncPortal, 15_000);
+    window.addEventListener("focus", syncPortal);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", syncPortal);
+    };
+  }, [authenticated, tenant.id, tenant.currency]);
+
   async function handleCustomerAuth(e: React.FormEvent) {
     e.preventDefault();
     setAuthError("");
@@ -637,9 +681,15 @@ export function CustomerAccountClient({
         className="flex items-center justify-between rounded-2xl border px-5 py-3 text-[#faf7f2] shadow-sm sm:px-6 sm:py-3.5"
         style={{ backgroundColor: primaryColor, borderColor: accentColor }}
       >
-        <h1 className="font-editorial text-lg font-normal tracking-tight sm:text-xl">
-          Welcome back, {profile.full_name}
-        </h1>
+        <div className="flex items-center gap-3">
+          <h1 className="font-editorial text-lg font-normal tracking-tight sm:text-xl">
+            Welcome back, {profile.full_name}
+          </h1>
+          <span className="hidden items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase text-emerald-200 sm:inline-flex">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
+            Live Panel
+          </span>
+        </div>
 
         <div className="relative">
           <button

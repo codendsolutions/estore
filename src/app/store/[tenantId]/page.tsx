@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { normalizeHomeBlocks, PageBlockRenderer } from "@/components/storefront/PageBlockRenderer";
-import { getPaginatedProducts, getTenantPageBySlug, getTenantThemeSettings } from "@/lib/data-service";
+import {
+  getPaginatedProducts,
+  getTenantPageBySlug,
+  getTenantTestimonials,
+  getTenantThemeSettings,
+} from "@/lib/data-service";
 import { getRequestHostOrigin, getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
@@ -45,10 +50,11 @@ export default async function StorefrontHomePage({
   const { tenant, basePath } = await getStorefrontRoutingContext(tenantId);
   if (!tenant) notFound();
 
-  const [homePage, productsResult, theme] = await Promise.all([
+  const [homePage, productsResult, theme, testimonials] = await Promise.all([
     getTenantPageBySlug(tenant.id, "home"),
     getPaginatedProducts({ tenantId: tenant.id, page: 1, limit: 12, onlyActive: true }),
     getTenantThemeSettings(tenant.id),
+    getTenantTestimonials(tenant.id, { onlyPublished: true }),
   ]);
 
   const lock = getTenantLockState(tenant);
@@ -87,6 +93,7 @@ export default async function StorefrontHomePage({
       theme={theme}
       basePath={basePath}
       locked={lock.locked}
+      testimonials={testimonials}
     />
   );
 }

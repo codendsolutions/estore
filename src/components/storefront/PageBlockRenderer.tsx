@@ -1,8 +1,16 @@
 import Link from "next/link";
 import { Check, Flower2, Leaf, Sparkles, Truck } from "lucide-react";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import { TestimonialsSection } from "@/components/storefront/TestimonialsSection";
 import { formatCurrency } from "@/lib/utils";
-import type { FeatureHighlightItem, PageBlock, Product, Tenant, TenantThemeSettings } from "@/types/store";
+import type {
+  FeatureHighlightItem,
+  PageBlock,
+  Product,
+  Tenant,
+  TenantThemeSettings,
+  Testimonial,
+} from "@/types/store";
 
 export function normalizeHomeBlocks(blocks: PageBlock[]): PageBlock[] {
   const withoutFixedEditorial = blocks.filter((block) => block.type !== "editorial_cards");
@@ -47,6 +55,7 @@ export function PageBlockRenderer({
   theme,
   basePath,
   locked,
+  testimonials = [],
 }: {
   blocks: PageBlock[];
   products: Product[];
@@ -54,9 +63,11 @@ export function PageBlockRenderer({
   theme?: TenantThemeSettings | null;
   basePath: string;
   locked: boolean;
+  testimonials?: Testimonial[];
 }) {
   const primaryColor = theme?.theme_color || tenant.theme_color || "#1d4332";
   const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
+  const hasFeatureHighlights = blocks.some((b) => b.type === "feature_highlights");
   const activePromo = theme?.promo_codes?.find((p) => p.is_active);
   const promoHint = activePromo
     ? activePromo.discount_type === "percent"
@@ -176,37 +187,44 @@ export function PageBlockRenderer({
 
         if (block.type === "feature_highlights") {
           return (
-            <section
-              key={block.id}
-              className="border-y bg-white py-10"
-              style={{ borderColor: "#e6decb" }}
-            >
-              <div className="mx-auto max-w-5xl px-4 sm:px-6">
-                <h2
-                  className="text-center text-lg font-medium tracking-[0.16em] uppercase"
-                  style={{ color: primaryColor }}
-                >
-                  {block.data.title}
-                </h2>
-                <div className="mt-8 grid gap-8 sm:grid-cols-3">
-                  {block.data.items.map((item, idx) => (
-                    <div key={idx} className="flex flex-col items-center text-center">
-                      <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#e6decb] bg-[#faf7f2]">
-                        {renderPromiseIcon(item.icon, primaryColor, accentColor)}
+            <div key={block.id}>
+              <section
+                className="border-y bg-white py-10"
+                style={{ borderColor: "#e6decb" }}
+              >
+                <div className="mx-auto max-w-5xl px-4 sm:px-6">
+                  <h2
+                    className="text-center text-lg font-medium tracking-[0.16em] uppercase"
+                    style={{ color: primaryColor }}
+                  >
+                    {block.data.title}
+                  </h2>
+                  <div className="mt-8 grid gap-8 sm:grid-cols-3">
+                    {block.data.items.map((item, idx) => (
+                      <div key={idx} className="flex flex-col items-center text-center">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#e6decb] bg-[#faf7f2]">
+                          {renderPromiseIcon(item.icon, primaryColor, accentColor)}
+                        </div>
+                        <h3 className="mt-3 text-xs font-semibold tracking-[0.14em] uppercase text-slate-800">
+                          {item.title}
+                        </h3>
+                        {item.description && (
+                          <p className="mt-1.5 max-w-xs text-[11px] leading-relaxed text-slate-500">
+                            {item.description}
+                          </p>
+                        )}
                       </div>
-                      <h3 className="mt-3 text-xs font-semibold tracking-[0.14em] uppercase text-slate-800">
-                        {item.title}
-                      </h3>
-                      {item.description && (
-                        <p className="mt-1.5 max-w-xs text-[11px] leading-relaxed text-slate-500">
-                          {item.description}
-                        </p>
-                      )}
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </section>
+              </section>
+              <TestimonialsSection
+                tenantId={tenant.id}
+                initialTestimonials={testimonials}
+                primaryColor={primaryColor}
+                accentColor={accentColor}
+              />
+            </div>
           );
         }
 
@@ -315,6 +333,14 @@ export function PageBlockRenderer({
 
         return null;
       })}
+      {!hasFeatureHighlights && (
+        <TestimonialsSection
+          tenantId={tenant.id}
+          initialTestimonials={testimonials}
+          primaryColor={primaryColor}
+          accentColor={accentColor}
+        />
+      )}
     </div>
   );
 }

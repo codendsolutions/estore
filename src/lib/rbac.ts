@@ -39,6 +39,12 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     shortDesc: "Storefront sections & CMS blocks",
   },
   {
+    permission: "testimonials",
+    href: "/admin/testimonials",
+    label: "Testimonials",
+    shortDesc: "Customer reviews curated for Home page",
+  },
+  {
     permission: "analytics",
     href: "/admin/analytics",
     label: "ROI & Ads",
@@ -65,8 +71,18 @@ export const ROLE_LABELS: Record<AdminRole, string> = {
 };
 
 export const ROLE_DEFAULT_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
-  owner: ["overview", "orders", "customers", "products", "pages", "analytics", "users", "settings"],
-  manager: ["overview", "orders", "customers", "products", "pages", "analytics"],
+  owner: [
+    "overview",
+    "orders",
+    "customers",
+    "products",
+    "pages",
+    "testimonials",
+    "analytics",
+    "users",
+    "settings",
+  ],
+  manager: ["overview", "orders", "customers", "products", "pages", "testimonials", "analytics"],
   staff: ["overview", "orders", "products"],
 };
 
@@ -97,6 +113,9 @@ export function hasAdminPermission(
   if (!session) return false;
   if (session.role === "owner") return true;
   const effective = normalizeAdminPermissions(session.role, session.permissions);
+  if (permission === "testimonials" && effective.includes("pages")) {
+    return true;
+  }
   return effective.includes(permission);
 }
 

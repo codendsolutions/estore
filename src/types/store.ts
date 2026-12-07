@@ -385,9 +385,23 @@ export type AdminPermission =
   | "customers"
   | "products"
   | "pages"
+  | "testimonials"
   | "analytics"
   | "users"
   | "settings";
+
+export interface Testimonial {
+  id: string;
+  tenant_id: string;
+  customer_id?: string | null;
+  customer_name: string;
+  customer_location?: string;
+  product_title?: string;
+  rating: number;
+  quote: string;
+  is_published: boolean;
+  created_at: string;
+}
 
 export type AdminRole = "owner" | "manager" | "staff";
 

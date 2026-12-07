@@ -46,6 +46,7 @@ import type {
   SuperadminMetrics,
   Tenant,
   TenantThemeSettings,
+  Testimonial,
 } from "@/types/store";
 
 function hasLiveSupabase(): boolean {
@@ -576,9 +577,13 @@ export async function deleteTenantProduct(tenantId: string, productId: string): 
 // ============================================================================
 // Pages (CMS Builder: tenant_pages with fallback to pages)
 // ============================================================================
+const TESTIMONIALS_PAGE_SLUG = "system-testimonials";
+
 export async function getTenantPages(tenantId: string): Promise<StorePage[]> {
   if (!hasLiveSupabase()) {
-    return getDemoStore().pages.filter((p) => p.tenant_id === tenantId);
+    return getDemoStore().pages.filter(
+      (p) => p.tenant_id === tenantId && p.slug !== TESTIMONIALS_PAGE_SLUG
+    );
   }
 
   const supabase = getClient();
@@ -586,6 +591,7 @@ export async function getTenantPages(tenantId: string): Promise<StorePage[]> {
     .from("tenant_pages")
     .select("*")
     .eq("tenant_id", tenantId)
+    .neq("slug", TESTIMONIALS_PAGE_SLUG)
     .order("created_at", { ascending: true });
 
   if (data && data.length > 0) return data as StorePage[];
@@ -594,8 +600,232 @@ export async function getTenantPages(tenantId: string): Promise<StorePage[]> {
     .from("pages")
     .select("*")
     .eq("tenant_id", tenantId)
+    .neq("slug", TESTIMONIALS_PAGE_SLUG)
     .order("created_at", { ascending: true });
   return (legacy as StorePage[]) ?? [];
+}
+
+// ============================================================================
+// Customer Testimonials (Admin-Curated, Displayed on Home Page)
+// ============================================================================
+function normalizeTestimonialsList(raw: unknown, tenantId: string): Testimonial[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+    .map((item) => ({
+      id: typeof item.id === "string" && item.id ? item.id : crypto.randomUUID(),
+      tenant_id: tenantId,
+      customer_id: typeof item.customer_id === "string" ? item.customer_id : null,
+      customer_name: typeof item.customer_name === "string" ? item.customer_name.trim() : "",
+      customer_location:
+        typeof item.customer_location === "string" ? item.customer_location.trim() : "",
+      product_title: typeof item.product_title === "string" ? item.product_title.trim() : "",
+      rating: Math.min(5, Math.max(1, Number(item.rating || 5) || 5)),
+      quote: typeof item.quote === "string" ? item.quote.trim() : "",
+      is_published: item.is_published !== false,
+      created_at:
+        typeof item.created_at === "string" && item.created_at
+          ? item.created_at
+          : new Date().toISOString(),
+    }))
+    .filter((t) => Boolean(t.customer_name && t.quote));
+}
+
+export async function getTenantTestimonials(
+  tenantId: string,
+  options?: { onlyPublished?: boolean }
+): Promise<Testimonial[]> {
+  let list: Testimonial[] = [];
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    const record = store.pages.find(
+      (p) => p.tenant_id === tenantId && p.slug === TESTIMONIALS_PAGE_SLUG
+    );
+    list = normalizeTestimonialsList(record?.blocks, tenantId);
+  } else {
+    const supabase = getClient();
+    const { data: tp } = await supabase
+      .from("tenant_pages")
+      .select("blocks")
+      .eq("tenant_id", tenantId)
+      .eq("slug", TESTIMONIALS_PAGE_SLUG)
+      .maybeSingle();
+
+    if (tp?.blocks) {
+      list = normalizeTestimonialsList(tp.blocks, tenantId);
+    } else {
+      const { data: legacy } = await supabase
+        .from("pages")
+        .select("blocks")
+        .eq("tenant_id", tenantId)
+        .eq("slug", TESTIMONIALS_PAGE_SLUG)
+        .maybeSingle();
+      list = normalizeTestimonialsList(legacy?.blocks, tenantId);
+    }
+  }
+
+  const sorted = [...list].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return options?.onlyPublished ? sorted.filter((t) => t.is_published) : sorted;
+}
+
+export async function saveTenantTestimonials(
+  tenantId: string,
+  items: Testimonial[]
+): Promise<Testimonial[]> {
+  const tenant = await resolveTenantByIdentifier(tenantId);
+  if (!tenant) throw new Error("Tenant not found.");
+  const lock = getTenantLockState(tenant);
+  if (lock.locked) throw new Error(lock.message || "Tenant account is locked.");
+
+  const cleanList = normalizeTestimonialsList(items, tenantId);
+  const now = new Date().toISOString();
+
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    const idx = store.pages.findIndex(
+      (p) => p.tenant_id === tenantId && p.slug === TESTIMONIALS_PAGE_SLUG
+    );
+    const record: StorePage = {
+      id: idx >= 0 ? store.pages[idx].id : crypto.randomUUID(),
+      tenant_id: tenantId,
+      slug: TESTIMONIALS_PAGE_SLUG,
+      title: "Customer Testimonials Config",
+      is_published: false,
+      seo_title: null,
+      seo_description: null,
+      blocks: cleanList as unknown as StorePage["blocks"],
+      created_at: idx >= 0 ? store.pages[idx].created_at : now,
+      updated_at: now,
+    };
+    if (idx >= 0) {
+      store.pages[idx] = record;
+    } else {
+      store.pages.push(record);
+    }
+    return cleanList;
+  }
+
+  const supabase = getClient();
+  const payload = {
+    tenant_id: tenantId,
+    slug: TESTIMONIALS_PAGE_SLUG,
+    title: "Customer Testimonials Config",
+    is_published: false,
+    seo_title: null,
+    seo_description: null,
+    blocks: cleanList,
+    updated_at: now,
+  };
+
+  const { error } = await supabase
+    .from("tenant_pages")
+    .upsert(payload, { onConflict: "tenant_id,slug" });
+  if (error) {
+    const legacyRes = await supabase
+      .from("pages")
+      .upsert(payload, { onConflict: "tenant_id,slug" });
+    if (legacyRes.error) {
+      throw new Error(legacyRes.error.message || error.message);
+    }
+  } else {
+    await supabase.from("pages").upsert(payload, { onConflict: "tenant_id,slug" });
+  }
+
+  return cleanList;
+}
+
+export async function createTenantTestimonial(
+  tenantId: string,
+  input: {
+    customer_id?: string | null;
+    customer_name: string;
+    customer_location?: string;
+    product_title?: string;
+    rating?: number;
+    quote: string;
+    is_published?: boolean;
+  }
+): Promise<{ testimonial: Testimonial; testimonials: Testimonial[] }> {
+  const customerName = input.customer_name.trim();
+  const quote = input.quote.trim();
+  if (!customerName || !quote) {
+    throw new Error("Customer name and testimonial text are required.");
+  }
+
+  const existing = await getTenantTestimonials(tenantId);
+  const testimonial: Testimonial = {
+    id: crypto.randomUUID(),
+    tenant_id: tenantId,
+    customer_id: input.customer_id?.trim() || null,
+    customer_name: customerName,
+    customer_location: input.customer_location?.trim() || "",
+    product_title: input.product_title?.trim() || "",
+    rating: Math.min(5, Math.max(1, Number(input.rating || 5) || 5)),
+    quote,
+    is_published: input.is_published !== false,
+    created_at: new Date().toISOString(),
+  };
+
+  const updated = await saveTenantTestimonials(tenantId, [testimonial, ...existing]);
+  return { testimonial, testimonials: updated };
+}
+
+export async function updateTenantTestimonial(
+  tenantId: string,
+  testimonialId: string,
+  patch: Partial<
+    Pick<
+      Testimonial,
+      | "customer_id"
+      | "customer_name"
+      | "customer_location"
+      | "product_title"
+      | "rating"
+      | "quote"
+      | "is_published"
+    >
+  >
+): Promise<{ testimonial: Testimonial; testimonials: Testimonial[] }> {
+  const existing = await getTenantTestimonials(tenantId);
+  const target = existing.find((t) => t.id === testimonialId);
+  if (!target) {
+    throw new Error("Testimonial not found.");
+  }
+
+  const nextItem: Testimonial = {
+    ...target,
+    ...(patch.customer_id !== undefined ? { customer_id: patch.customer_id || null } : {}),
+    ...(patch.customer_name !== undefined
+      ? { customer_name: patch.customer_name.trim() || target.customer_name }
+      : {}),
+    ...(patch.customer_location !== undefined
+      ? { customer_location: patch.customer_location.trim() }
+      : {}),
+    ...(patch.product_title !== undefined ? { product_title: patch.product_title.trim() } : {}),
+    ...(patch.rating !== undefined
+      ? { rating: Math.min(5, Math.max(1, Number(patch.rating) || 5)) }
+      : {}),
+    ...(patch.quote !== undefined ? { quote: patch.quote.trim() || target.quote } : {}),
+    ...(patch.is_published !== undefined ? { is_published: Boolean(patch.is_published) } : {}),
+  };
+
+  const updated = await saveTenantTestimonials(
+    tenantId,
+    existing.map((t) => (t.id === testimonialId ? nextItem : t))
+  );
+  return { testimonial: nextItem, testimonials: updated };
+}
+
+export async function deleteTenantTestimonial(
+  tenantId: string,
+  testimonialId: string
+): Promise<Testimonial[]> {
+  const existing = await getTenantTestimonials(tenantId);
+  return saveTenantTestimonials(
+    tenantId,
+    existing.filter((t) => t.id !== testimonialId)
+  );
 }
 
 export async function getTenantPageBySlug(

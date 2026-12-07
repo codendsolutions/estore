@@ -7,6 +7,7 @@ import {
   getPaginatedProducts,
   getProductCategories,
   getTenantPageBySlug,
+  getTenantTestimonials,
   getTenantThemeSettings,
   resolveDefaultRootTenant,
   resolveTenantByHost,
@@ -30,11 +31,12 @@ export default async function RootStorefrontPage() {
   }
 
   const basePath = isCustomOrDomainRoot ? "" : `/store/${tenant.slug}`;
-  const [homePage, productsResult, theme, categories] = await Promise.all([
+  const [homePage, productsResult, theme, categories, testimonials] = await Promise.all([
     getTenantPageBySlug(tenant.id, "home"),
     getPaginatedProducts({ tenantId: tenant.id, page: 1, limit: 12, onlyActive: true }),
     getTenantThemeSettings(tenant.id),
     getProductCategories(tenant.id),
+    getTenantTestimonials(tenant.id, { onlyPublished: true }),
   ]);
 
   const lock = getTenantLockState(tenant);
@@ -81,6 +83,7 @@ export default async function RootStorefrontPage() {
           theme={theme}
           basePath={basePath}
           locked={lock.locked}
+          testimonials={testimonials}
         />
       </StorefrontShell>
     </CartProvider>

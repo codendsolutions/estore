@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle,
   BarChart3,
@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquareQuote,
   Package,
   Settings,
   ShieldCheck,
@@ -36,6 +37,7 @@ const PERMISSION_ICONS: Record<AdminPermission, typeof LayoutDashboard> = {
   customers: UserCheck,
   products: Package,
   pages: FileText,
+  testimonials: MessageSquareQuote,
   analytics: BarChart3,
   users: Users,
   settings: Settings,
@@ -43,7 +45,7 @@ const PERMISSION_ICONS: Record<AdminPermission, typeof LayoutDashboard> = {
 
 const NAV_GROUPS: { title: string; permissions: AdminPermission[] }[] = [
   { title: "Operations", permissions: ["overview", "orders", "customers", "products"] },
-  { title: "Growth & Brand", permissions: ["pages", "analytics"] },
+  { title: "Growth & Brand", permissions: ["pages", "testimonials", "analytics"] },
   { title: "Administration", permissions: ["users", "settings"] },
 ];
 
@@ -67,6 +69,7 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "/admin";
+  const router = useRouter();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -116,6 +119,23 @@ export function AdminShell({
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
+
+  useEffect(() => {
+    const safeRefresh = () => {
+      if (document.visibilityState === "hidden") return;
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag && ["INPUT", "TEXTAREA", "SELECT"].includes(activeTag)) return;
+      router.refresh();
+    };
+    const intervalId = window.setInterval(safeRefresh, 20_000);
+    window.addEventListener("focus", safeRefresh);
+    document.addEventListener("visibilitychange", safeRefresh);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", safeRefresh);
+      document.removeEventListener("visibilitychange", safeRefresh);
+    };
+  }, [router]);
 
   async function handleLogout() {
     await fetch("/api/admin/auth", { method: "DELETE" });
@@ -330,8 +350,15 @@ export function AdminShell({
             </div>
           </div>
 
-          {/* Right Header Controls: Storefront Link, Alerts Bell, Profile Pill */}
+          {/* Right Header Controls: Live Indicator, Storefront Link, Alerts Bell, Profile Pill */}
           <div className="flex items-center gap-2">
+            <span
+              title="Auto-syncing live panel updates"
+              className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 md:inline-flex"
+            >
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+              Live
+            </span>
             <Link
               href={storeHref}
               target="_blank"
