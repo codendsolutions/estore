@@ -55,16 +55,6 @@ export default async function StorefrontHomePage({
   const blocks = normalizeHomeBlocks(
     homePage?.blocks ?? [
       {
-        id: "default-grid",
-        type: "product_grid" as const,
-        data: {
-          title: "Featured Products",
-          subtitle: "Top picks & exclusive savings ready to order",
-          limit: 8,
-          onlyFeatured: false,
-        },
-      },
-      {
         id: "default-hero",
         type: "hero_banner" as const,
         data: {
@@ -74,6 +64,16 @@ export default async function StorefrontHomePage({
           ctaLabel: "Shop The Collection",
           ctaHref: "/shop",
           imageUrl: "/images/editorial-botanical-hero.jpg",
+        },
+      },
+      {
+        id: "default-grid",
+        type: "product_grid" as const,
+        data: {
+          title: "Featured Products",
+          subtitle: "Top picks & exclusive savings ready to order",
+          limit: 8,
+          onlyFeatured: false,
         },
       },
     ]

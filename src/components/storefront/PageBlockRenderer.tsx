@@ -6,11 +6,15 @@ import type { FeatureHighlightItem, PageBlock, Product, Tenant, TenantThemeSetti
 
 export function normalizeHomeBlocks(blocks: PageBlock[]): PageBlock[] {
   const withoutFixedEditorial = blocks.filter((block) => block.type !== "editorial_cards");
+  const heroes = withoutFixedEditorial.filter((block) => block.type === "hero_banner");
   const productGrids = withoutFixedEditorial.filter((block) => block.type === "product_grid");
-  const rest = withoutFixedEditorial.filter((block) => block.type !== "product_grid");
+  const rest = withoutFixedEditorial.filter(
+    (block) => block.type !== "hero_banner" && block.type !== "product_grid"
+  );
 
   if (productGrids.length === 0) {
     return [
+      ...heroes,
       {
         id: "default-grid",
         type: "product_grid",
@@ -25,7 +29,7 @@ export function normalizeHomeBlocks(blocks: PageBlock[]): PageBlock[] {
     ];
   }
 
-  return [...productGrids, ...rest];
+  return [...heroes, ...productGrids, ...rest];
 }
 
 function renderPromiseIcon(icon: FeatureHighlightItem["icon"], primary: string, accent: string) {

@@ -248,16 +248,6 @@ function createInitialState(): DemoStoreState {
       seo_description: "High-performance botanical formulations for everyday skincare and grooming.",
       blocks: [
         {
-          id: "blk_grid_1",
-          type: "product_grid",
-          data: {
-            title: "Featured Products",
-            subtitle: "Best-selling essentials & extra discounts with live stock",
-            limit: 8,
-            onlyFeatured: false,
-          },
-        },
-        {
           id: "blk_hero_1",
           type: "hero_banner",
           data: {
@@ -267,6 +257,16 @@ function createInitialState(): DemoStoreState {
             ctaLabel: "Shop The Collection",
             ctaHref: "/shop",
             imageUrl: "/images/editorial-botanical-hero.jpg",
+          },
+        },
+        {
+          id: "blk_grid_1",
+          type: "product_grid",
+          data: {
+            title: "Featured Products",
+            subtitle: "Best-selling essentials & extra discounts with live stock",
+            limit: 8,
+            onlyFeatured: false,
           },
         },
         {

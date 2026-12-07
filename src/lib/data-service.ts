@@ -1475,16 +1475,6 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
       seo_description: tenant.seo_description,
       blocks: [
         {
-          id: `blk_grid_${Date.now()}`,
-          type: "product_grid",
-          data: {
-            title: "Featured Products",
-            subtitle: "Top picks & exclusive savings ready to order",
-            limit: 8,
-            onlyFeatured: false,
-          },
-        },
-        {
           id: `blk_${Date.now()}`,
           type: "hero_banner",
           data: {
@@ -1494,6 +1484,16 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
             ctaLabel: "Shop The Collection",
             ctaHref: "/shop",
             imageUrl: "/images/editorial-botanical-hero.jpg",
+          },
+        },
+        {
+          id: `blk_grid_${Date.now()}`,
+          type: "product_grid",
+          data: {
+            title: "Featured Products",
+            subtitle: "Top picks & exclusive savings ready to order",
+            limit: 8,
+            onlyFeatured: false,
           },
         },
         {
@@ -1653,16 +1653,6 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
     seo_description: tenant.seo_description,
     blocks: [
       {
-        id: `blk_grid_${Date.now()}`,
-        type: "product_grid",
-        data: {
-          title: "Featured Products",
-          subtitle: "Top picks & exclusive savings ready to order",
-          limit: 8,
-          onlyFeatured: false,
-        },
-      },
-      {
         id: `blk_${Date.now()}`,
         type: "hero_banner",
         data: {
@@ -1672,6 +1662,16 @@ export async function createBrandTenant(input: CreateTenantBrandInput): Promise<
           ctaLabel: "Shop The Collection",
           ctaHref: "/shop",
           imageUrl: "/images/editorial-botanical-hero.jpg",
+        },
+      },
+      {
+        id: `blk_grid_${Date.now()}`,
+        type: "product_grid",
+        data: {
+          title: "Featured Products",
+          subtitle: "Top picks & exclusive savings ready to order",
+          limit: 8,
+          onlyFeatured: false,
         },
       },
       {
