@@ -63,7 +63,7 @@ export function ProductCard({
         <img
           src={product.image_url}
           alt={product.title}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          className="h-full w-full object-contain p-2 transition duration-300 group-hover:scale-105"
         />
         <span className="absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold tracking-wider uppercase text-slate-700 backdrop-blur">
           {product.category}

@@ -64,7 +64,7 @@ export function HeroProductSlider({
 
   return (
     <div
-      className="group relative overflow-hidden rounded-2xl shadow-sm"
+      className="group relative overflow-hidden rounded-2xl bg-[#f6f2ea] shadow-sm"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -72,7 +72,7 @@ export function HeroProductSlider({
         <img
           src={current.imageUrl}
           alt={current.title}
-          className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+          className="aspect-[4/3] w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.02]"
         />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent px-4 py-3">
           <p className="truncate text-xs font-semibold tracking-wide text-white sm:text-sm">
