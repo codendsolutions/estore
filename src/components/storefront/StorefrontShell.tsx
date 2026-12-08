@@ -519,15 +519,6 @@ export function StorefrontShell({
               >
                 ACCOUNT
               </Link>
-            ) : loggedInAdmin ? (
-              <Link
-                href={adminHref}
-                className={navItemClass(pathname.startsWith(adminHref))}
-                style={{ color: pathname.startsWith(adminHref) ? primaryColor : undefined }}
-                title={`Signed in as Admin (${loggedInAdmin.email})`}
-              >
-                ADMIN PANEL
-              </Link>
             ) : (
               <button
                 type="button"
@@ -733,7 +724,7 @@ export function StorefrontShell({
 
       <footer className="mt-10 text-[#f6f2ea] sm:mt-12" style={{ backgroundColor: primaryColor }}>
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 py-5 text-[11px] font-light tracking-wide sm:flex-row sm:flex-nowrap sm:items-center sm:gap-4 sm:px-6 sm:py-6 sm:text-xs">
-          <div className="flex w-full min-w-0 flex-wrap items-center justify-start gap-x-2.5 gap-y-1.5 text-left font-light opacity-95 sm:w-auto sm:gap-x-3">
+          <div className="flex w-full min-w-0 flex-1 flex-wrap items-center justify-start gap-x-2.5 gap-y-1.5 text-left font-light opacity-95 sm:gap-x-3">
             <Link href={`${basePath}/pages/privacy`} className="font-light transition hover:opacity-75">
               Privacy
             </Link>
@@ -743,8 +734,8 @@ export function StorefrontShell({
             <span className="font-light">All rights reserved.</span>
           </div>
 
-          <div className="flex w-full shrink-0 items-center justify-end gap-4 text-right sm:ml-auto sm:w-auto">
-            <span className="font-light opacity-95">
+          <div className="flex shrink-0 items-center justify-center text-center font-light opacity-95">
+            <span>
               Powered by{" "}
               <a
                 href="https://codendsolutions.com/"
@@ -755,6 +746,9 @@ export function StorefrontShell({
                 CodEnd Solutions
               </a>
             </span>
+          </div>
+
+          <div className="flex w-full flex-1 shrink-0 items-center justify-end gap-4 sm:w-auto">
             {theme?.twitter_url && (
               <a
                 href={theme.twitter_url}

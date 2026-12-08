@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { requireAdminApiAccess } from "@/lib/tenant-context";
 import { createTenantProduct, getPaginatedProducts } from "@/lib/data-service";
 import { getTenantLockState } from "@/lib/tenant-lock";
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
       title: body.title,
       price: Number(body.price),
     });
+    revalidatePath("/", "layout");
     return NextResponse.json({ product: created }, { status: 201 });
   } catch (err) {
     return NextResponse.json(

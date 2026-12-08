@@ -13,6 +13,8 @@ import {
   Tag,
   Trash2,
   Truck,
+  Upload,
+  X,
 } from "lucide-react";
 import { PhoneNumberInput } from "@/components/ui/PhoneNumberInput";
 import type {
@@ -74,6 +76,7 @@ export function AdminSettingsClient({
     theme?.header_style || "centered"
   );
   const [announcementBar, setAnnouncementBar] = useState(theme?.announcement_bar || "");
+  const [logoUrl, setLogoUrl] = useState(theme?.logo_url || tenant.logo_url || "");
   const [footerText, setFooterText] = useState(theme?.footer_text || tenant.name);
   const [supportEmail, setSupportEmail] = useState(tenant.support_email);
   const [supportPhone, setSupportPhone] = useState(tenant.support_phone);
@@ -128,6 +131,7 @@ export function AdminSettingsClient({
           background_color: backgroundColor,
           header_style: headerStyle,
           announcement_bar: announcementBar,
+          logo_url: logoUrl || null,
           footer_text: footerText,
           support_email: supportEmail,
           support_phone: supportPhone,
@@ -248,6 +252,52 @@ export function AdminSettingsClient({
                   onChange={(e) => setTagline(e.target.value)}
                   className="mt-1 h-9 w-full rounded-md border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
                 />
+              </div>
+
+              <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                <label className="block text-xs font-medium text-slate-700">
+                  Brand Logo (Header & Storefront)
+                </label>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  {logoUrl ? (
+                    <div className="relative h-12 w-12 overflow-hidden rounded-lg border border-slate-200 bg-white p-1">
+                      <img src={logoUrl} alt="Brand logo" className="h-full w-full object-contain" />
+                      <button
+                        type="button"
+                        onClick={() => setLogoUrl("")}
+                        title="Remove logo"
+                        className="absolute -right-1 -top-1 rounded-full bg-rose-600 p-0.5 text-white hover:bg-rose-700"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white text-[10px] text-slate-400">
+                      No logo
+                    </div>
+                  )}
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                    <Upload className="h-3.5 w-3.5 text-blue-600" />
+                    <span>Upload Logo</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          if (typeof reader.result === "string") {
+                            setLogoUrl(reader.result);
+                          }
+                        };
+                        reader.readAsDataURL(file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">

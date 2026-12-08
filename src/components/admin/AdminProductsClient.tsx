@@ -22,17 +22,6 @@ import {
 import { formatCurrency } from "@/lib/utils";
 import type { PaginatedResult, Product } from "@/types/store";
 
-const SUGGESTED_TAGS = [
-  "Serum",
-  "Cleanser",
-  "Moisturizer",
-  "Sunscreen",
-  "Hero Beauty",
-  "Organic",
-  "Best Seller",
-  "New Arrival",
-];
-
 const STATUS_PILLS = [
   { key: "all", label: "All Products" },
   { key: "active", label: "Active" },
@@ -193,13 +182,30 @@ export function AdminProductsClient({
   function addTag(raw: string) {
     const clean = raw.trim();
     if (!clean) return;
-    setTags((prev) => (prev.includes(clean) ? prev : [...prev, clean]));
+    setTags((prev) =>
+      prev.some((t) => t.toLowerCase() === clean.toLowerCase()) ? prev : [...prev, clean]
+    );
     setTagInput("");
+  }
+
+  function renameTag(oldTag: string, nextRaw: string) {
+    const clean = nextRaw.trim();
+    if (!clean || clean.toLowerCase() === oldTag.toLowerCase()) return;
+    setTags((prev) => {
+      if (prev.some((t) => t.toLowerCase() === clean.toLowerCase())) return prev;
+      return prev.map((t) => (t === oldTag ? clean : t));
+    });
   }
 
   function removeTag(tag: string) {
     setTags((prev) => prev.filter((t) => t !== tag));
   }
+
+  const syncedExistingTags = Array.from(
+    new Set(
+      products.flatMap((p) => (Array.isArray(p.tags) ? p.tags : [])).filter(Boolean)
+    )
+  ).sort((a, b) => a.localeCompare(b));
 
   async function handleSubmitProduct(e: React.FormEvent) {
     e.preventDefault();
@@ -860,9 +866,21 @@ export function AdminProductsClient({
                         key={t}
                         className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-medium text-white"
                       >
-                        {t}
+                        <span>{t}</span>
                         <button
                           type="button"
+                          title="Rename tag"
+                          onClick={() => {
+                            const next = window.prompt("Rename tag:", t);
+                            if (next) renameTag(t, next);
+                          }}
+                          className="rounded-full p-0.5 hover:bg-blue-700"
+                        >
+                          <Pencil className="h-2.5 w-2.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Remove tag"
                           onClick={() => removeTag(t)}
                           className="rounded-full hover:bg-blue-700"
                         >
@@ -872,18 +890,24 @@ export function AdminProductsClient({
                     ))}
                   </div>
                 )}
-                <div className="flex flex-wrap gap-1 pt-1">
-                  {SUGGESTED_TAGS.filter((t) => !tags.includes(t)).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => addTag(t)}
-                      className="cursor-pointer rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-100"
-                    >
-                      + {t}
-                    </button>
-                  ))}
-                </div>
+                {syncedExistingTags.filter(
+                  (t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase())
+                ).length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {syncedExistingTags
+                      .filter((t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase()))
+                      .map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => addTag(t)}
+                          className="cursor-pointer rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-100"
+                        >
+                          + {t}
+                        </button>
+                      ))}
+                  </div>
+                )}
               </div>
 
               <div>
