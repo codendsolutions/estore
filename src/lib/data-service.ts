@@ -371,7 +371,8 @@ export async function getPaginatedProducts(
           p.title.toLowerCase().includes(q) ||
           p.sku.toLowerCase().includes(q) ||
           p.category.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q)
+          p.description.toLowerCase().includes(q) ||
+          (Array.isArray(p.tags) && p.tags.some((t) => t.toLowerCase().includes(q)))
       );
     }
 

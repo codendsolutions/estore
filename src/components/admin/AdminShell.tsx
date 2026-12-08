@@ -12,12 +12,16 @@ import {
   Globe,
   LayoutDashboard,
   LogOut,
+  Mail,
+  Megaphone,
   Menu,
   MessageSquareQuote,
   Package,
+  RotateCcw,
   Settings,
   ShieldCheck,
   ShoppingCart,
+  Trash2,
   UserCheck,
   Users,
   X,
@@ -35,19 +39,23 @@ import type { AdminPermission, AdminRole, Tenant } from "@/types/store";
 const PERMISSION_ICONS: Record<AdminPermission, typeof LayoutDashboard> = {
   overview: LayoutDashboard,
   orders: ShoppingCart,
+  refunds: RotateCcw,
   customers: UserCheck,
   products: Package,
+  contact: Mail,
   pages: FileText,
   testimonials: MessageSquareQuote,
   analytics: BarChart3,
+  marketing: Megaphone,
   users: Users,
   settings: Settings,
+  recycle_bin: Trash2,
 };
 
 const NAV_GROUPS: { title: string; permissions: AdminPermission[] }[] = [
-  { title: "Operations", permissions: ["overview", "orders", "customers", "products"] },
-  { title: "Growth & Brand", permissions: ["pages", "testimonials", "analytics"] },
-  { title: "Administration", permissions: ["users", "settings"] },
+  { title: "Operations", permissions: ["overview", "orders", "refunds", "customers", "products", "contact"] },
+  { title: "Growth & Brand", permissions: ["testimonials", "analytics", "marketing"] },
+  { title: "Administration", permissions: ["pages", "users", "settings"] },
 ];
 
 export function AdminShell({
@@ -260,6 +268,24 @@ export function AdminShell({
           );
         })}
       </nav>
+
+      {/* Recycle Bin above CodEnd footer */}
+      {hasAdminPermission({ role, permissions: effectivePermissions }, "recycle_bin") && (
+        <div className="border-t border-slate-800 px-3 py-2">
+          <Link
+            href={toAdminHref("/admin/recycle-bin")}
+            onClick={() => setMobileSidebarOpen(false)}
+            className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium transition-colors ${
+              isModuleActive("/admin/recycle-bin")
+                ? "bg-blue-600 text-white shadow-xs"
+                : "text-slate-300 hover:bg-slate-800 hover:text-white"
+            }`}
+          >
+            <Trash2 className="h-4 w-4 shrink-0" />
+            <span className="truncate">Recycle Bin</span>
+          </Link>
+        </div>
+      )}
 
       {/* DMS-Style Clean Workspace Footer */}
       <div className="space-y-1.5 border-t border-slate-800 px-3.5 py-2.5 text-[11px] text-slate-400">

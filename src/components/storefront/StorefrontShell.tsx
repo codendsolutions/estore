@@ -741,10 +741,10 @@ export function StorefrontShell({
               |
             </span>
             <span className="font-light">All rights reserved.</span>
-            <span aria-hidden="true" className="font-light opacity-50">
-              |
-            </span>
-            <span className="font-light">
+          </div>
+
+          <div className="flex w-full shrink-0 items-center justify-end gap-4 text-right sm:ml-auto sm:w-auto">
+            <span className="font-light opacity-95">
               Powered by{" "}
               <a
                 href="https://codendsolutions.com/"
@@ -755,9 +755,6 @@ export function StorefrontShell({
                 CodEnd Solutions
               </a>
             </span>
-          </div>
-
-          <div className="flex w-full shrink-0 items-center justify-center gap-4 sm:ml-auto sm:w-auto sm:justify-end">
             {theme?.twitter_url && (
               <a
                 href={theme.twitter_url}

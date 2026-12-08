@@ -11,7 +11,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
   {
     permission: "overview",
     href: "/admin",
-    label: "Overview",
+    label: "Dashboard",
     shortDesc: "KPI cards & store summary",
   },
   {
@@ -19,6 +19,12 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     href: "/admin/orders",
     label: "Orders",
     shortDesc: "Manage & track customer orders",
+  },
+  {
+    permission: "refunds",
+    href: "/admin/refunds",
+    label: "Refunds",
+    shortDesc: "Customer refund requests & realtime stats",
   },
   {
     permission: "customers",
@@ -33,9 +39,15 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     shortDesc: "Catalog, stock & pricing",
   },
   {
+    permission: "contact",
+    href: "/admin/contact",
+    label: "Contact",
+    shortDesc: "Contact form settings & customer inquiries",
+  },
+  {
     permission: "pages",
     href: "/admin/pages",
-    label: "Pages",
+    label: "Website Pages",
     shortDesc: "Storefront sections & CMS blocks",
   },
   {
@@ -47,13 +59,19 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
   {
     permission: "analytics",
     href: "/admin/analytics",
-    label: "ROI & Ads",
-    shortDesc: "Ad spend & profit analytics",
+    label: "ROI",
+    shortDesc: "Revenue, profit & ROI analytics",
+  },
+  {
+    permission: "marketing",
+    href: "/admin/marketing",
+    label: "Marketing",
+    shortDesc: "Ads, campaigns & promotions",
   },
   {
     permission: "users",
     href: "/admin/users",
-    label: "Users & Rights",
+    label: "Users & Premissions",
     shortDesc: "Team accounts & role permissions",
   },
   {
@@ -61,6 +79,12 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     href: "/admin/settings",
     label: "Settings",
     shortDesc: "Theme, couriers, promos & domain",
+  },
+  {
+    permission: "recycle_bin",
+    href: "/admin/recycle-bin",
+    label: "Recycle Bin",
+    shortDesc: "Restore or permanently delete items",
   },
 ];
 
@@ -74,16 +98,31 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
   owner: [
     "overview",
     "orders",
+    "refunds",
     "customers",
     "products",
+    "contact",
     "pages",
     "testimonials",
     "analytics",
+    "marketing",
     "users",
     "settings",
+    "recycle_bin",
   ],
-  manager: ["overview", "orders", "customers", "products", "pages", "testimonials", "analytics"],
-  staff: ["overview", "orders", "products"],
+  manager: [
+    "overview",
+    "orders",
+    "refunds",
+    "customers",
+    "products",
+    "contact",
+    "pages",
+    "testimonials",
+    "analytics",
+    "marketing",
+  ],
+  staff: ["overview", "orders", "refunds", "products", "contact"],
 };
 
 export const CUSTOMER_RIGHTS = [

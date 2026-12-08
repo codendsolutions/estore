@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
   Check,
   Download,
   Image as ImageIcon,
@@ -12,18 +14,23 @@ import {
   Plus,
   Search,
   Star,
+  Tag,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import type { PaginatedResult, Product } from "@/types/store";
 
-const PRESET_IMAGES = [
-  { label: "Serum", url: "/images/cat-skincare-serum.jpg" },
-  { label: "Cleanser", url: "/images/cat-cleanser.jpg" },
-  { label: "Moisturizer", url: "/images/cat-moisturizer.jpg" },
-  { label: "Sunscreen", url: "/images/cat-sunscreen.jpg" },
-  { label: "Hero Beauty", url: "/images/hero-beauty.jpg" },
+const SUGGESTED_TAGS = [
+  "Serum",
+  "Cleanser",
+  "Moisturizer",
+  "Sunscreen",
+  "Hero Beauty",
+  "Organic",
+  "Best Seller",
+  "New Arrival",
 ];
 
 const STATUS_PILLS = [
@@ -68,7 +75,9 @@ export function AdminProductsClient({
   const [costPrice, setCostPrice] = useState("1000");
   const [stock, setStock] = useState("25");
   const [description, setDescription] = useState("");
-  const [imageUrl, setImageUrl] = useState("/images/cat-skincare-serum.jpg");
+  const [images, setImages] = useState<string[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [isFeatured, setIsFeatured] = useState(false);
 
@@ -117,7 +126,9 @@ export function AdminProductsClient({
     setCostPrice("1000");
     setStock("25");
     setDescription("");
-    setImageUrl("/images/cat-skincare-serum.jpg");
+    setImages([]);
+    setTags([]);
+    setTagInput("");
     setIsActive(true);
     setIsFeatured(false);
     setError("");
@@ -134,10 +145,60 @@ export function AdminProductsClient({
     setCostPrice(String(p.cost_price));
     setStock(String(p.stock));
     setDescription(p.description || "");
-    setImageUrl(p.image_url || "/images/cat-skincare-serum.jpg");
+    const initialImgs =
+      p.images && p.images.length > 0
+        ? p.images
+        : p.image_url
+          ? [p.image_url]
+          : [];
+    setImages(initialImgs);
+    setTags(Array.isArray(p.tags) ? p.tags : []);
+    setTagInput("");
     setIsActive(p.is_active);
     setIsFeatured(p.is_featured);
     setError("");
+  }
+
+  function handleImageFilesChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    files.forEach((file) => {
+      if (!file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          setImages((prev) => [...prev, reader.result as string]);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = "";
+  }
+
+  function moveImage(index: number, direction: -1 | 1) {
+    setImages((prev) => {
+      const nextIndex = index + direction;
+      if (nextIndex < 0 || nextIndex >= prev.length) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(index, 1);
+      copy.splice(nextIndex, 0, item);
+      return copy;
+    });
+  }
+
+  function removeImage(index: number) {
+    setImages((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  function addTag(raw: string) {
+    const clean = raw.trim();
+    if (!clean) return;
+    setTags((prev) => (prev.includes(clean) ? prev : [...prev, clean]));
+    setTagInput("");
+  }
+
+  function removeTag(tag: string) {
+    setTags((prev) => prev.filter((t) => t !== tag));
   }
 
   async function handleSubmitProduct(e: React.FormEvent) {
@@ -155,7 +216,9 @@ export function AdminProductsClient({
       cost_price: Number(costPrice) || 0,
       stock: Number(stock) || 0,
       description: description.trim(),
-      image_url: imageUrl.trim() || "/images/cat-skincare-serum.jpg",
+      image_url: images[0] || "/images/cat-skincare-serum.jpg",
+      images,
+      tags,
       is_active: isActive,
       is_featured: isFeatured,
     };
@@ -676,44 +739,150 @@ export function AdminProductsClient({
                 </div>
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                <div className="flex items-start gap-3">
-                  <img
-                    src={imageUrl || "/images/cat-skincare-serum.jpg"}
-                    alt="Preview"
-                    className="h-14 w-14 shrink-0 rounded-md border border-slate-200 bg-white object-cover"
+              <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
+                    <ImageIcon className="h-4 w-4 text-blue-600" />
+                    <span>Product Images</span>
+                  </label>
+                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                    {images.length} {images.length === 1 ? "image" : "images"} added
+                  </span>
+                </div>
+
+                <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white px-4 py-4 text-center transition hover:border-blue-400 hover:bg-blue-50/30">
+                  <Upload className="h-5 w-5 text-blue-600" />
+                  <span className="mt-1.5 text-xs font-medium text-slate-700">
+                    Click to upload images from your computer
+                  </span>
+                  <span className="mt-0.5 text-[11px] text-slate-400">
+                    Select multiple PNG, JPG, or WEBP files. #1 shows first on the website.
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleImageFilesChange}
+                    className="hidden"
                   />
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div>
-                      <label className="flex items-center gap-1 text-xs font-medium text-slate-700">
-                        <ImageIcon className="h-3.5 w-3.5 text-slate-400" />
-                        <span>Image URL</span>
-                      </label>
-                      <input
-                        type="text"
-                        inputMode="url"
-                        value={imageUrl}
-                        onChange={(e) => setImageUrl(e.target.value)}
-                        className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs focus:border-blue-500 focus:outline-none"
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {PRESET_IMAGES.map((preset) => (
-                        <button
-                          key={preset.url}
-                          type="button"
-                          onClick={() => setImageUrl(preset.url)}
-                          className={`cursor-pointer rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
-                            imageUrl === preset.url
-                              ? "border-blue-600 bg-blue-600 text-white"
-                              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-                          }`}
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
+                </label>
+
+                {images.length > 0 && (
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    {images.map((imgSrc, idx) => (
+                      <div
+                        key={`${idx}-${imgSrc.slice(0, 24)}`}
+                        className={`group relative overflow-hidden rounded-lg border bg-white p-1.5 ${
+                          idx === 0 ? "border-blue-500 ring-1 ring-blue-500/30" : "border-slate-200"
+                        }`}
+                      >
+                        <div className="relative aspect-square overflow-hidden rounded-md bg-slate-100">
+                          <img
+                            src={imgSrc}
+                            alt={`Product ${idx + 1}`}
+                            className="h-full w-full object-cover"
+                          />
+                          <span
+                            className={`absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              idx === 0
+                                ? "bg-blue-600 text-white"
+                                : "bg-slate-900/75 text-white"
+                            }`}
+                          >
+                            #{idx + 1} {idx === 0 ? "Primary" : ""}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removeImage(idx)}
+                            title="Remove image"
+                            className="absolute right-1 top-1 rounded bg-rose-600/90 p-1 text-white opacity-90 transition hover:bg-rose-700"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                        <div className="mt-1.5 flex items-center justify-between gap-1">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => moveImage(idx, -1)}
+                            title="Move earlier"
+                            className="flex-1 rounded border border-slate-200 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                          >
+                            <ArrowLeft className="mx-auto h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === images.length - 1}
+                            onClick={() => moveImage(idx, 1)}
+                            title="Move later"
+                            className="flex-1 rounded border border-slate-200 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                          >
+                            <ArrowRight className="mx-auto h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
+                )}
+              </div>
+
+              <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
+                  <Tag className="h-3.5 w-3.5 text-blue-600" />
+                  <span>Tags (Searchable)</span>
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={tagInput}
+                    onChange={(e) => setTagInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addTag(tagInput);
+                      }
+                    }}
+                    placeholder="Type a tag and press Enter..."
+                    className="h-8 flex-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs focus:border-blue-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => addTag(tagInput)}
+                    className="rounded-md bg-slate-800 px-3 text-xs font-medium text-white hover:bg-slate-900"
+                  >
+                    Add
+                  </button>
+                </div>
+                {tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {tags.map((t) => (
+                      <span
+                        key={t}
+                        className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-medium text-white"
+                      >
+                        {t}
+                        <button
+                          type="button"
+                          onClick={() => removeTag(t)}
+                          className="rounded-full hover:bg-blue-700"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-1 pt-1">
+                  {SUGGESTED_TAGS.filter((t) => !tags.includes(t)).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => addTag(t)}
+                      className="cursor-pointer rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-100"
+                    >
+                      + {t}
+                    </button>
+                  ))}
                 </div>
               </div>
 

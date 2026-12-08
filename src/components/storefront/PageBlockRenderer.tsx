@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check, Flower2, Leaf, Sparkles, Truck } from "lucide-react";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import { HeroProductSlider } from "@/components/storefront/HeroProductSlider";
 import { TestimonialsSection } from "@/components/storefront/TestimonialsSection";
 import { formatCurrency } from "@/lib/utils";
 import type {
@@ -120,13 +121,12 @@ export function PageBlockRenderer({
                 </div>
 
                 <div className="md:col-span-6">
-                  <div className="overflow-hidden rounded-2xl shadow-sm">
-                    <img
-                      src={block.data.imageUrl}
-                      alt={block.data.headline}
-                      className="aspect-[4/3] w-full object-cover"
-                    />
-                  </div>
+                  <HeroProductSlider
+                    products={products}
+                    basePath={basePath}
+                    fallbackImageUrl={block.data.imageUrl}
+                    fallbackAlt={block.data.headline}
+                  />
                 </div>
               </div>
             </section>

@@ -190,6 +190,8 @@ export interface Product {
   cost_price: number;
   stock: number;
   image_url: string;
+  images?: string[];
+  tags?: string[];
   variants: ProductVariant[];
   is_active: boolean;
   is_featured: boolean;
@@ -382,13 +384,57 @@ export interface VercelDomainStatusResponse {
 export type AdminPermission =
   | "overview"
   | "orders"
+  | "refunds"
   | "customers"
   | "products"
+  | "contact"
   | "pages"
   | "testimonials"
   | "analytics"
+  | "marketing"
   | "users"
-  | "settings";
+  | "settings"
+  | "recycle_bin";
+
+export type RefundStatus = "Pending" | "Approved" | "Rejected" | "Refunded";
+
+export interface RefundRequest {
+  id: string;
+  tenant_id: string;
+  order_number: string;
+  customer_name: string;
+  customer_email: string;
+  customer_phone?: string;
+  reason: string;
+  amount: number;
+  status: RefundStatus;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ContactMessage {
+  id: string;
+  tenant_id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  subject: string;
+  message: string;
+  status: "New" | "Replied" | "Resolved";
+  created_at: string;
+}
+
+export interface RecycleBinItem {
+  id: string;
+  tenant_id: string;
+  source: string; // e.g. "Products", "Orders", "Customers", "Pages", "Testimonials", "Refunds", "Contact"
+  item_id: string;
+  title: string;
+  payload: Record<string, unknown>;
+  deleted_at: string;
+  deleted_by?: string;
+}
 
 export interface Testimonial {
   id: string;
