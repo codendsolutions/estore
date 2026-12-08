@@ -67,6 +67,8 @@ export function AdminProductsClient({
   const [images, setImages] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
+  const [editingTag, setEditingTag] = useState<string | null>(null);
+  const [editingTagValue, setEditingTagValue] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [isFeatured, setIsFeatured] = useState(false);
 
@@ -858,36 +860,88 @@ export function AdminProductsClient({
                   >
                     Add
                   </button>
+                  {syncedExistingTags.length > 0 && (
+                    <select
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value) addTag(e.target.value);
+                      }}
+                      className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:border-blue-500 focus:outline-none"
+                    >
+                      <option value="">Select saved tag...</option>
+                      {syncedExistingTags
+                        .filter((t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase()))
+                        .map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                    </select>
+                  )}
                 </div>
                 {tags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {tags.map((t) => (
-                      <span
-                        key={t}
-                        className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-medium text-white"
-                      >
-                        <span>{t}</span>
-                        <button
-                          type="button"
-                          title="Rename tag"
-                          onClick={() => {
-                            const next = window.prompt("Rename tag:", t);
-                            if (next) renameTag(t, next);
-                          }}
-                          className="rounded-full p-0.5 hover:bg-blue-700"
+                    {tags.map((t) =>
+                      editingTag === t ? (
+                        <span
+                          key={t}
+                          className="inline-flex items-center gap-1 rounded-full border border-blue-500 bg-white px-2 py-0.5 text-[11px]"
                         >
-                          <Pencil className="h-2.5 w-2.5" />
-                        </button>
-                        <button
-                          type="button"
-                          title="Remove tag"
-                          onClick={() => removeTag(t)}
-                          className="rounded-full hover:bg-blue-700"
+                          <input
+                            type="text"
+                            autoFocus
+                            value={editingTagValue}
+                            onChange={(e) => setEditingTagValue(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                renameTag(t, editingTagValue);
+                                setEditingTag(null);
+                              } else if (e.key === "Escape") {
+                                setEditingTag(null);
+                              }
+                            }}
+                            className="w-24 bg-transparent text-[11px] text-slate-800 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              renameTag(t, editingTagValue);
+                              setEditingTag(null);
+                            }}
+                            className="text-emerald-600 hover:text-emerald-700"
+                          >
+                            <Check className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ) : (
+                        <span
+                          key={t}
+                          className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-medium text-white"
                         >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </span>
-                    ))}
+                          <span>{t}</span>
+                          <button
+                            type="button"
+                            title="Rename tag"
+                            onClick={() => {
+                              setEditingTag(t);
+                              setEditingTagValue(t);
+                            }}
+                            className="rounded-full p-0.5 hover:bg-blue-700"
+                          >
+                            <Pencil className="h-2.5 w-2.5" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Remove tag"
+                            onClick={() => removeTag(t)}
+                            className="rounded-full hover:bg-blue-700"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      )
+                    )}
                   </div>
                 )}
                 {syncedExistingTags.filter(

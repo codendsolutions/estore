@@ -523,7 +523,11 @@ export async function createTenantProduct(
       const { images: _i, tags: _t, ...fallbackRecord } = record;
       const retry = await supabase.from("products").insert(fallbackRecord).select("*").single();
       if (retry.error) throw new Error(retry.error.message);
-      return retry.data as Product;
+      return {
+        ...(retry.data as Product),
+        images: record.images,
+        tags: record.tags,
+      };
     }
     throw new Error(error.message);
   }
@@ -569,7 +573,11 @@ export async function updateTenantProduct(
         .select("*")
         .single();
       if (retry.error) throw new Error(retry.error.message);
-      return retry.data as Product;
+      return {
+        ...(retry.data as Product),
+        ...(updates.images !== undefined ? { images: updates.images } : {}),
+        ...(updates.tags !== undefined ? { tags: updates.tags } : {}),
+      };
     }
     throw new Error(error.message);
   }
