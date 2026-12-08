@@ -106,11 +106,6 @@ export function ProductCard({
               Save {formatCurrency(savings, currency)}
             </span>
           )}
-          {promoHint && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-              {promoHint}
-            </span>
-          )}
           {variantCount > 0 && (
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
               {variantCount} {variantCount === 1 ? "Option" : "Options"}
@@ -119,7 +114,7 @@ export function ProductCard({
           )}
         </div>
 
-        <div className="mt-1.5 flex items-center justify-center gap-2 text-[11px]">
+        <div className="mt-1.5 flex items-center justify-center text-[11px]">
           <span
             className={`font-medium ${
               effectiveStock <= 0
@@ -130,14 +125,10 @@ export function ProductCard({
             }`}
           >
             {effectiveStock <= 0
-              ? "Out of Stock"
+              ? "Out of Stock 0"
               : effectiveStock <= 5
                 ? `Only ${effectiveStock} left`
-                : `In Stock (${effectiveStock})`}
-          </span>
-          <span className="text-slate-300">•</span>
-          <span className="font-mono text-[10px] text-slate-500">
-            SKU {firstVariant?.sku || product.sku}
+                : `In Stock ${effectiveStock}`}
           </span>
         </div>
 
@@ -165,14 +156,14 @@ export function ProductCard({
               style={
                 disabled || effectiveStock <= 0 ? undefined : { backgroundColor: primaryColor }
               }
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-slate-300"
+              className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 py-2 text-[11px] font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-slate-300"
             >
               <ShoppingBag className="h-3 w-3" />
               {effectiveStock <= 0 ? "Sold Out" : "Add to Bag"}
             </button>
             <Link
               href={`${basePath}/products/${product.slug}`}
-              className="inline-flex items-center justify-center rounded-lg border border-slate-200 px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="inline-flex flex-1 items-center justify-center rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               View
             </Link>
