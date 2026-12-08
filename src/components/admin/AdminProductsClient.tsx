@@ -288,9 +288,19 @@ export function AdminProductsClient({
     setError("");
     const res = await fetch(`/api/admin/products/${p.id}`, { method: "DELETE" });
     if (res.ok) {
+      await fetch("/api/admin/recycle-bin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          source: "Products",
+          item_id: p.id,
+          title: p.title,
+          payload: p,
+        }),
+      }).catch(() => {});
       setProducts((prev) => prev.filter((item) => item.id !== p.id));
       setConfirmDeleteId(null);
-      setNotice(`Deleted "${p.title}".`);
+      setNotice(`Deleted "${p.title}" and moved to Recycle Bin.`);
       router.refresh();
     } else {
       const json = (await res.json().catch(() => ({}))) as { error?: string };
