@@ -354,7 +354,6 @@ export function AdminPagesClient({
           theme: {
             announcement_bar: announcementText,
             theme_color: announcementBg,
-            announcement_speed: Number(announcementSpeed) || 18,
           },
         }),
       });
