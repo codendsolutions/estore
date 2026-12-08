@@ -86,7 +86,8 @@ export default async function StorefrontCmsPage({
     <div className="py-4">
       <PageBlockRenderer
         blocks={page.blocks}
-        products={productsResult.items}
+        products={slug.toLowerCase() === "contact" ? [] : productsResult.items}
+        testimonials={slug.toLowerCase() === "contact" ? [] : undefined}
         tenant={tenant}
         theme={theme}
         basePath={basePath}
