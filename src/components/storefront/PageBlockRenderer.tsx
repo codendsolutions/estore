@@ -201,7 +201,7 @@ export function PageBlockRenderer({
                   >
                     {block.data.title}
                   </h2>
-                  <div className="mt-8 grid gap-8 sm:grid-cols-3">
+                  <div className="mt-8 grid grid-cols-2 gap-6 sm:grid-cols-3 sm:gap-8">
                     {block.data.items.map((item, idx) => (
                       <div key={idx} className="flex flex-col items-center text-center">
                         <div className="flex h-14 w-14 items-center justify-center">

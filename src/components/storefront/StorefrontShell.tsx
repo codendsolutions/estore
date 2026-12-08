@@ -720,33 +720,30 @@ export function StorefrontShell({
       <main className="flex-1">{children}</main>
 
       <footer className="mt-10 text-[#f6f2ea] max-md:sticky max-md:bottom-0 max-md:z-30 sm:mt-12" style={{ backgroundColor: primaryColor }}>
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 py-5 text-[11px] font-light tracking-wide sm:flex-row sm:flex-nowrap sm:items-center sm:gap-4 sm:px-6 sm:py-6 sm:text-xs">
-          <div className="flex w-full min-w-0 flex-1 flex-wrap items-center justify-start gap-x-2.5 gap-y-1.5 text-left font-light opacity-95 sm:gap-x-3">
-            <Link href={`${basePath}/pages/privacy`} className="font-light transition hover:opacity-75">
-              Privacy
-            </Link>
-            <span aria-hidden="true" className="font-light opacity-50">
-              |
-            </span>
-            <span className="font-light">All rights reserved.</span>
-          </div>
+        <div className="mx-auto w-full max-w-6xl px-4 py-4 text-[11px] font-light tracking-wide sm:px-6 sm:py-5 sm:text-xs">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-1 items-center justify-start text-left">
+              <Link href={`${basePath}/pages/privacy`} className="font-light transition hover:opacity-75">
+                Privacy
+              </Link>
+            </div>
 
-          <div className="flex shrink-0 items-center justify-center text-center font-light opacity-95">
-            <span>
-              Powered by{" "}
-              <a
-                href="https://codendsolutions.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-light transition hover:opacity-80"
-              >
-                CodEnd Solutions
-              </a>
-            </span>
-          </div>
+            <div className="flex shrink-0 items-center justify-center text-center font-light opacity-95">
+              <span>
+                Powered by{" "}
+                <a
+                  href="https://codendsolutions.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-light transition hover:opacity-80"
+                >
+                  CodEnd Solutions
+                </a>
+              </span>
+            </div>
 
-          <div className="flex w-full flex-1 shrink-0 items-center justify-end gap-4 sm:w-auto">
-            {theme?.twitter_url && (
+            <div className="flex flex-1 shrink-0 items-center justify-end gap-4">
+              {theme?.twitter_url && (
               <a
                 href={theme.twitter_url}
                 target="_blank"
