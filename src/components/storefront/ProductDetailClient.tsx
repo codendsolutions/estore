@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, ShoppingBag } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
 import { formatCurrency } from "@/lib/utils";
 import type { Product } from "@/types/store";
@@ -19,6 +19,13 @@ export function ProductDetailClient({
   const variants = product.variants ?? [];
   const [selectedVariantId, setSelectedVariantId] = useState<string>(variants[0]?.id || "");
   const [quantity, setQuantity] = useState(1);
+  const gallery =
+    product.images && product.images.length > 0
+      ? product.images
+      : product.image_url
+        ? [product.image_url]
+        : ["/images/cat-skincare-serum.jpg"];
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
 
   const selectedVariant = variants.find((v) => v.id === selectedVariantId) ?? null;
   const price = Number(product.price) + Number(selectedVariant?.priceDelta ?? 0);
@@ -42,12 +49,52 @@ export function ProductDetailClient({
 
   return (
     <div className="grid gap-6 rounded-2xl border border-[#e6decb] bg-white p-4 shadow-xs sm:gap-8 sm:p-6 md:grid-cols-2 md:p-8">
-      <div className="aspect-square overflow-hidden rounded-xl bg-slate-100">
-        <img
-          src={product.image_url}
-          alt={product.title}
-          className="h-full w-full object-cover"
-        />
+      <div className="space-y-3">
+        <div className="relative aspect-square overflow-hidden rounded-xl bg-slate-100">
+          <img
+            src={gallery[activeImageIdx % gallery.length]}
+            alt={product.title}
+            className="h-full w-full object-cover"
+          />
+          {gallery.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous image"
+                onClick={() =>
+                  setActiveImageIdx((prev) => (prev - 1 + gallery.length) % gallery.length)
+                }
+                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/85 p-2 text-slate-800 shadow-sm transition hover:bg-white"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next image"
+                onClick={() => setActiveImageIdx((prev) => (prev + 1) % gallery.length)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/85 p-2 text-slate-800 shadow-sm transition hover:bg-white"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </>
+          )}
+        </div>
+        {gallery.length > 1 && (
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {gallery.map((src, i) => (
+              <button
+                key={`${i}-${src.slice(0, 20)}`}
+                type="button"
+                onClick={() => setActiveImageIdx(i)}
+                className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition ${
+                  i === activeImageIdx ? "border-slate-900" : "border-transparent opacity-70 hover:opacity-100"
+                }`}
+              >
+                <img src={src} alt={`${product.title} ${i + 1}`} className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col">

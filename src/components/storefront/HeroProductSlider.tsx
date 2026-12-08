@@ -32,7 +32,7 @@ export function HeroProductSlider({
     if (slides.length <= 1 || paused) return;
     const timer = setInterval(() => {
       setIndex((prev) => (prev + 1) % slides.length);
-    }, 4000);
+    }, 2500);
     return () => clearInterval(timer);
   }, [slides.length, paused]);
 
@@ -82,42 +82,23 @@ export function HeroProductSlider({
       </Link>
 
       {slides.length > 1 && (
-        <>
-          <button
-            type="button"
-            onClick={prevSlide}
-            aria-label="Previous product"
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-1.5 text-slate-800 shadow-sm backdrop-blur-sm transition hover:bg-white"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={nextSlide}
-            aria-label="Next product"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-1.5 text-slate-800 shadow-sm backdrop-blur-sm transition hover:bg-white"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-
-          <div className="absolute bottom-2.5 right-3 flex items-center gap-1.5">
-            {slides.slice(0, 8).map((s, i) => (
-              <button
-                key={s.id}
-                type="button"
-                aria-label={`View ${s.title}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setIndex(i);
-                }}
-                className={`h-1.5 rounded-full transition-all ${
-                  i === index % slides.length ? "w-4 bg-white" : "w-1.5 bg-white/55"
-                }`}
-              />
-            ))}
-          </div>
-        </>
+        <div className="absolute bottom-2.5 right-3 flex items-center gap-1.5">
+          {slides.slice(0, 8).map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-label={`View ${s.title}`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIndex(i);
+              }}
+              className={`h-1.5 rounded-full transition-all ${
+                i === index % slides.length ? "w-4 bg-white" : "w-1.5 bg-white/55"
+              }`}
+            />
+          ))}
+        </div>
       )}
     </div>
   );

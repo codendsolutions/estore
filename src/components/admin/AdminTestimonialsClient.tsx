@@ -80,6 +80,9 @@ export function AdminTestimonialsClient({
     setIsPublished(t.is_published);
     setError("");
     setNotice("");
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
