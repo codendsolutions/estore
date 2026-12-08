@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { requireAdminApiAccess } from "@/lib/tenant-context";
 import { getTenantThemeSettings, updateTenantAndTheme } from "@/lib/data-service";
 import { getTenantLockState } from "@/lib/tenant-lock";
@@ -24,6 +25,7 @@ export async function PATCH(request: Request) {
     const body = (await request.json()) as Record<string, unknown>;
     const updated = await updateTenantAndTheme(tenant.id, body);
     const theme = await getTenantThemeSettings(tenant.id);
+    revalidatePath("/", "layout");
     return NextResponse.json({ tenant: updated, theme });
   } catch (err) {
     return NextResponse.json(
