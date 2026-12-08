@@ -500,6 +500,8 @@ export async function createTenantProduct(
     cost_price: Number(payload.cost_price) || 0,
     stock: Math.max(0, Number(payload.stock) || 0),
     image_url: payload.image_url?.trim() || "/images/cosmetics-collection.jpg",
+    images: Array.isArray(payload.images) ? payload.images : [],
+    tags: Array.isArray(payload.tags) ? payload.tags : [],
     variants: Array.isArray(payload.variants) ? payload.variants : [],
     is_active: payload.is_active ?? true,
     is_featured: payload.is_featured ?? false,
@@ -516,7 +518,15 @@ export async function createTenantProduct(
 
   const supabase = getClient();
   const { data, error } = await supabase.from("products").insert(record).select("*").single();
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (error.message.includes("schema cache") || error.message.includes("images") || error.message.includes("tags")) {
+      const { images: _i, tags: _t, ...fallbackRecord } = record;
+      const retry = await supabase.from("products").insert(fallbackRecord).select("*").single();
+      if (retry.error) throw new Error(retry.error.message);
+      return retry.data as Product;
+    }
+    throw new Error(error.message);
+  }
   return data as Product;
 }
 
@@ -548,7 +558,21 @@ export async function updateTenantProduct(
     .eq("tenant_id", tenantId)
     .select("*")
     .single();
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (error.message.includes("schema cache") || error.message.includes("images") || error.message.includes("tags")) {
+      const { images: _i, tags: _t, ...fallbackUpdates } = updates;
+      const retry = await supabase
+        .from("products")
+        .update({ ...fallbackUpdates, updated_at: now })
+        .eq("id", productId)
+        .eq("tenant_id", tenantId)
+        .select("*")
+        .single();
+      if (retry.error) throw new Error(retry.error.message);
+      return retry.data as Product;
+    }
+    throw new Error(error.message);
+  }
   return data as Product;
 }
 
