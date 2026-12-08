@@ -204,7 +204,15 @@ export function PageBlockRenderer({
                     {block.data.items.map((item, idx) => (
                       <div key={idx} className="flex flex-col items-center text-center">
                         <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#e6decb] bg-[#faf7f2]">
-                          {renderPromiseIcon(item.icon, primaryColor, accentColor)}
+                          {item.iconUrl ? (
+                            <img
+                              src={item.iconUrl}
+                              alt={item.title}
+                              className="h-7 w-7 object-contain"
+                            />
+                          ) : (
+                            renderPromiseIcon(item.icon, primaryColor, accentColor)
+                          )}
                         </div>
                         <h3 className="mt-3 text-xs font-semibold tracking-[0.14em] uppercase text-slate-800">
                           {item.title}

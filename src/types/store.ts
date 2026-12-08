@@ -126,6 +126,7 @@ export interface FeatureHighlightItem {
   title: string;
   description?: string;
   icon?: "natural" | "botanical" | "cruelty_free" | "shipping" | "check";
+  iconUrl?: string;
 }
 
 export interface FeatureHighlightsBlockData {

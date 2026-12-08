@@ -1006,35 +1006,41 @@ function FeatureHighlightsEditor({
               }
               className="h-8 rounded-md border border-slate-200 px-2.5 text-xs sm:col-span-5"
             />
-            <select
-              value={item.icon || "check"}
-              disabled={locked}
-              onChange={(e) =>
-                onChange({
-                  ...data,
-                  items: data.items.map((it, idx) =>
-                    idx === i
-                      ? {
-                          ...it,
-                          icon: e.target.value as
-                            | "natural"
-                            | "botanical"
-                            | "cruelty_free"
-                            | "shipping"
-                            | "check",
-                        }
-                      : it
-                  ),
-                })
-              }
-              className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs sm:col-span-2"
-            >
-              <option value="natural">Natural</option>
-              <option value="botanical">Botanical</option>
-              <option value="cruelty_free">Cruelty Free</option>
-              <option value="shipping">Shipping</option>
-              <option value="check">Check</option>
-            </select>
+            <div className="flex items-center gap-2 sm:col-span-2">
+              {item.iconUrl && (
+                <img
+                  src={item.iconUrl}
+                  alt={item.title || "Icon"}
+                  className="h-8 w-8 shrink-0 rounded border border-slate-200 bg-white object-contain p-0.5"
+                />
+              )}
+              <label className="inline-flex h-8 flex-1 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50">
+                <span>{item.iconUrl ? "Change Icon" : "Upload Icon"}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={locked}
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      if (typeof reader.result === "string") {
+                        onChange({
+                          ...data,
+                          items: data.items.map((it, idx) =>
+                            idx === i ? { ...it, iconUrl: reader.result as string } : it
+                          ),
+                        });
+                      }
+                    };
+                    reader.readAsDataURL(file);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            </div>
             <button
               type="button"
               disabled={locked}
