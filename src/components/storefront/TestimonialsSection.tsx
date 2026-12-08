@@ -100,15 +100,38 @@ export function TestimonialsSection({
                   className="mx-auto flex min-h-[220px] w-full max-w-xs flex-col items-center justify-between rounded-3xl border p-6 text-center shadow-sm transition hover:shadow-md"
                   style={{ backgroundColor: "#f6f2ea", borderColor: "#e6decb" }}
                 >
-                  <p className="line-clamp-4 text-xs leading-relaxed text-slate-700 sm:text-sm">
-                    {item.quote}
-                  </p>
+                  <div className="flex flex-col items-center gap-1">
+                    <div className="flex items-center justify-center gap-2">
+                      <span
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-xs"
+                        style={{ backgroundColor: accentColor }}
+                      >
+                        {item.customer_name.slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="text-sm font-semibold text-slate-800">
+                        {item.customer_name}
+                      </span>
+                    </div>
+                    {item.customer_location && (
+                      <p className="text-[11px] font-medium text-slate-500">
+                        {item.customer_location}
+                      </p>
+                    )}
+                    {item.product_title && (
+                      <span
+                        className="mt-0.5 max-w-[200px] truncate rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
+                        style={{ backgroundColor: "#e9e3d8", color: primaryColor }}
+                      >
+                        {item.product_title}
+                      </span>
+                    )}
+                  </div>
 
-                  <div className="my-3 flex items-center justify-center gap-1">
+                  <div className="my-2.5 flex items-center justify-center gap-1">
                     {Array.from({ length: 5 }).map((_, idx) => (
                       <Star
                         key={idx}
-                        className={`h-5 w-5 ${
+                        className={`h-4 w-4 ${
                           idx < (item.rating || 5)
                             ? "fill-amber-400 text-amber-500"
                             : "text-slate-300"
@@ -117,17 +140,9 @@ export function TestimonialsSection({
                     ))}
                   </div>
 
-                  <div className="flex items-center justify-center gap-2.5">
-                    <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-xs"
-                      style={{ backgroundColor: accentColor }}
-                    >
-                      {item.customer_name.slice(0, 1).toUpperCase()}
-                    </span>
-                    <span className="text-sm font-semibold text-slate-800">
-                      {item.customer_name}
-                    </span>
-                  </div>
+                  <p className="line-clamp-4 text-xs leading-relaxed text-slate-700 sm:text-sm">
+                    {item.quote}
+                  </p>
                 </article>
               );
             })}
