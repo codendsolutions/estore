@@ -3,6 +3,7 @@ import { Check, Flower2, Leaf, Sparkles, Truck } from "lucide-react";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { ProductCarouselSection } from "@/components/storefront/ProductCarouselSection";
 import { HeroProductSlider } from "@/components/storefront/HeroProductSlider";
+import { FaqAccordion } from "@/components/storefront/FaqAccordion";
 import { TestimonialsSection } from "@/components/storefront/TestimonialsSection";
 import { formatCurrency } from "@/lib/utils";
 import type {
@@ -203,12 +204,12 @@ export function PageBlockRenderer({
                   <div className="mt-8 grid gap-8 sm:grid-cols-3">
                     {block.data.items.map((item, idx) => (
                       <div key={idx} className="flex flex-col items-center text-center">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#e6decb] bg-[#faf7f2]">
+                        <div className="flex h-14 w-14 items-center justify-center">
                           {item.iconUrl ? (
                             <img
                               src={item.iconUrl}
                               alt={item.title}
-                              className="h-7 w-7 object-contain"
+                              className="h-12 w-12 object-contain"
                             />
                           ) : (
                             renderPromiseIcon(item.icon, primaryColor, accentColor)
