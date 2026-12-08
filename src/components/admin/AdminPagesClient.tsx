@@ -351,10 +351,8 @@ export function AdminPagesClient({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          theme: {
-            announcement_bar: announcementText,
-            theme_color: announcementBg,
-          },
+          announcement_bar: announcementText,
+          theme_color: announcementBg,
         }),
       });
       if (res.ok) {
