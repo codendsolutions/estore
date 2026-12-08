@@ -370,7 +370,11 @@ export function StorefrontShell({
     >
       <div
         className="overflow-hidden py-2 text-xs font-normal tracking-wider uppercase text-[#faf7f2]"
-        style={{ backgroundColor: primaryColor }}
+        style={{
+          backgroundColor:
+            (theme as { announcement_bg_color?: string } | null)?.announcement_bg_color ||
+            primaryColor,
+        }}
       >
         <div
           className="animate-marquee flex w-max whitespace-nowrap"

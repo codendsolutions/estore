@@ -336,7 +336,9 @@ export function AdminPagesClient({
       .then((data) => {
         if (data?.theme) {
           setAnnouncementText(data.theme.announcement_bar || "");
-          if (data.theme.theme_color) setAnnouncementBg(data.theme.theme_color);
+          if (data.theme.announcement_bg_color || data.theme.theme_color) {
+            setAnnouncementBg(data.theme.announcement_bg_color || data.theme.theme_color);
+          }
         }
       })
       .catch(() => {});
@@ -352,7 +354,7 @@ export function AdminPagesClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           announcement_bar: announcementText,
-          theme_color: announcementBg,
+          announcement_bg_color: announcementBg,
         }),
       });
       if (res.ok) {
