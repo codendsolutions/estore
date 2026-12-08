@@ -319,25 +319,12 @@ export function PageBlockRenderer({
 
         if (block.type === "faq") {
           return (
-            <section key={block.id} className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-              <h2
-                className="font-editorial text-center text-xl font-normal tracking-wide uppercase"
-                style={{ color: primaryColor }}
-              >
-                {block.data.title}
-              </h2>
-              <div
-                className="mt-4 divide-y overflow-hidden rounded-2xl border bg-white"
-                style={{ borderColor: "#e6decb" }}
-              >
-                {block.data.items.map((item, idx) => (
-                  <div key={idx} className="p-4">
-                    <h3 className="text-xs font-semibold text-slate-900">{item.question}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.answer}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
+            <FaqAccordion
+              key={block.id}
+              title={block.data.title}
+              items={block.data.items}
+              primaryColor={primaryColor}
+            />
           );
         }
 
