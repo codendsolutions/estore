@@ -79,7 +79,7 @@ export function TestimonialsSection({
             className="font-editorial mt-1.5 text-2xl font-bold tracking-wide uppercase"
             style={{ color: primaryColor }}
           >
-            Customer Testimonials
+            Testimonials
           </h2>
           <p className="mt-1 text-xs text-slate-500">
             Real feedback shared by our verified shoppers

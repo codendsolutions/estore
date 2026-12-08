@@ -783,6 +783,7 @@ export function StorefrontShell({
               </a>
             )}
           </div>
+          </div>
           <div className="mt-2 border-t border-white/10 pt-2 text-center text-[10px] font-light opacity-80">
             All rights reserved.
           </div>
