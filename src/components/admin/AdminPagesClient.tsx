@@ -324,7 +324,92 @@ export function AdminPagesClient({
     }
   }
 
+  const [announcementText, setAnnouncementText] = useState("");
+  const [announcementBg, setAnnouncementBg] = useState("#1d4332");
+  const [savingAnnouncement, setSavingAnnouncement] = useState(false);
+  const [announcementNotice, setAnnouncementNotice] = useState("");
+
+  useEffect(() => {
+    fetch("/api/admin/settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.theme) {
+          setAnnouncementText(data.theme.announcement_bar || "");
+          if (data.theme.theme_color) setAnnouncementBg(data.theme.theme_color);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  async function saveAnnouncementBar() {
+    if (locked) return;
+    setSavingAnnouncement(true);
+    setAnnouncementNotice("");
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          theme: {
+            announcement_bar: announcementText,
+            theme_color: announcementBg,
+          },
+        }),
+      });
+      if (res.ok) {
+        setAnnouncementNotice("Announcement Bar updated.");
+        router.refresh();
+      }
+    } finally {
+      setSavingAnnouncement(false);
+    }
+  }
+
   return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-slate-200/90 bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-semibold text-slate-800">Announcement Bar (Top Website Banner)</p>
+            <p className="text-[11px] text-slate-500">
+              Update the scrolling announcement text and background color shown at the top of your website.
+            </p>
+          </div>
+          {announcementNotice && (
+            <span className="text-[11px] font-medium text-emerald-600">{announcementNotice}</span>
+          )}
+        </div>
+        <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+          <input
+            type="text"
+            value={announcementText}
+            disabled={locked}
+            onChange={(e) => setAnnouncementText(e.target.value)}
+            placeholder="e.g. WELCOME TO SKIN ORCHARD • FREE SHIPPING ON ORDERS ABOVE 3000"
+            className="h-8 min-w-[240px] flex-1 rounded-md border border-slate-200 px-2.5 text-xs focus:border-blue-500 focus:outline-none"
+          />
+          <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Bg Color</span>
+            <input
+              type="color"
+              value={announcementBg}
+              disabled={locked}
+              onChange={(e) => setAnnouncementBg(e.target.value)}
+              className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
+            />
+          </label>
+          <button
+            type="button"
+            disabled={locked || savingAnnouncement}
+            onClick={saveAnnouncementBar}
+            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md bg-blue-600 px-3 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>{savingAnnouncement ? "Saving..." : "Save"}</span>
+          </button>
+        </div>
+      </div>
+
     <div className="grid gap-4 lg:grid-cols-4">
       <div className="h-fit space-y-3 rounded-lg border border-slate-200/90 bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="flex items-center justify-between px-1">
@@ -658,6 +743,7 @@ export function AdminPagesClient({
           </button>
         </div>
       </form>
+      </div>
     </div>
   );
 }
