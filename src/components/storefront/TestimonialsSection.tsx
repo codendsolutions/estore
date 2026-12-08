@@ -97,9 +97,9 @@ export function TestimonialsSection({
               return (
                 <article
                   key={`${item.id}-${offset}`}
-                  className={`${
-                    offset > 0 ? "hidden sm:flex" : "flex"
-                  } mx-auto min-h-[190px] w-full max-w-[260px] flex-col items-center justify-between rounded-3xl border p-4 text-center shadow-sm transition hover:shadow-md sm:min-h-[220px] sm:max-w-xs sm:p-6`}
+                  className={`mx-auto min-h-[180px] w-full max-w-[260px] flex-col items-center justify-between rounded-3xl border p-4 text-center shadow-sm transition hover:shadow-md sm:min-h-[220px] sm:max-w-xs sm:p-6 ${
+                    offset === 0 ? "flex" : "hidden sm:flex"
+                  }`}
                   style={{ backgroundColor: "#f6f2ea", borderColor: "#e6decb" }}
                 >
                   <div className="flex flex-col items-center gap-1">

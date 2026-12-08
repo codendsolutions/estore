@@ -21,7 +21,8 @@ export function FaqAccordion({
         className="text-center text-xl font-bold tracking-wide uppercase"
         style={{ color: primaryColor }}
       >
-        {title}
+        <span className="sm:hidden">FAQ&apos;s</span>
+        <span className="hidden sm:inline">{title}</span>
       </h2>
       <div
         className="mt-5 divide-y overflow-hidden rounded-2xl border bg-white"
