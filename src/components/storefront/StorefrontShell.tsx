@@ -477,20 +477,22 @@ export function StorefrontShell({
               <img
                 src={brandLogoUrl}
                 alt={tenant.name}
-                className="h-7 w-7 shrink-0 rounded-lg border border-slate-200 object-contain p-0.5 md:h-8 md:w-8"
+                className="h-9 w-auto max-w-[160px] shrink-0 object-contain md:h-10"
               />
             ) : (
-              <svg viewBox="0 0 40 22" className="h-5 w-9 shrink-0 md:h-4 md:w-8" aria-hidden="true">
-                <path d="M20 19C16 11 9 6 2 7c3 7 10 12 18 12Z" fill={primaryColor} />
-                <path d="M20 19C24 11 31 6 38 7c-3 7-10 12-18 12Z" fill={accentColor} />
-              </svg>
+              <>
+                <svg viewBox="0 0 40 22" className="h-5 w-9 shrink-0 md:h-4 md:w-8" aria-hidden="true">
+                  <path d="M20 19C16 11 9 6 2 7c3 7 10 12 18 12Z" fill={primaryColor} />
+                  <path d="M20 19C24 11 31 6 38 7c-3 7-10 12-18 12Z" fill={accentColor} />
+                </svg>
+                <span
+                  className="font-editorial hidden text-xl font-normal tracking-tight md:inline"
+                  style={{ color: primaryColor }}
+                >
+                  {tenant.name}
+                </span>
+              </>
             )}
-            <span
-              className="font-editorial hidden text-xl font-normal tracking-tight md:inline"
-              style={{ color: primaryColor }}
-            >
-              {tenant.name}
-            </span>
           </Link>
 
           {/* Right Utility Actions: Search icon -> Login -> Bag */}
