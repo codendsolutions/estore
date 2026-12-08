@@ -106,3 +106,14 @@
 .animate-whatsapp-float {
   animation: whatsapp-float 1.4s ease-in-out infinite;
 }
+
+/* Hide scrollbars on desktop and mobile while keeping scroll functional */
+html,
+body {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}

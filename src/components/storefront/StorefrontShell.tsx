@@ -476,9 +476,9 @@ export function StorefrontShell({
             className={`mr-auto flex shrink-0 items-center text-left md:mr-0 md:flex-col md:justify-center md:text-center ${headerStyle === "centered" ? "md:flex-none" : ""
               }`}
           >
-            {tenant.logo_url && headerStyle !== "centered" ? (
+            {brandLogoUrl ? (
               <img
-                src={tenant.logo_url}
+                src={brandLogoUrl}
                 alt={tenant.name}
                 className="h-7 w-7 shrink-0 rounded-lg border border-slate-200 object-contain p-0.5 md:h-8 md:w-8"
               />
@@ -722,7 +722,7 @@ export function StorefrontShell({
 
       <main className="flex-1">{children}</main>
 
-      <footer className="mt-10 text-[#f6f2ea] sm:mt-12" style={{ backgroundColor: primaryColor }}>
+      <footer className="mt-10 text-[#f6f2ea] max-md:sticky max-md:bottom-0 max-md:z-30 sm:mt-12" style={{ backgroundColor: primaryColor }}>
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 py-5 text-[11px] font-light tracking-wide sm:flex-row sm:flex-nowrap sm:items-center sm:gap-4 sm:px-6 sm:py-6 sm:text-xs">
           <div className="flex w-full min-w-0 flex-1 flex-wrap items-center justify-start gap-x-2.5 gap-y-1.5 text-left font-light opacity-95 sm:gap-x-3">
             <Link href={`${basePath}/pages/privacy`} className="font-light transition hover:opacity-75">

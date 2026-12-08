@@ -77,6 +77,10 @@ export function AdminSettingsClient({
   );
   const [announcementBar, setAnnouncementBar] = useState(theme?.announcement_bar || "");
   const [logoUrl, setLogoUrl] = useState(theme?.logo_url || tenant.logo_url || "");
+  const [iconUrl, setIconUrl] = useState(theme?.logo_url || tenant.logo_url || "");
+  const [logoShowHeader, setLogoShowHeader] = useState(true);
+  const [logoShowSidebar, setLogoShowSidebar] = useState(true);
+  const [logoShowLogin, setLogoShowLogin] = useState(true);
   const [footerText, setFooterText] = useState(theme?.footer_text || tenant.name);
   const [supportEmail, setSupportEmail] = useState(tenant.support_email);
   const [supportPhone, setSupportPhone] = useState(tenant.support_phone);
@@ -254,49 +258,127 @@ export function AdminSettingsClient({
                 />
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
-                <label className="block text-xs font-medium text-slate-700">
-                  Brand Logo (Header & Storefront)
-                </label>
-                <div className="mt-2 flex flex-wrap items-center gap-3">
-                  {logoUrl ? (
-                    <div className="relative h-12 w-12 overflow-hidden rounded-lg border border-slate-200 bg-white p-1">
-                      <img src={logoUrl} alt="Brand logo" className="h-full w-full object-contain" />
-                      <button
-                        type="button"
-                        onClick={() => setLogoUrl("")}
-                        title="Remove logo"
-                        className="absolute -right-1 -top-1 rounded-full bg-rose-600 p-0.5 text-white hover:bg-rose-700"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white text-[10px] text-slate-400">
-                      No logo
-                    </div>
-                  )}
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                    <Upload className="h-3.5 w-3.5 text-blue-600" />
-                    <span>Upload Logo</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          if (typeof reader.result === "string") {
-                            setLogoUrl(reader.result);
-                          }
-                        };
-                        reader.readAsDataURL(file);
-                        e.target.value = "";
-                      }}
-                    />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                  <label className="block text-xs font-semibold text-slate-800">
+                    Icon (Browser Tab & Shortcut Install)
                   </label>
+                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                    {iconUrl ? (
+                      <div className="relative h-12 w-12 overflow-hidden rounded-lg border border-slate-200 bg-white p-1">
+                        <img src={iconUrl} alt="Browser icon" className="h-full w-full object-contain" />
+                        <button
+                          type="button"
+                          onClick={() => setIconUrl("")}
+                          title="Remove icon"
+                          className="absolute -right-1 -top-1 rounded-full bg-rose-600 p-0.5 text-white hover:bg-rose-700"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white text-[10px] text-slate-400">
+                        No icon
+                      </div>
+                    )}
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                      <Upload className="h-3.5 w-3.5 text-blue-600" />
+                      <span>Upload Icon</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (typeof reader.result === "string") {
+                              setIconUrl(reader.result);
+                              if (!logoUrl) setLogoUrl(reader.result);
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                  <label className="block text-xs font-semibold text-slate-800">
+                    Logo (Header, Sidebar & Login Page)
+                  </label>
+                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                    {logoUrl ? (
+                      <div className="relative h-12 w-12 overflow-hidden rounded-lg border border-slate-200 bg-white p-1">
+                        <img src={logoUrl} alt="Brand logo" className="h-full w-full object-contain" />
+                        <button
+                          type="button"
+                          onClick={() => setLogoUrl("")}
+                          title="Remove logo"
+                          className="absolute -right-1 -top-1 rounded-full bg-rose-600 p-0.5 text-white hover:bg-rose-700"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white text-[10px] text-slate-400">
+                        No logo
+                      </div>
+                    )}
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                      <Upload className="h-3.5 w-3.5 text-blue-600" />
+                      <span>Upload Logo</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (typeof reader.result === "string") {
+                              setLogoUrl(reader.result);
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap gap-3 text-[11px] text-slate-700">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={logoShowHeader}
+                        onChange={(e) => setLogoShowHeader(e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                      />
+                      <span>Website Header</span>
+                    </label>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={logoShowSidebar}
+                        onChange={(e) => setLogoShowSidebar(e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                      />
+                      <span>Admin & User Sidebar</span>
+                    </label>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={logoShowLogin}
+                        onChange={(e) => setLogoShowLogin(e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                      />
+                      <span>Login Page</span>
+                    </label>
+                  </div>
                 </div>
               </div>
 
