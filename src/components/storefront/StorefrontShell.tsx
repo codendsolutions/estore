@@ -563,7 +563,7 @@ export function StorefrontShell({
                     autoFocus
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search serums, lipsticks, grooming, SKU..."
+                    placeholder="Search..."
                     className="w-full rounded-lg border bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-slate-700"
                     style={{ borderColor: accentColor }}
                   />
