@@ -97,64 +97,37 @@ export function TestimonialsSection({
               return (
                 <article
                   key={`${item.id}-${offset}`}
-                  className="mx-auto flex min-h-[220px] w-full max-w-xs flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition hover:shadow-md"
-                  style={{ borderColor: "#e6decb" }}
+                  className="mx-auto flex min-h-[220px] w-full max-w-xs flex-col items-center justify-between rounded-3xl border p-6 text-center shadow-sm transition hover:shadow-md"
+                  style={{ backgroundColor: "#f6f2ea", borderColor: "#e6decb" }}
                 >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-0.5">
+                  <p className="line-clamp-4 text-xs leading-relaxed text-slate-700 sm:text-sm">
+                    {item.quote}
+                  </p>
+
+                  <div className="my-3 flex items-center justify-center gap-1">
                     {Array.from({ length: 5 }).map((_, idx) => (
                       <Star
                         key={idx}
-                        className={`h-4 w-4 ${
+                        className={`h-5 w-5 ${
                           idx < (item.rating || 5)
                             ? "fill-amber-400 text-amber-500"
-                            : "text-slate-200"
+                            : "text-slate-300"
                         }`}
                       />
                     ))}
                   </div>
-                  <Quote className="h-5 w-5 opacity-25" style={{ color: primaryColor }} />
-                </div>
 
-                <p className="mt-3 text-sm leading-relaxed text-slate-700">
-                  &ldquo;{item.quote}&rdquo;
-                </p>
-              </div>
-
-              <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#f0e9da] pt-3.5">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                    style={{ backgroundColor: primaryColor }}
-                  >
-                    {item.customer_name.slice(0, 2).toUpperCase()}
+                  <div className="flex items-center justify-center gap-2.5">
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-xs"
+                      style={{ backgroundColor: accentColor }}
+                    >
+                      {item.customer_name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="text-sm font-semibold text-slate-800">
+                      {item.customer_name}
+                    </span>
                   </div>
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1 truncate text-xs font-semibold text-slate-900">
-                      <span className="truncate">{item.customer_name}</span>
-                      <BadgeCheck
-                        className="h-3.5 w-3.5 shrink-0"
-                        style={{ color: accentColor }}
-                      />
-                    </p>
-                    {item.customer_location && (
-                      <p className="truncate text-[11px] text-slate-500">
-                        {item.customer_location}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                {item.product_title && (
-                  <span
-                    className="max-w-[140px] truncate rounded-full px-2.5 py-0.5 text-[10px] font-medium"
-                    style={{ backgroundColor: "#f2ece0", color: primaryColor }}
-                    title={item.product_title}
-                  >
-                    {item.product_title}
-                  </span>
-                )}
-              </div>
                 </article>
               );
             })}
