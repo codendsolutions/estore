@@ -91,13 +91,15 @@ export function TestimonialsSection({
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
         >
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: Math.min(3, testimonials.length) }).map((_, offset) => {
               const item = testimonials[(slideIdx + offset) % testimonials.length];
               return (
                 <article
                   key={`${item.id}-${offset}`}
-                  className="mx-auto flex min-h-[220px] w-full max-w-xs flex-col items-center justify-between rounded-3xl border p-6 text-center shadow-sm transition hover:shadow-md"
+                  className={`${
+                    offset > 0 ? "hidden sm:flex" : "flex"
+                  } mx-auto min-h-[190px] w-full max-w-[260px] flex-col items-center justify-between rounded-3xl border p-4 text-center shadow-sm transition hover:shadow-md sm:min-h-[220px] sm:max-w-xs sm:p-6`}
                   style={{ backgroundColor: "#f6f2ea", borderColor: "#e6decb" }}
                 >
                   <div className="flex flex-col items-center gap-1">

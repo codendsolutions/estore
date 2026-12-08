@@ -724,7 +724,8 @@ export function StorefrontShell({
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-1 items-center justify-start text-left">
               <Link href={`${basePath}/pages/privacy`} className="font-light transition hover:opacity-75">
-                Privacy
+                <span className="sm:hidden">Privacy Policy</span>
+                <span className="hidden sm:inline">Privacy</span>
               </Link>
             </div>
 
