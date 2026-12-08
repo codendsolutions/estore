@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check, Flower2, Leaf, Sparkles, Truck } from "lucide-react";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import { ProductCarouselSection } from "@/components/storefront/ProductCarouselSection";
 import { HeroProductSlider } from "@/components/storefront/HeroProductSlider";
 import { TestimonialsSection } from "@/components/storefront/TestimonialsSection";
 import { formatCurrency } from "@/lib/utils";
@@ -333,6 +334,29 @@ export function PageBlockRenderer({
 
         return null;
       })}
+      {!hasFeatureHighlights && (
+        <>
+          <ProductCarouselSection
+            title="Featured Products"
+            subtitle="Handpicked favorites marked featured by our team"
+            products={products.filter((p) => p.is_active && p.is_featured)}
+            basePath={basePath}
+            currency={tenant.currency}
+            primaryColor={primaryColor}
+            accentColor={accentColor}
+          />
+          <ProductCarouselSection
+            title="Products"
+            subtitle="Explore our complete collection by category"
+            products={products.filter((p) => p.is_active && !p.is_featured)}
+            basePath={basePath}
+            currency={tenant.currency}
+            primaryColor={primaryColor}
+            accentColor={accentColor}
+            showCategoryTabs
+          />
+        </>
+      )}
       {!hasFeatureHighlights && (
         <TestimonialsSection
           tenantId={tenant.id}

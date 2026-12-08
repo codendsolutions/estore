@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { requireAdminApiAccess } from "@/lib/tenant-context";
 import { deleteTenantProduct, updateTenantProduct } from "@/lib/data-service";
 import { getTenantLockState } from "@/lib/tenant-lock";
@@ -20,6 +21,7 @@ export async function PATCH(
     const { id } = await context.params;
     const body = (await request.json()) as Partial<Product>;
     const updated = await updateTenantProduct(tenant.id, id, body);
+    revalidatePath("/", "layout");
     return NextResponse.json({ product: updated });
   } catch (err) {
     return NextResponse.json(

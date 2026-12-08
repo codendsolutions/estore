@@ -16,6 +16,16 @@ export function TestimonialsSection({
   accentColor?: string;
 }) {
   const [testimonials, setTestimonials] = useState<Testimonial[]>(initialTestimonials);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (testimonials.length <= 1 || paused) return;
+    const t = setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % testimonials.length);
+    }, 3000);
+    return () => clearInterval(t);
+  }, [testimonials.length, paused]);
 
   useEffect(() => {
     setTestimonials(initialTestimonials);
@@ -66,7 +76,7 @@ export function TestimonialsSection({
             Customer Voices
           </p>
           <h2
-            className="font-editorial mt-1.5 text-2xl font-normal tracking-wide uppercase"
+            className="font-editorial mt-1.5 text-2xl font-bold tracking-wide uppercase"
             style={{ color: primaryColor }}
           >
             Customer Testimonials
@@ -76,13 +86,20 @@ export function TestimonialsSection({
           </p>
         </div>
 
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {testimonials.map((item) => (
-            <article
-              key={item.id}
-              className="flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition hover:shadow-md"
-              style={{ borderColor: "#e6decb" }}
-            >
+        <div
+          className="mt-8 overflow-hidden"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+        >
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: Math.min(3, testimonials.length) }).map((_, offset) => {
+              const item = testimonials[(slideIdx + offset) % testimonials.length];
+              return (
+                <article
+                  key={`${item.id}-${offset}`}
+                  className="mx-auto flex min-h-[220px] w-full max-w-xs flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition hover:shadow-md"
+                  style={{ borderColor: "#e6decb" }}
+                >
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-0.5">
@@ -138,8 +155,10 @@ export function TestimonialsSection({
                   </span>
                 )}
               </div>
-            </article>
-          ))}
+                </article>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

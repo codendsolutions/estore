@@ -50,11 +50,11 @@ export function ProductDetailClient({
   return (
     <div className="grid gap-6 rounded-2xl border border-[#e6decb] bg-white p-4 shadow-xs sm:gap-8 sm:p-6 md:grid-cols-2 md:p-8">
       <div className="space-y-3">
-        <div className="relative aspect-square overflow-hidden rounded-xl bg-slate-100">
+        <div className="relative aspect-square overflow-hidden rounded-xl bg-slate-50">
           <img
             src={gallery[activeImageIdx % gallery.length]}
             alt={product.title}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain"
           />
           {gallery.length > 1 && (
             <>
@@ -99,7 +99,7 @@ export function ProductDetailClient({
 
       <div className="flex flex-col">
         <span className="inline-flex w-fit rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-          {product.category} · SKU: {selectedVariant?.sku || product.sku}
+          {product.category}
         </span>
 
         <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">

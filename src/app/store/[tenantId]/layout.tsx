@@ -1,9 +1,31 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CartProvider } from "@/components/storefront/CartProvider";
 import { StorefrontShell } from "@/components/storefront/StorefrontShell";
 import { getProductCategories, getTenantThemeSettings } from "@/lib/data-service";
 import { getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ tenantId: string }>;
+}): Promise<Metadata> {
+  const { tenantId } = await params;
+  const { tenant } = await getStorefrontRoutingContext(tenantId);
+  if (!tenant) return {};
+  const theme = await getTenantThemeSettings(tenant.id);
+  const logoUrl = theme?.logo_url || tenant.logo_url;
+  return {
+    title: tenant.name,
+    icons: logoUrl
+      ? {
+          icon: logoUrl,
+          apple: logoUrl,
+        }
+      : undefined,
+  };
+}
 
 export default async function StorefrontLayout({
   children,
