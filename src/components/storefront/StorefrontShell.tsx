@@ -379,14 +379,6 @@ export function StorefrontShell({
               <span aria-hidden="true" style={{ color: accentColor }}>
                 •
               </span>
-              <span>Complimentary Same-Day Dispatch Available</span>
-              <span aria-hidden="true" style={{ color: accentColor }}>
-                •
-              </span>
-              <span>{tenant.name} — Pure Botanical Quality</span>
-              <span aria-hidden="true" style={{ color: accentColor }}>
-                •
-              </span>
             </div>
           ))}
         </div>
