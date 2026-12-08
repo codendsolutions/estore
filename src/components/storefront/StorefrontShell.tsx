@@ -573,7 +573,7 @@ export function StorefrontShell({
                   style={{ backgroundColor: primaryColor }}
                   className="rounded-lg px-4 py-2 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90"
                 >
-                  Search
+                  Find
                 </button>
                 <button
                   type="button"
