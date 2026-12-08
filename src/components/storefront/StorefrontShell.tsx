@@ -372,7 +372,12 @@ export function StorefrontShell({
         className="overflow-hidden py-2 text-xs font-normal tracking-wider uppercase text-[#faf7f2]"
         style={{ backgroundColor: primaryColor }}
       >
-        <div className="animate-marquee">
+        <div
+          className="animate-marquee"
+          style={{
+            animationDuration: `${(theme as { announcement_speed?: number } | null)?.announcement_speed || 18}s`,
+          }}
+        >
           {[0, 1].map((dup) => (
             <div key={dup} className="flex shrink-0 items-center gap-8 px-4">
               <span>{theme?.announcement_bar || tenant.tagline}</span>

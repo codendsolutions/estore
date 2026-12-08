@@ -326,6 +326,7 @@ export function AdminPagesClient({
 
   const [announcementText, setAnnouncementText] = useState("");
   const [announcementBg, setAnnouncementBg] = useState("#1d4332");
+  const [announcementSpeed, setAnnouncementSpeed] = useState("18");
   const [savingAnnouncement, setSavingAnnouncement] = useState(false);
   const [announcementNotice, setAnnouncementNotice] = useState("");
 
@@ -353,6 +354,7 @@ export function AdminPagesClient({
           theme: {
             announcement_bar: announcementText,
             theme_color: announcementBg,
+            announcement_speed: Number(announcementSpeed) || 18,
           },
         }),
       });
@@ -398,6 +400,20 @@ export function AdminPagesClient({
               className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
             />
           </label>
+          <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
           <button
             type="button"
             disabled={locked || savingAnnouncement}
@@ -414,6 +430,20 @@ export function AdminPagesClient({
       <div className="h-fit space-y-3 rounded-lg border border-slate-200/90 bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="flex items-center justify-between px-1">
           <p className="text-xs font-semibold text-slate-700">Storefront Pages</p>
+          <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
           <button
             type="button"
             disabled={locked}
@@ -455,14 +485,42 @@ export function AdminPagesClient({
               className="h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 font-mono text-xs focus:border-blue-500 focus:outline-none"
             />
             <div className="flex justify-end gap-1.5">
-              <button
+              <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
+          <button
                 type="button"
                 onClick={() => setCreatingNew(false)}
                 className="h-7 cursor-pointer rounded-md border border-slate-200 bg-white px-2 text-[11px] text-slate-600 hover:bg-slate-100"
               >
                 Cancel
               </button>
-              <button
+              <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
+          <button
                 type="submit"
                 disabled={saving}
                 className="h-7 cursor-pointer rounded-md border border-emerald-600 bg-emerald-600 px-2.5 text-[11px] font-medium text-white hover:bg-emerald-700"
@@ -475,7 +533,21 @@ export function AdminPagesClient({
 
         <div className="space-y-1">
           {pages.map((p) => (
-            <button
+            <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
+          <button
               key={p.id}
               type="button"
               onClick={() => selectPage(p)}
@@ -522,7 +594,21 @@ export function AdminPagesClient({
           </div>
 
           <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-1 text-xs">
-            <button
+            <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
+          <button
               type="button"
               onClick={() => switchMode("visual")}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1 font-medium transition-all ${
@@ -534,7 +620,21 @@ export function AdminPagesClient({
               <LayoutGrid className="h-3.5 w-3.5" />
               Visual Builder
             </button>
-            <button
+            <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
+          <button
               type="button"
               onClick={() => switchMode("json")}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1 font-medium transition-all ${
@@ -607,7 +707,21 @@ export function AdminPagesClient({
                       <span className="text-[11px] text-slate-400">Section #{idx + 1}</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button
+                      <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
+          <button
                         type="button"
                         disabled={locked || idx === 0}
                         onClick={() => moveBlock(idx, -1)}
@@ -616,7 +730,21 @@ export function AdminPagesClient({
                       >
                         <ArrowUp className="h-3.5 w-3.5" />
                       </button>
-                      <button
+                      <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
+          <button
                         type="button"
                         disabled={locked || idx === blocks.length - 1}
                         onClick={() => moveBlock(idx, 1)}
@@ -625,7 +753,21 @@ export function AdminPagesClient({
                       >
                         <ArrowDown className="h-3.5 w-3.5" />
                       </button>
-                      <button
+                      <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
+          <button
                         type="button"
                         disabled={locked}
                         onClick={() => removeBlock(idx)}
@@ -689,7 +831,21 @@ export function AdminPagesClient({
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {(Object.keys(BLOCK_LABELS) as PageBlockType[]).map((type) => (
-                  <button
+                  <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
+          <button
                     key={type}
                     type="button"
                     disabled={locked}
@@ -733,6 +889,20 @@ export function AdminPagesClient({
           <p className="text-xs text-slate-500 tabular-nums">
             {blocks.length} content section(s)
           </p>
+          <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
           <button
             type="submit"
             disabled={locked || saving}
@@ -926,7 +1096,21 @@ function EditorialCardsEditor({
                 }
                 className="h-8 min-w-0 flex-1 rounded-md border border-slate-200 px-2.5 font-mono text-xs"
               />
-              <button
+              <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
+          <button
                 type="button"
                 disabled={locked}
                 onClick={() =>
@@ -1127,7 +1311,21 @@ function FeatureHighlightsEditor({
                 />
               </label>
             </div>
-            <button
+            <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
+          <button
               type="button"
               disabled={locked}
               onClick={() =>
@@ -1239,7 +1437,21 @@ function FaqEditor({
                 }
                 className="h-8 min-w-0 flex-1 rounded-md border border-slate-200 px-2.5 text-xs font-medium"
               />
-              <button
+              <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700">
+            <span>Speed</span>
+            <select
+              value={announcementSpeed}
+              disabled={locked}
+              onChange={(e) => setAnnouncementSpeed(e.target.value)}
+              className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+            >
+              <option value="30">Slow</option>
+              <option value="18">Normal</option>
+              <option value="10">Fast</option>
+              <option value="6">Very Fast</option>
+            </select>
+          </label>
+          <button
                 type="button"
                 disabled={locked}
                 onClick={() =>
