@@ -23,7 +23,7 @@ export async function generateMetadata({
     getRequestHostOrigin(),
   ]);
   if (!tenant) return { title: "Store Not Found" };
-  const title = tenant.seo_title || tenant.name;
+  const title = tenant.name;
   const description = tenant.seo_description || tenant.tagline;
   const canonical = `${origin}${basePath || "/"}`;
 
