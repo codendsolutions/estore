@@ -109,6 +109,8 @@ export interface HeroBannerBlockData {
   badge?: string;
   headline: string;
   subheadline: string;
+  shortDescription?: string;
+  description?: string;
   ctaLabel: string;
   ctaHref: string;
   imageUrl: string;

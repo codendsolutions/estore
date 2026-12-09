@@ -809,6 +809,28 @@ function HeroBlockEditor({
           className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
         />
       </div>
+      <div className="sm:col-span-2">
+        <label className="block text-[11px] font-medium text-slate-600">Short Description</label>
+        <input
+          type="text"
+          value={data.shortDescription || ""}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, shortDescription: e.target.value })}
+          placeholder="Brief highlight..."
+          className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
+        />
+      </div>
+      <div className="sm:col-span-2">
+        <label className="block text-[11px] font-medium text-slate-600">Description</label>
+        <textarea
+          rows={2}
+          value={data.description || ""}
+          disabled={locked}
+          onChange={(e) => onChange({ ...data, description: e.target.value })}
+          placeholder="Detailed hero description..."
+          className="mt-1 w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+      </div>
       <div>
         <label className="block text-[11px] font-medium text-slate-600">CTA Label</label>
         <input
@@ -830,14 +852,37 @@ function HeroBlockEditor({
         />
       </div>
       <div className="sm:col-span-2">
-        <label className="block text-[11px] font-medium text-slate-600">Banner Image URL</label>
-        <input
-          type="text"
-          value={data.imageUrl}
-          disabled={locked}
-          onChange={(e) => onChange({ ...data, imageUrl: e.target.value })}
-          className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
-        />
+        <label className="block text-[11px] font-medium text-slate-600">Banner Image</label>
+        <div className="mt-1 flex items-center gap-3">
+          {data.imageUrl && (
+            <img
+              src={data.imageUrl}
+              alt="Banner preview"
+              className="h-12 w-16 rounded border border-slate-200 bg-white object-cover"
+            />
+          )}
+          <label className="inline-flex h-8 cursor-pointer items-center rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50">
+            <span>{data.imageUrl ? "Change Banner Image" : "Upload Banner Image"}</span>
+            <input
+              type="file"
+              accept="image/*"
+              disabled={locked}
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  if (typeof reader.result === "string") {
+                    onChange({ ...data, imageUrl: reader.result });
+                  }
+                };
+                reader.readAsDataURL(file);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </div>
       </div>
     </div>
   );

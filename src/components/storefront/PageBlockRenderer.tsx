@@ -111,6 +111,16 @@ export function PageBlockRenderer({
                   <p className="mt-3 text-xs font-medium tracking-widest uppercase text-[#3f4a42] sm:mt-4 sm:text-sm">
                     {block.data.subheadline}
                   </p>
+                  {block.data.shortDescription && (
+                    <p className="mt-2 text-xs font-medium text-slate-700 sm:text-sm">
+                      {block.data.shortDescription}
+                    </p>
+                  )}
+                  {block.data.description && (
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                      {block.data.description}
+                    </p>
+                  )}
                   <div className="mt-6 flex flex-wrap gap-3 sm:mt-7">
                     <Link
                       href={href}
