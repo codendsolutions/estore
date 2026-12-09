@@ -5,7 +5,7 @@ import { getPaginatedProducts, getTenantPageBySlug, getTenantThemeSettings } fro
 import { getRequestHostOrigin, getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
