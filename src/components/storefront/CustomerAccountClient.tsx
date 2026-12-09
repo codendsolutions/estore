@@ -787,7 +787,7 @@ export function CustomerAccountClient({
       </div>
 
       {/* Mobile Pill Navigation */}
-      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 lg:hidden">
+      <div className="no-scrollbar sticky top-14 z-20 -mx-3 flex gap-2 overflow-x-auto bg-[#faf7f2]/95 px-3 py-2 backdrop-blur lg:hidden">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
