@@ -331,11 +331,13 @@ export function AdminPagesClient({
   const [announcementNotice, setAnnouncementNotice] = useState("");
 
   useEffect(() => {
+    const savedSpeed = typeof window !== "undefined" ? localStorage.getItem("announcement_speed") : null;
+    if (savedSpeed) setAnnouncementSpeed(savedSpeed);
     fetch("/api/admin/settings", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.theme) {
-          setAnnouncementText(data.theme.announcement_bar || "");
+          if (data.theme.announcement_bar) setAnnouncementText(data.theme.announcement_bar);
           if (data.theme.announcement_bg_color || data.theme.theme_color) {
             setAnnouncementBg(data.theme.announcement_bg_color || data.theme.theme_color);
           }
@@ -348,6 +350,9 @@ export function AdminPagesClient({
     if (locked) return;
     setSavingAnnouncement(true);
     setAnnouncementNotice("");
+    if (typeof window !== "undefined") {
+      localStorage.setItem("announcement_speed", announcementSpeed);
+    }
     try {
       const res = await fetch("/api/admin/settings", {
         method: "PATCH",
