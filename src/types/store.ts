@@ -153,6 +153,8 @@ export interface FaqBlockData {
 }
 
 export interface ContactFormBlockData {
+  showInfo?: boolean;
+  showForm?: boolean;
   heading: string;
   subheading?: string;
   description?: string;

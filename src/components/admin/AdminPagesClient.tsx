@@ -717,6 +717,186 @@ export function AdminPagesClient({
                       onChange={(next) => updateBlockData<FaqBlockData>(idx, next)}
                     />
                   )}
+                  {block.type === "contact_form" && (
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap gap-4 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-slate-700">
+                          <input
+                            type="checkbox"
+                            checked={block.data.showInfo !== false}
+                            disabled={locked}
+                            onChange={(e) =>
+                              updateBlockData<ContactFormBlockData>(idx, {
+                                ...block.data,
+                                showInfo: e.target.checked,
+                              })
+                            }
+                            className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                          />
+                          <span>Show &quot;Get In Touch With Us&quot; (Info &amp; Map)</span>
+                        </label>
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-slate-700">
+                          <input
+                            type="checkbox"
+                            checked={block.data.showForm !== false}
+                            disabled={locked}
+                            onChange={(e) =>
+                              updateBlockData<ContactFormBlockData>(idx, {
+                                ...block.data,
+                                showForm: e.target.checked,
+                              })
+                            }
+                            className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                          />
+                          <span>Show &quot;We Want To Hear From You&quot; (Form)</span>
+                        </label>
+                      </div>
+
+                      {block.data.showInfo !== false && (
+                        <div className="grid gap-3 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-2">
+                          <div>
+                            <label className="block text-[11px] font-medium text-slate-600">
+                              Section Heading
+                            </label>
+                            <input
+                              type="text"
+                              value={block.data.heading}
+                              disabled={locked}
+                              onChange={(e) =>
+                                updateBlockData<ContactFormBlockData>(idx, {
+                                  ...block.data,
+                                  heading: e.target.value,
+                                })
+                              }
+                              className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium text-slate-600">
+                              Subheading
+                            </label>
+                            <input
+                              type="text"
+                              value={block.data.subheading || ""}
+                              disabled={locked}
+                              onChange={(e) =>
+                                updateBlockData<ContactFormBlockData>(idx, {
+                                  ...block.data,
+                                  subheading: e.target.value,
+                                })
+                              }
+                              className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <label className="block text-[11px] font-medium text-slate-600">
+                              Description
+                            </label>
+                            <input
+                              type="text"
+                              value={block.data.description || ""}
+                              disabled={locked}
+                              onChange={(e) =>
+                                updateBlockData<ContactFormBlockData>(idx, {
+                                  ...block.data,
+                                  description: e.target.value,
+                                })
+                              }
+                              className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium text-slate-600">
+                              Address
+                            </label>
+                            <input
+                              type="text"
+                              value={block.data.address || ""}
+                              disabled={locked}
+                              onChange={(e) =>
+                                updateBlockData<ContactFormBlockData>(idx, {
+                                  ...block.data,
+                                  address: e.target.value,
+                                })
+                              }
+                              className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium text-slate-600">
+                              Phone
+                            </label>
+                            <input
+                              type="text"
+                              value={block.data.phone || ""}
+                              disabled={locked}
+                              onChange={(e) =>
+                                updateBlockData<ContactFormBlockData>(idx, {
+                                  ...block.data,
+                                  phone: e.target.value,
+                                })
+                              }
+                              className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium text-slate-600">
+                              Email
+                            </label>
+                            <input
+                              type="text"
+                              value={block.data.email || ""}
+                              disabled={locked}
+                              onChange={(e) =>
+                                updateBlockData<ContactFormBlockData>(idx, {
+                                  ...block.data,
+                                  email: e.target.value,
+                                })
+                              }
+                              className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium text-slate-600">
+                              Google Map Embed URL
+                            </label>
+                            <input
+                              type="text"
+                              value={block.data.mapEmbedUrl || ""}
+                              disabled={locked}
+                              onChange={(e) =>
+                                updateBlockData<ContactFormBlockData>(idx, {
+                                  ...block.data,
+                                  mapEmbedUrl: e.target.value,
+                                })
+                              }
+                              className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {block.data.showForm !== false && (
+                        <div className="rounded-md border border-slate-200 bg-white p-3">
+                          <label className="block text-[11px] font-medium text-slate-600">
+                            Form Heading
+                          </label>
+                          <input
+                            type="text"
+                            value={block.data.formHeading || ""}
+                            disabled={locked}
+                            onChange={(e) =>
+                              updateBlockData<ContactFormBlockData>(idx, {
+                                ...block.data,
+                                formHeading: e.target.value,
+                              })
+                            }
+                            className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))
             )}

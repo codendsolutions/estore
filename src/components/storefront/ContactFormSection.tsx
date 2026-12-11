@@ -38,8 +38,12 @@ export function ContactFormSection({
     }
   }
 
+  const showInfo = data.showInfo !== false;
+  const showForm = data.showForm !== false;
+
   return (
     <section className="mx-auto max-w-5xl space-y-12 px-4 py-10 sm:px-6">
+      {showInfo && (
       <div>
         <h2
           className="text-center text-2xl font-bold tracking-tight"
@@ -101,7 +105,9 @@ export function ContactFormSection({
           </div>
         </div>
       </div>
+      )}
 
+      {showForm && (
       <div className="rounded-2xl border border-[#e6decb] bg-white p-6 shadow-xs sm:p-8">
         <h3
           className="text-center text-xl font-bold"
@@ -183,6 +189,7 @@ export function ContactFormSection({
           </div>
         </form>
       </div>
+      )}
     </section>
   );
 }
