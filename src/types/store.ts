@@ -90,7 +90,8 @@ export type PageBlockType =
   | "product_grid"
   | "feature_highlights"
   | "rich_text"
-  | "faq";
+  | "faq"
+  | "contact_form";
 
 export interface EditorialCardItem {
   title: string;
@@ -151,13 +152,25 @@ export interface FaqBlockData {
   items: FaqItem[];
 }
 
+export interface ContactFormBlockData {
+  heading: string;
+  subheading?: string;
+  description?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  mapEmbedUrl?: string;
+  formHeading?: string;
+}
+
 export type PageBlock =
   | { id: string; type: "hero_banner"; data: HeroBannerBlockData }
   | { id: string; type: "editorial_cards"; data: EditorialCardsBlockData }
   | { id: string; type: "product_grid"; data: ProductGridBlockData }
   | { id: string; type: "feature_highlights"; data: FeatureHighlightsBlockData }
   | { id: string; type: "rich_text"; data: RichTextBlockData }
-  | { id: string; type: "faq"; data: FaqBlockData };
+  | { id: string; type: "faq"; data: FaqBlockData }
+  | { id: string; type: "contact_form"; data: ContactFormBlockData };
 
 export interface StorePage {
   id: string;

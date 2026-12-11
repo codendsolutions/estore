@@ -47,7 +47,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
   {
     permission: "pages",
     href: "/admin/pages",
-    label: "Website Pages",
+    label: "Website Setting",
     shortDesc: "Storefront sections & CMS blocks",
   },
   {

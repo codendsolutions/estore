@@ -4,6 +4,7 @@ import { ProductCard } from "@/components/storefront/ProductCard";
 import { ProductCarouselSection } from "@/components/storefront/ProductCarouselSection";
 import { HeroProductSlider } from "@/components/storefront/HeroProductSlider";
 import { FaqAccordion } from "@/components/storefront/FaqAccordion";
+import { ContactFormSection } from "@/components/storefront/ContactFormSection";
 import { TestimonialsSection } from "@/components/storefront/TestimonialsSection";
 import { formatCurrency } from "@/lib/utils";
 import type {
@@ -333,6 +334,16 @@ export function PageBlockRenderer({
               key={block.id}
               title={block.data.title}
               items={block.data.items}
+              primaryColor={primaryColor}
+            />
+          );
+        }
+
+        if (block.type === "contact_form") {
+          return (
+            <ContactFormSection
+              key={block.id}
+              data={block.data}
               primaryColor={primaryColor}
             />
           );

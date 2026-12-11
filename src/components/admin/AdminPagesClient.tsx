@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type {
+  ContactFormBlockData,
   EditorialCardsBlockData,
   FaqBlockData,
   FeatureHighlightsBlockData,
@@ -31,6 +32,7 @@ const BLOCK_LABELS: Record<PageBlockType, string> = {
   feature_highlights: "Feature Highlights",
   rich_text: "Rich Text",
   faq: "FAQ Accordion",
+  contact_form: "Contact Form",
 };
 
 function createDefaultBlock(type: PageBlockType): PageBlock {
@@ -114,6 +116,22 @@ function createDefaultBlock(type: PageBlockType): PageBlock {
               answer: "Orders typically arrive in 2-4 business days.",
             },
           ],
+        },
+      };
+    case "contact_form":
+      return {
+        id,
+        type,
+        data: {
+          heading: "Get In Touch With Us",
+          subheading: "We Are Here For You",
+          description:
+            "For more info or inquiry about our products, please feel free to get in touch with us.",
+          address: "Lahore, Pakistan",
+          phone: "+92 300 0000000",
+          email: "support@store.com",
+          mapEmbedUrl: "https://www.google.com/maps?q=Lahore,Pakistan&output=embed",
+          formHeading: "We Want To Hear From You",
         },
       };
   }
