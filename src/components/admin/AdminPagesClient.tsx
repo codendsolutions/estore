@@ -851,21 +851,6 @@ export function AdminPagesClient({
                           />
                           <span>Show &quot;Get In Touch With Us&quot; (Info &amp; Map)</span>
                         </label>
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-slate-700">
-                          <input
-                            type="checkbox"
-                            checked={block.data.showForm !== false}
-                            disabled={locked}
-                            onChange={(e) =>
-                              updateBlockData<ContactFormBlockData>(idx, {
-                                ...block.data,
-                                showForm: e.target.checked,
-                              })
-                            }
-                            className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
-                          />
-                          <span>Show &quot;We Want To Hear From You&quot; (Form)</span>
-                        </label>
                       </div>
 
                       {block.data.showInfo !== false && (
