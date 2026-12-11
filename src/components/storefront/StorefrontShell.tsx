@@ -454,17 +454,13 @@ export function StorefrontShell({
             >
               Products
             </Link>
-            <button
-              type="button"
-              onClick={() => {
-                setTrackingError("");
-                setTrackingOpen(true);
-              }}
-              className={navItemClass(isTrackingActive)}
-              style={{ color: isTrackingActive ? primaryColor : undefined }}
+            <Link
+              href={`${basePath}/track`}
+              className={navItemClass(pathname.startsWith(`${basePath}/track`))}
+              style={{ color: pathname.startsWith(`${basePath}/track`) ? primaryColor : undefined }}
             >
               Tracking
-            </button>
+            </Link>
             <Link
               href={contactHref}
               className={navItemClass(isContactActive)}
