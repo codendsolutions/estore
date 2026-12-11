@@ -728,22 +728,109 @@ export function AdminPagesClient({
                     />
                   )}
                   {block.type === "inquiry_form" && (
-                    <div className="rounded-md border border-slate-200 bg-white p-3">
-                      <label className="block text-[11px] font-medium text-slate-600">
-                        Form Heading
-                      </label>
-                      <input
-                        type="text"
-                        value={block.data.formHeading || ""}
-                        disabled={locked}
-                        onChange={(e) =>
-                          updateBlockData<InquiryFormBlockData>(idx, {
-                            ...block.data,
-                            formHeading: e.target.value,
-                          })
-                        }
-                        className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
-                      />
+                    <div className="grid gap-3 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-2">
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-medium text-slate-600">
+                          Form Heading
+                        </label>
+                        <input
+                          type="text"
+                          value={block.data.formHeading || ""}
+                          disabled={locked}
+                          onChange={(e) =>
+                            updateBlockData<InquiryFormBlockData>(idx, {
+                              ...block.data,
+                              formHeading: e.target.value,
+                            })
+                          }
+                          className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600">
+                          Name Field Label
+                        </label>
+                        <input
+                          type="text"
+                          value={block.data.nameLabel ?? "Name"}
+                          disabled={locked}
+                          onChange={(e) =>
+                            updateBlockData<InquiryFormBlockData>(idx, {
+                              ...block.data,
+                              nameLabel: e.target.value,
+                            })
+                          }
+                          className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600">
+                          Email Field Label
+                        </label>
+                        <input
+                          type="text"
+                          value={block.data.emailLabel ?? "Email *"}
+                          disabled={locked}
+                          onChange={(e) =>
+                            updateBlockData<InquiryFormBlockData>(idx, {
+                              ...block.data,
+                              emailLabel: e.target.value,
+                            })
+                          }
+                          className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600">
+                          Subject Field Label
+                        </label>
+                        <input
+                          type="text"
+                          value={block.data.subjectLabel ?? "Subject"}
+                          disabled={locked}
+                          onChange={(e) =>
+                            updateBlockData<InquiryFormBlockData>(idx, {
+                              ...block.data,
+                              subjectLabel: e.target.value,
+                            })
+                          }
+                          className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600">
+                          Message Field Label
+                        </label>
+                        <input
+                          type="text"
+                          value={block.data.messageLabel ?? "Message *"}
+                          disabled={locked}
+                          onChange={(e) =>
+                            updateBlockData<InquiryFormBlockData>(idx, {
+                              ...block.data,
+                              messageLabel: e.target.value,
+                            })
+                          }
+                          className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-medium text-slate-600">
+                          Submit Button Text
+                        </label>
+                        <input
+                          type="text"
+                          value={block.data.submitLabel ?? "Submit"}
+                          disabled={locked}
+                          onChange={(e) =>
+                            updateBlockData<InquiryFormBlockData>(idx, {
+                              ...block.data,
+                              submitLabel: e.target.value,
+                            })
+                          }
+                          className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                        />
+                      </div>
                     </div>
                   )}
                   {block.type === "contact_form" && (

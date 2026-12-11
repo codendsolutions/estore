@@ -132,7 +132,7 @@ export function InquiryFormSection({
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className="block text-[11px] font-semibold uppercase text-slate-600">
-                Name
+                {data.nameLabel || "Name"}
               </label>
               <input
                 type="text"
@@ -144,7 +144,7 @@ export function InquiryFormSection({
             </div>
             <div>
               <label className="block text-[11px] font-semibold uppercase text-slate-600">
-                Email *
+                {data.emailLabel || "Email *"}
               </label>
               <input
                 required
@@ -157,7 +157,7 @@ export function InquiryFormSection({
             </div>
             <div>
               <label className="block text-[11px] font-semibold uppercase text-slate-600">
-                Subject
+                {data.subjectLabel || "Subject"}
               </label>
               <input
                 type="text"
@@ -171,7 +171,7 @@ export function InquiryFormSection({
 
           <div>
             <label className="block text-[11px] font-semibold uppercase text-slate-600">
-              Message *
+              {data.messageLabel || "Message *"}
             </label>
             <textarea
               required
@@ -190,7 +190,7 @@ export function InquiryFormSection({
               style={{ backgroundColor: primaryColor }}
               className="inline-flex h-9 items-center justify-center rounded-md px-8 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
             >
-              {submitting ? "Sending..." : "Submit"}
+              {submitting ? "Sending..." : data.submitLabel || "Submit"}
             </button>
           </div>
         </form>

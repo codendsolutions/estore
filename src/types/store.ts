@@ -168,6 +168,11 @@ export interface ContactFormBlockData {
 
 export interface InquiryFormBlockData {
   formHeading: string;
+  nameLabel?: string;
+  emailLabel?: string;
+  subjectLabel?: string;
+  messageLabel?: string;
+  submitLabel?: string;
 }
 
 export type PageBlock =
