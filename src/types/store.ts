@@ -91,7 +91,8 @@ export type PageBlockType =
   | "feature_highlights"
   | "rich_text"
   | "faq"
-  | "contact_form";
+  | "contact_form"
+  | "inquiry_form";
 
 export interface EditorialCardItem {
   title: string;
@@ -165,6 +166,10 @@ export interface ContactFormBlockData {
   formHeading?: string;
 }
 
+export interface InquiryFormBlockData {
+  formHeading: string;
+}
+
 export type PageBlock =
   | { id: string; type: "hero_banner"; data: HeroBannerBlockData }
   | { id: string; type: "editorial_cards"; data: EditorialCardsBlockData }
@@ -172,7 +177,8 @@ export type PageBlock =
   | { id: string; type: "feature_highlights"; data: FeatureHighlightsBlockData }
   | { id: string; type: "rich_text"; data: RichTextBlockData }
   | { id: string; type: "faq"; data: FaqBlockData }
-  | { id: string; type: "contact_form"; data: ContactFormBlockData };
+  | { id: string; type: "contact_form"; data: ContactFormBlockData }
+  | { id: string; type: "inquiry_form"; data: InquiryFormBlockData };
 
 export interface StorePage {
   id: string;

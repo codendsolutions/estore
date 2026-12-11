@@ -18,6 +18,7 @@ import type {
   FaqBlockData,
   FeatureHighlightsBlockData,
   HeroBannerBlockData,
+  InquiryFormBlockData,
   PageBlock,
   PageBlockType,
   ProductGridBlockData,
@@ -32,7 +33,8 @@ const BLOCK_LABELS: Record<PageBlockType, string> = {
   feature_highlights: "Feature Highlights",
   rich_text: "Rich Text",
   faq: "FAQ Accordion",
-  contact_form: "Contact Form",
+  contact_form: "Contact Info & Map",
+  inquiry_form: "Inquiry Form",
 };
 
 function createDefaultBlock(type: PageBlockType): PageBlock {
@@ -131,6 +133,14 @@ function createDefaultBlock(type: PageBlockType): PageBlock {
           phone: "+92 300 0000000",
           email: "support@store.com",
           mapEmbedUrl: "https://www.google.com/maps?q=Lahore,Pakistan&output=embed",
+          formHeading: "We Want To Hear From You",
+        },
+      };
+    case "inquiry_form":
+      return {
+        id,
+        type,
+        data: {
           formHeading: "We Want To Hear From You",
         },
       };
@@ -716,6 +726,25 @@ export function AdminPagesClient({
                       locked={locked}
                       onChange={(next) => updateBlockData<FaqBlockData>(idx, next)}
                     />
+                  )}
+                  {block.type === "inquiry_form" && (
+                    <div className="rounded-md border border-slate-200 bg-white p-3">
+                      <label className="block text-[11px] font-medium text-slate-600">
+                        Form Heading
+                      </label>
+                      <input
+                        type="text"
+                        value={block.data.formHeading || ""}
+                        disabled={locked}
+                        onChange={(e) =>
+                          updateBlockData<InquiryFormBlockData>(idx, {
+                            ...block.data,
+                            formHeading: e.target.value,
+                          })
+                        }
+                        className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                      />
+                    </div>
                   )}
                   {block.type === "contact_form" && (
                     <div className="space-y-4">

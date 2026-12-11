@@ -2,13 +2,85 @@
 
 import { useState } from "react";
 import { Mail, MapPin, Phone } from "lucide-react";
-import type { ContactFormBlockData } from "@/types/store";
+import type { ContactFormBlockData, InquiryFormBlockData } from "@/types/store";
 
 export function ContactFormSection({
   data,
   primaryColor,
 }: {
   data: ContactFormBlockData;
+  primaryColor: string;
+}) {
+  return (
+    <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+      <h2
+        className="text-center text-2xl font-bold tracking-tight"
+        style={{ color: primaryColor }}
+      >
+        {data.heading || "Get In Touch With Us"}
+      </h2>
+
+      <div className="mt-8 grid items-start gap-8 md:grid-cols-2">
+        <div className="space-y-4">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">
+              {data.subheading || "We Are Here For You"}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              {data.description ||
+                "For more info or inquiry about our products, please feel free to get in touch with us."}
+            </p>
+          </div>
+
+          <div className="space-y-3 text-xs text-slate-700">
+            {data.address && (
+              <div className="flex items-start gap-2.5">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <span>
+                  <strong className="text-slate-900">Address:</strong> {data.address}
+                </span>
+              </div>
+            )}
+            {data.phone && (
+              <div className="flex items-center gap-2.5">
+                <Phone className="h-4 w-4 shrink-0 text-rose-600" />
+                <span>
+                  <strong className="text-slate-900">Phone:</strong> {data.phone}
+                </span>
+              </div>
+            )}
+            {data.email && (
+              <div className="flex items-center gap-2.5">
+                <Mail className="h-4 w-4 shrink-0 text-rose-600" />
+                <span>
+                  <strong className="text-slate-900">Email:</strong> {data.email}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-xl border border-[#e6decb] bg-white shadow-xs">
+          <iframe
+            title="Location Map"
+            src={
+              data.mapEmbedUrl ||
+              "https://www.google.com/maps?q=Lahore,Pakistan&output=embed"
+            }
+            className="h-56 w-full border-0"
+            loading="lazy"
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function InquiryFormSection({
+  data,
+  primaryColor,
+}: {
+  data: InquiryFormBlockData;
   primaryColor: string;
 }) {
   const [name, setName] = useState("");
@@ -189,7 +261,6 @@ export function ContactFormSection({
           </div>
         </form>
       </div>
-      )}
     </section>
   );
 }
