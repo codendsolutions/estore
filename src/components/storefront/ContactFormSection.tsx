@@ -261,6 +261,5 @@ export function InquiryFormSection({
           </div>
         </form>
       </div>
-    </section>
   );
 }
