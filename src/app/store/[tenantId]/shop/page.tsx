@@ -10,7 +10,7 @@ import { formatCurrency } from "@/lib/utils";
 import { getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 type SortKey = "newest" | "price_asc" | "price_desc" | "title_asc";
 
