@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { ShoppingBag, Sparkles, Tag } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
@@ -24,27 +25,29 @@ export function ProductCard({
   promoHint?: string | null;
 }) {
   const { addItem } = useCart();
-  const firstVariant = product.variants?.[0] ?? null;
-  const price = Number(product.price) + Number(firstVariant?.priceDelta ?? 0);
+  const variants = product.variants ?? [];
+  const [selectedVariantId, setSelectedVariantId] = useState<string>("");
+  const activeVariant = variants.find((v) => v.id === selectedVariantId) ?? null;
+  const price = Number(product.price) + Number(activeVariant?.priceDelta ?? 0);
   const compareAt = product.compare_at_price
-    ? Number(product.compare_at_price) + Number(firstVariant?.priceDelta ?? 0)
+    ? Number(product.compare_at_price) + Number(activeVariant?.priceDelta ?? 0)
     : null;
   const hasDiscount = Boolean(compareAt && compareAt > price);
   const savings = hasDiscount && compareAt ? compareAt - price : 0;
   const discountPct = hasDiscount && compareAt ? Math.round((savings / compareAt) * 100) : 0;
-  const effectiveStock = firstVariant ? Number(firstVariant.stock ?? 0) : Number(product.stock ?? 0);
-  const variantCount = product.variants?.length ?? 0;
+  const effectiveStock = activeVariant ? Number(activeVariant.stock ?? 0) : Number(product.stock ?? 0);
+  const variantCount = variants.length;
 
   function handleQuickAdd() {
     addItem({
-      key: `${product.id}:${firstVariant?.id || "default"}`,
+      key: `${product.id}:${activeVariant?.id || "default"}`,
       productId: product.id,
       title: product.title,
       slug: product.slug,
-      sku: firstVariant?.sku || product.sku,
+      sku: activeVariant?.sku || product.sku,
       imageUrl: product.image_url,
-      variantId: firstVariant?.id ?? null,
-      variantName: firstVariant?.name ?? null,
+      variantId: activeVariant?.id ?? null,
+      variantName: activeVariant?.name ?? null,
       unitPrice: price,
       maxStock: effectiveStock,
       quantity: 1,
@@ -107,10 +110,37 @@ export function ProductCard({
             </span>
           )}
           {variantCount > 0 && (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
-              {variantCount} {variantCount === 1 ? "Option" : "Options"}
-              {firstVariant ? ` • ${firstVariant.name}` : ""}
-            </span>
+            <div className="flex flex-wrap items-center justify-center gap-1">
+              <button
+                type="button"
+                onClick={() => setSelectedVariantId("")}
+                className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
+                  selectedVariantId === ""
+                    ? "border-transparent text-white"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+                style={selectedVariantId === "" ? { backgroundColor: primaryColor } : undefined}
+              >
+                Single
+              </button>
+              {variants.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setSelectedVariantId(v.id)}
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
+                    selectedVariantId === v.id
+                      ? "border-transparent text-white"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                  style={
+                    selectedVariantId === v.id ? { backgroundColor: primaryColor } : undefined
+                  }
+                >
+                  {v.name}
+                </button>
+              ))}
+            </div>
           )}
         </div>
 

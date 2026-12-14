@@ -64,6 +64,7 @@ export function AdminProductsClient({
   const [costPrice, setCostPrice] = useState("1000");
   const [stock, setStock] = useState("25");
   const [description, setDescription] = useState("");
+  const [offers, setOffers] = useState<{ id: string; label: string; price: string }[]>([]);
   const [images, setImages] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
@@ -110,13 +111,14 @@ export function AdminProductsClient({
     setModalMode("create");
     setEditingId(null);
     setTitle("");
-    setSku("");
+    setSku(`SKU-${101 + products.length}`);
     setCategory("Skincare");
     setPrice("2500");
     setCompareAtPrice("");
     setCostPrice("1000");
     setStock("25");
     setDescription("");
+    setOffers([]);
     setImages([]);
     setTags([]);
     setTagInput("");
@@ -136,6 +138,13 @@ export function AdminProductsClient({
     setCostPrice(String(p.cost_price));
     setStock(String(p.stock));
     setDescription(p.description || "");
+    setOffers(
+      (p.variants || []).map((v) => ({
+        id: v.id,
+        label: v.name,
+        price: String(Number(p.price) + Number(v.priceDelta || 0)),
+      }))
+    );
     const initialImgs =
       p.images && p.images.length > 0
         ? p.images
@@ -215,18 +224,30 @@ export function AdminProductsClient({
     setSaving(true);
     setError("");
 
+    const basePrice = Number(price) || 0;
+    const baseStock = Number(stock) || 0;
+    const autoSku = sku.trim() || `SKU-${101 + products.length}`;
     const payload = {
       title: title.trim(),
-      sku: sku.trim(),
+      sku: autoSku,
       category: category.trim() || "General",
-      price: Number(price) || 0,
+      price: basePrice,
       compare_at_price: compareAtPrice.trim() ? Number(compareAtPrice) : null,
       cost_price: Number(costPrice) || 0,
-      stock: Number(stock) || 0,
+      stock: baseStock,
       description: description.trim(),
       image_url: images[0] || "/images/cat-skincare-serum.jpg",
       images,
       tags,
+      variants: offers
+        .filter((o) => o.label.trim())
+        .map((o, idx) => ({
+          id: o.id || `offer-${Date.now()}-${idx}`,
+          name: o.label.trim(),
+          sku: `${autoSku}-O${idx + 1}`,
+          stock: baseStock,
+          priceDelta: (Number(o.price) || basePrice) - basePrice,
+        })),
       is_active: isActive,
       is_featured: isFeatured,
     };
@@ -659,31 +680,17 @@ export function AdminProductsClient({
             </div>
 
             <form onSubmit={handleSubmitProduct} className="space-y-3.5 overflow-y-auto p-5">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">Title *</label>
-                  <input
-                    type="text"
-                    inputMode="text"
-                    required
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Saffron Radiance Elixir"
-                    className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">SKU *</label>
-                  <input
-                    type="text"
-                    inputMode="text"
-                    required
-                    value={sku}
-                    onChange={(e) => setSku(e.target.value)}
-                    placeholder="SKU-101"
-                    className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 font-mono text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700">Title *</label>
+                <input
+                  type="text"
+                  inputMode="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Saffron Radiance Elixir"
+                  className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -755,6 +762,99 @@ export function AdminProductsClient({
                     className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-800">
+                      Sales Strategy &amp; Multi-Offer Buttons
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Single Unit uses Sale Price ({currency} {price || 0}). Add custom offer buttons (e.g. Buy 1 Get 1 Free).
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOffers((prev) => [
+                          ...prev,
+                          {
+                            id: `offer-${Date.now()}`,
+                            label: "Buy 1 Get 1 Free",
+                            price: price || "2500",
+                          },
+                        ])
+                      }
+                      className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100"
+                    >
+                      + Buy 1 Get 1 Free
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOffers((prev) => [
+                          ...prev,
+                          {
+                            id: `offer-${Date.now()}`,
+                            label: "",
+                            price: price || "2500",
+                          },
+                        ])
+                      }
+                      className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-slate-900"
+                    >
+                      <Plus className="h-3 w-3" />
+                      Add Offer
+                    </button>
+                  </div>
+                </div>
+
+                {offers.length > 0 && (
+                  <div className="space-y-2">
+                    {offers.map((offer, idx) => (
+                      <div key={offer.id} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={offer.label}
+                          onChange={(e) =>
+                            setOffers((prev) =>
+                              prev.map((o, i) =>
+                                i === idx ? { ...o, label: e.target.value } : o
+                              )
+                            )
+                          }
+                          placeholder="Offer label (e.g. Buy 1 Get 1 Free)"
+                          className="h-8 flex-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs focus:border-blue-500 focus:outline-none"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          value={offer.price}
+                          onChange={(e) =>
+                            setOffers((prev) =>
+                              prev.map((o, i) =>
+                                i === idx ? { ...o, price: e.target.value } : o
+                              )
+                            )
+                          }
+                          placeholder={`Price (${currency})`}
+                          className="h-8 w-28 rounded-md border border-slate-200 bg-white px-2.5 text-xs focus:border-blue-500 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOffers((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
