@@ -116,6 +116,7 @@ export interface HeroBannerBlockData {
   ctaLabel: string;
   ctaHref: string;
   imageUrl: string;
+  videoUrl?: string;
 }
 
 export interface ProductGridBlockData {

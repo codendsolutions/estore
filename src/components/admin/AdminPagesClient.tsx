@@ -1183,6 +1183,43 @@ function HeroBlockEditor({
           </label>
         </div>
       </div>
+      <div className="sm:col-span-2">
+        <label className="block text-[11px] font-medium text-slate-600">
+          Container Background Video (MP4 / WebM)
+        </label>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <label className="inline-flex h-8 cursor-pointer items-center rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50">
+            <span>{data.videoUrl ? "Change Background Video" : "Upload Background Video"}</span>
+            <input
+              type="file"
+              accept="video/mp4,video/webm,video/*"
+              disabled={locked}
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  if (typeof reader.result === "string") {
+                    onChange({ ...data, videoUrl: reader.result });
+                  }
+                };
+                reader.readAsDataURL(file);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {data.videoUrl && (
+            <button
+              type="button"
+              onClick={() => onChange({ ...data, videoUrl: "" })}
+              className="rounded border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
+            >
+              Remove Video
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

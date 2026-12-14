@@ -1059,9 +1059,11 @@ export function StorefrontShell({
                 )}
               </div>
 
-              <h2 className="font-editorial mt-3 text-2xl font-normal tracking-wide">
-                {tenant.name}
-              </h2>
+              {!brandLogoUrl && (
+                <h2 className="font-editorial mt-3 text-2xl font-normal tracking-wide">
+                  {tenant.name}
+                </h2>
+              )}
             </div>
 
             <form onSubmit={handleLoginSubmit} className="space-y-4 p-6">

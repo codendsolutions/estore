@@ -74,16 +74,17 @@ export function ProductCard({
 
         <div className="absolute right-2.5 top-2.5 flex flex-col items-end gap-1">
           {discountPct > 0 && (
-            <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase text-white shadow-xs">
-              {discountPct}% OFF
+            <span className="inline-flex animate-pulse items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase text-white shadow-xs">
+              <Tag className="h-2.5 w-2.5" />
+              Save {formatCurrency(savings, currency)} · {discountPct}% OFF
             </span>
           )}
           {product.is_featured && (
             <span
-              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase text-white shadow-xs"
+              className="inline-flex animate-pulse items-center gap-1 rounded-full border border-amber-300/60 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase text-white shadow-xs"
               style={{ backgroundColor: primaryColor }}
             >
-              <Sparkles className="h-2.5 w-2.5" />
+              <Sparkles className="h-2.5 w-2.5 text-amber-300" />
               Featured
             </span>
           )}
@@ -103,12 +104,6 @@ export function ProductCard({
 
         {/* Rich Offer & Availability Highlights */}
         <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
-          {savings > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-              <Tag className="h-2.5 w-2.5" />
-              Save {formatCurrency(savings, currency)}
-            </span>
-          )}
           {variantCount > 0 && (
             <div className="flex flex-wrap items-center justify-center gap-1">
               <button

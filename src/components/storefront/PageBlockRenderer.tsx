@@ -134,12 +134,25 @@ export function PageBlockRenderer({
                 </div>
 
                 <div className="md:col-span-6">
-                  <HeroProductSlider
-                    products={products}
-                    basePath={basePath}
-                    fallbackImageUrl={block.data.imageUrl}
-                    fallbackAlt={block.data.headline}
-                  />
+                  {block.data.videoUrl ? (
+                    <div className="relative overflow-hidden rounded-2xl bg-[#f6f2ea] shadow-sm">
+                      <video
+                        src={block.data.videoUrl}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <HeroProductSlider
+                      products={products}
+                      basePath={basePath}
+                      fallbackImageUrl={block.data.imageUrl}
+                      fallbackAlt={block.data.headline}
+                    />
+                  )}
                 </div>
               </div>
             </section>
