@@ -538,7 +538,7 @@ export function StorefrontShell({
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              aria-label={`Shopping bag with ${totalCount} items`}
+              aria-label={`Shopping cart with ${totalCount} items`}
               className="relative inline-flex items-center justify-center rounded-md p-1.5 transition hover:bg-black/5"
               style={{ color: primaryColor }}
             >
@@ -823,7 +823,7 @@ export function StorefrontShell({
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                aria-label="Close shopping bag"
+                aria-label="Close shopping cart"
                 className="absolute right-3 top-3 rounded-md p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
@@ -832,7 +832,7 @@ export function StorefrontShell({
                 <ShoppingBag className="h-5 w-5 text-white" />
               </div>
               <h2 className="mt-2 text-xl font-semibold tracking-tight">
-                Your Shopping Bag
+                Your Shopping Cart
               </h2>
               <p className="mt-0.5 text-xs tracking-wider uppercase opacity-80">
                 {totalCount} {totalCount === 1 ? "item" : "items"} selected — {tenant.name}
@@ -868,7 +868,7 @@ export function StorefrontShell({
                     <ShoppingBag className="h-6 w-6" style={{ color: primaryColor }} />
                   </div>
                   <p className="mt-4 text-lg font-semibold" style={{ color: primaryColor }}>
-                    Your bag is currently empty
+                    Your cart is currently empty
                   </p>
                   <p className="mt-1 max-w-xs text-sm text-slate-500">
                     Discover our natural skincare serums, cosmetics, and botanical rituals.
