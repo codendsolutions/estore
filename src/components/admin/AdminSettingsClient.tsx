@@ -69,8 +69,8 @@ export function AdminSettingsClient({
   const [name, setName] = useState(tenant.name);
   const [tagline, setTagline] = useState(tenant.tagline);
   const [currency, setCurrency] = useState(tenant.currency);
-  const [themeColor, setThemeColor] = useState(theme?.theme_color || tenant.theme_color);
-  const [accentColor, setAccentColor] = useState(theme?.accent_color || tenant.accent_color);
+  const [themeColor, setThemeColor] = useState(theme?.theme_color || tenant.theme_color || "#1d4332");
+  const [accentColor, setAccentColor] = useState(theme?.accent_color || tenant.accent_color || "#c5a869");
   const [backgroundColor, setBackgroundColor] = useState(theme?.background_color || "#f6f2ea");
   const [headerStyle, setHeaderStyle] = useState<"clean" | "centered" | "minimal">(
     theme?.header_style || "centered"
