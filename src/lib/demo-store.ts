@@ -1141,6 +1141,11 @@ function createInitialState(): DemoStoreState {
     marketingExpenses,
     subscriptions,
     ownerCredentials: {
+      "admin@estore.com": {
+        email: "admin@estore.com",
+        password: "12345678",
+        tenantId: DEMO_TENANT_ID,
+      },
       "test@estore.com": {
         email: "test@estore.com",
         password: "12345678",
@@ -1158,6 +1163,17 @@ function createInitialState(): DemoStoreState {
       },
     },
     storeUsers: [
+      {
+        id: "usr-admin-estore",
+        tenant_id: DEMO_TENANT_ID,
+        full_name: "Store Admin",
+        email: "admin@estore.com",
+        password: "12345678",
+        role: "owner",
+        permissions: normalizeAdminPermissions("owner"),
+        is_active: true,
+        created_at: nowIso,
+      },
       {
         id: "usr-admin-demo",
         tenant_id: DEMO_TENANT_ID,
@@ -1193,6 +1209,20 @@ function createInitialState(): DemoStoreState {
       },
     ],
     customerCredentials: {
+      [`${DEMO_TENANT_ID}:customer@estore.com`]: {
+        id: "cust-estore",
+        tenant_id: DEMO_TENANT_ID,
+        full_name: "Test Customer",
+        email: "customer@estore.com",
+        password: "12345678",
+        phone: "+92 311 1786927",
+        city: "Lahore",
+        country: "Pakistan",
+        address: "Gulberg III, Lahore",
+        bonus_points: 100,
+        redeemed_points: 0,
+        created_at: nowIso,
+      },
       [`${DEMO_TENANT_ID}:test@estore.com`]: {
         id: "cust-test",
         tenant_id: DEMO_TENANT_ID,
