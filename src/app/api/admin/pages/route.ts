@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { requireAdminApiAccess } from "@/lib/tenant-context";
 import { getTenantPages, upsertTenantPage } from "@/lib/data-service";
 import { getTenantLockState } from "@/lib/tenant-lock";
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
       slug: body.slug,
       title: body.title,
     });
+    revalidatePath("/", "layout");
     return NextResponse.json({ page });
   } catch (err) {
     return NextResponse.json(
