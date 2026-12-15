@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { PhoneNumberInput } from "@/components/ui/PhoneNumberInput";
+import { compressAndUploadImage } from "@/lib/media-upload";
 import type {
   CourierShippingRule,
   PromoCodeRule,
@@ -288,19 +289,16 @@ export function AdminSettingsClient({
                         type="file"
                         accept="image/*"
                         className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            if (typeof reader.result === "string") {
-                              setIconUrl(reader.result);
-                              if (!logoUrl) setLogoUrl(reader.result);
-                            }
-                          };
-                          reader.readAsDataURL(file);
-                          e.target.value = "";
-                        }}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        const url = await compressAndUploadImage(file, "branding").catch(() => "");
+                        if (url) {
+                          setIconUrl(url);
+                          if (!logoUrl) setLogoUrl(url);
+                        }
+                      }}
                       />
                     </label>
                   </div>
@@ -335,18 +333,13 @@ export function AdminSettingsClient({
                         type="file"
                         accept="image/*"
                         className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            if (typeof reader.result === "string") {
-                              setLogoUrl(reader.result);
-                            }
-                          };
-                          reader.readAsDataURL(file);
-                          e.target.value = "";
-                        }}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        const url = await compressAndUploadImage(file, "branding").catch(() => "");
+                        if (url) setLogoUrl(url);
+                      }}
                       />
                     </label>
                   </div>

@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { compressAndUploadImage } from "@/lib/media-upload";
 import type { PaginatedResult, Product } from "@/types/store";
 
 const STATUS_PILLS = [
@@ -159,20 +160,19 @@ export function AdminProductsClient({
     setError("");
   }
 
-  function handleImageFilesChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleImageFilesChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-    files.forEach((file) => {
-      if (!file.type.startsWith("image/")) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          setImages((prev) => [...prev, reader.result as string]);
-        }
-      };
-      reader.readAsDataURL(file);
-    });
     e.target.value = "";
+    if (files.length === 0) return;
+    for (const file of files) {
+      if (!file.type.startsWith("image/")) continue;
+      try {
+        const url = await compressAndUploadImage(file, "products");
+        setImages((prev) => [...prev, url]);
+      } catch {
+        // Ignore failed file
+      }
+    }
   }
 
   function moveImage(index: number, direction: -1 | 1) {
