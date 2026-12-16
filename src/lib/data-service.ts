@@ -241,7 +241,7 @@ interface ProductMetaEntry {
 
 const productBySlugCache = new Map<string, { value: Product | null; expiresAt: number }>();
 
-function invalidateTenantReadCaches(tenantId: string) {
+export function invalidateTenantReadCaches(tenantId: string) {
   themeCache.delete(tenantId);
   pagesCache.delete(tenantId);
   testimonialsCache.delete(tenantId);

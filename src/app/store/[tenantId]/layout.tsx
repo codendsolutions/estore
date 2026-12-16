@@ -16,12 +16,14 @@ export async function generateMetadata({
   if (!tenant) return {};
   const theme = await getTenantThemeSettings(tenant.id);
   const logoUrl = theme?.logo_url || tenant.logo_url;
+  const faviconUrl =
+    logoUrl && (!logoUrl.startsWith("data:") || logoUrl.length <= 8192) ? logoUrl : undefined;
   return {
     title: tenant.name,
-    icons: logoUrl
+    icons: faviconUrl
       ? {
-          icon: logoUrl,
-          apple: logoUrl,
+          icon: faviconUrl,
+          apple: faviconUrl,
         }
       : undefined,
   };

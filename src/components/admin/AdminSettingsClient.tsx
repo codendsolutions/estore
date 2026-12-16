@@ -101,6 +101,7 @@ export function AdminSettingsClient({
   );
   const [promoCodes, setPromoCodes] = useState<PromoCodeRule[]>(theme?.promo_codes ?? []);
   const [saving, setSaving] = useState(false);
+  const [migratingMedia, setMigratingMedia] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -121,6 +122,39 @@ export function AdminSettingsClient({
       setAccentColor("#2563eb");
       setBackgroundColor("#f8fafc");
       setHeaderStyle("clean");
+    }
+  }
+
+  async function handleMigrateBase64() {
+    if (locked || migratingMedia) return;
+    setMigratingMedia(true);
+    setError("");
+    setMessage("");
+    try {
+      const res = await fetch("/api/admin/migrate-base64", { method: "POST" });
+      const json = (await res.json()) as {
+        error?: string;
+        message?: string;
+        migratedCount?: number;
+        logoUrl?: string;
+      };
+      if (!res.ok) {
+        setError(json.error || "Failed to migrate Base64 images.");
+        return;
+      }
+      if (json.logoUrl) {
+        setLogoUrl(json.logoUrl);
+        setIconUrl(json.logoUrl);
+      }
+      setMessage(
+        json.message ||
+          `Migrated ${json.migratedCount ?? 0} Base64 image(s) to fast CDN storage.`
+      );
+      router.refresh();
+    } catch {
+      setError("Failed to migrate Base64 images.");
+    } finally {
+      setMigratingMedia(false);
     }
   }
 
@@ -349,7 +383,32 @@ export function AdminSettingsClient({
                       }}
                       />
                     </label>
+                    <button
+                      type="button"
+                      disabled={locked || migratingMedia}
+                      onClick={handleMigrateBase64}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium disabled:opacity-50 ${
+                        logoUrl.startsWith("data:image/")
+                          ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+                      <span>
+                        {migratingMedia
+                          ? "Migrating..."
+                          : logoUrl.startsWith("data:image/")
+                            ? "Optimize Base64 Logo to Storage"
+                            : "Migrate Base64 Images to Storage"}
+                      </span>
+                    </button>
                   </div>
+                  {logoUrl.startsWith("data:image/") && (
+                    <p className="mt-2 text-[11px] font-medium text-amber-700">
+                      Inline Base64 logo detected (~{Math.round(logoUrl.length / 1024)} KB). Click
+                      &ldquo;Optimize Base64 Logo to Storage&rdquo; to cut page payload size.
+                    </p>
+                  )}
                   <div className="mt-2.5 flex flex-wrap gap-3 text-[11px] text-slate-700">
                     <label className="inline-flex cursor-pointer items-center gap-1.5">
                       <input

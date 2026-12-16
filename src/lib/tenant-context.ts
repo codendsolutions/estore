@@ -168,7 +168,9 @@ export async function requireAdminPageAccess(permission: AdminPermission) {
   return { tenant, session, isCustomDomain };
 }
 
-export async function requireAdminApiAccess(permission: AdminPermission): Promise<
+export async function requireAdminApiAccess(
+  permission: AdminPermission | AdminPermission[]
+): Promise<
   | {
       ok: true;
       tenant: Tenant;
@@ -183,11 +185,12 @@ export async function requireAdminApiAccess(permission: AdminPermission): Promis
       response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
     };
   }
-  if (!hasAdminPermission(session, permission)) {
+  const required = Array.isArray(permission) ? permission : [permission];
+  if (!required.some((perm) => hasAdminPermission(session, perm))) {
     return {
       ok: false,
       response: NextResponse.json(
-        { error: `Access denied: missing "${permission}" permission.` },
+        { error: `Access denied: missing "${required.join(" | ")}" permission.` },
         { status: 403 }
       ),
     };

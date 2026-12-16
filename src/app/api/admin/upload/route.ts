@@ -5,7 +5,7 @@ import { createSupabaseAdminClient, isServiceRoleConfigured } from "@/lib/supaba
 const BUCKET = "store-media";
 
 export async function POST(request: Request) {
-  const guard = await requireAdminApiAccess("products");
+  const guard = await requireAdminApiAccess(["products", "pages", "settings"]);
   if (!guard.ok) return guard.response;
   const { tenant } = guard;
 

@@ -12,6 +12,7 @@ import {
   Save,
   Trash2,
 } from "lucide-react";
+import { compressAndUploadImage } from "@/lib/media-upload";
 import type {
   ContactFormBlockData,
   EditorialCardsBlockData,
@@ -1167,17 +1168,12 @@ function HeroBlockEditor({
               accept="image/*"
               disabled={locked}
               className="hidden"
-              onChange={(e) => {
+              onChange={async (e) => {
                 const file = e.target.files?.[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => {
-                  if (typeof reader.result === "string") {
-                    onChange({ ...data, imageUrl: reader.result });
-                  }
-                };
-                reader.readAsDataURL(file);
                 e.target.value = "";
+                if (!file) return;
+                const url = await compressAndUploadImage(file, "pages").catch(() => "");
+                if (url) onChange({ ...data, imageUrl: url });
               }}
             />
           </label>
@@ -1508,22 +1504,19 @@ function FeatureHighlightsEditor({
                   accept="image/*"
                   disabled={locked}
                   className="hidden"
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     const file = e.target.files?.[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                      if (typeof reader.result === "string") {
-                        onChange({
-                          ...data,
-                          items: data.items.map((it, idx) =>
-                            idx === i ? { ...it, iconUrl: reader.result as string } : it
-                          ),
-                        });
-                      }
-                    };
-                    reader.readAsDataURL(file);
                     e.target.value = "";
+                    if (!file) return;
+                    const url = await compressAndUploadImage(file, "pages").catch(() => "");
+                    if (url) {
+                      onChange({
+                        ...data,
+                        items: data.items.map((it, idx) =>
+                          idx === i ? { ...it, iconUrl: url } : it
+                        ),
+                      });
+                    }
                   }}
                 />
               </label>

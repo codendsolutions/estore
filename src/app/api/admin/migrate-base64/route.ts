@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApiAccess } from "@/lib/tenant-context";
+import { invalidateTenantReadCaches } from "@/lib/data-service";
 import { createSupabaseAdminClient, isServiceRoleConfigured } from "@/lib/supabase/server";
 
 const BUCKET = "store-media";
@@ -41,6 +42,7 @@ export async function POST() {
   await supabase.storage.createBucket(BUCKET, { public: true }).catch(() => {});
 
   let migratedCount = 0;
+  let nextLogoUrl: string | undefined;
 
   // 1. Migrate products.image_url & products.images
   const { data: products } = await supabase
@@ -91,12 +93,14 @@ export async function POST() {
     if (typeof t.logo_url === "string" && t.logo_url.startsWith("data:image/")) {
       const url = await uploadDataUrl(supabase, tenant.id, "branding", t.logo_url);
       await supabase.from("tenant_theme_settings").update({ logo_url: url }).eq("id", t.id);
+      if (!nextLogoUrl && !url.startsWith("data:image/")) nextLogoUrl = url;
       migratedCount++;
     }
   }
   if (typeof tenantRow?.logo_url === "string" && tenantRow.logo_url.startsWith("data:image/")) {
     const url = await uploadDataUrl(supabase, tenant.id, "branding", tenantRow.logo_url);
     await supabase.from("tenants").update({ logo_url: url }).eq("id", tenant.id);
+    if (!nextLogoUrl && !url.startsWith("data:image/")) nextLogoUrl = url;
     migratedCount++;
   }
 
@@ -147,9 +151,11 @@ export async function POST() {
     }
   }
 
+  invalidateTenantReadCaches(tenant.id);
   revalidatePath("/", "layout");
   return NextResponse.json({
     migratedCount,
+    ...(nextLogoUrl ? { logoUrl: nextLogoUrl } : {}),
     message: `Migrated ${migratedCount} Base64 image(s) to Supabase Storage (store-media).`,
   });
 }
