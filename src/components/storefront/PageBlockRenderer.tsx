@@ -205,6 +205,8 @@ export function PageBlockRenderer({
                         <img
                           src={card.imageUrl}
                           alt={card.title}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover transition duration-300 hover:scale-105"
                         />
                       </div>
@@ -253,6 +255,8 @@ export function PageBlockRenderer({
                             <img
                               src={item.iconUrl}
                               alt={item.title}
+                              loading="lazy"
+                              decoding="async"
                               className="h-12 w-12 object-contain"
                             />
                           ) : (

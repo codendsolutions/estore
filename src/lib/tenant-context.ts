@@ -8,11 +8,11 @@ import { getFirstAllowedAdminRoute, hasAdminPermission } from "@/lib/rbac";
 import { extractSubdomainSlug, isPlatformRootHost, normalizeHost } from "@/lib/supabase/edge-tenant";
 import type { AdminPermission, Tenant } from "@/types/store";
 
-export async function getRequestHostOrigin(): Promise<{
+export const getRequestHostOrigin = cache(async (): Promise<{
   host: string;
   proto: string;
   origin: string;
-}> {
+}> => {
   const headerStore = await headers();
   const host =
     headerStore.get("x-forwarded-host") ||
@@ -23,7 +23,7 @@ export async function getRequestHostOrigin(): Promise<{
     headerStore.get("x-forwarded-proto") ||
     (host.includes("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
   return { host, proto, origin: `${proto}://${host}` };
-}
+});
 
 export const getStorefrontRoutingContext = cache(async (tenantParam: string): Promise<{
   tenant: Tenant | null;

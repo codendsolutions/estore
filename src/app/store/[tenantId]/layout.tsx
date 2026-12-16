@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CartProvider } from "@/components/storefront/CartProvider";
 import { StorefrontShell } from "@/components/storefront/StorefrontShell";
-import { getProductCategories, getTenantPages, getTenantThemeSettings } from "@/lib/data-service";
+import { getProductCategories, getTenantNavPages, getTenantThemeSettings } from "@/lib/data-service";
 import { getStorefrontRoutingContext } from "@/lib/tenant-context";
 import { getTenantLockState } from "@/lib/tenant-lock";
 
@@ -43,14 +43,11 @@ export default async function StorefrontLayout({
     notFound();
   }
 
-  const [theme, categories, pages] = await Promise.all([
+  const [theme, categories, navPages] = await Promise.all([
     getTenantThemeSettings(tenant.id),
     getProductCategories(tenant.id),
-    getTenantPages(tenant.id),
+    getTenantNavPages(tenant.id),
   ]);
-  const navPages = pages
-    .filter((p) => p.is_published !== false)
-    .map((p) => ({ slug: p.slug, title: p.title }));
 
   const lock = getTenantLockState(tenant);
 

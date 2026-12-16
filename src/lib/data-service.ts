@@ -224,6 +224,10 @@ const SYSTEM_HIDDEN_SLUGS = new Set([
 const SERVER_READ_CACHE_TTL_MS = 30_000;
 const themeCache = new Map<string, { value: TenantThemeSettings | null; expiresAt: number }>();
 const pagesCache = new Map<string, { value: StorePage[]; expiresAt: number }>();
+const navPagesCache = new Map<
+  string,
+  { value: { slug: string; title: string }[]; expiresAt: number }
+>();
 const testimonialsCache = new Map<string, { value: Testimonial[]; expiresAt: number }>();
 const categoriesCache = new Map<string, { value: string[]; expiresAt: number }>();
 const productMetaCache = new Map<
@@ -244,6 +248,7 @@ const productBySlugCache = new Map<string, { value: Product | null; expiresAt: n
 export function invalidateTenantReadCaches(tenantId: string) {
   themeCache.delete(tenantId);
   pagesCache.delete(tenantId);
+  navPagesCache.delete(tenantId);
   testimonialsCache.delete(tenantId);
   categoriesCache.delete(tenantId);
   productMetaCache.delete(tenantId);
@@ -408,6 +413,8 @@ function mergeProductWithMeta(
     return {
       ...product,
       short_description: shortDesc,
+      long_description: undefined,
+      before_after_image_url: null,
       images,
       tags,
     };
@@ -707,12 +714,20 @@ export async function getPaginatedProducts(
       return b.created_at.localeCompare(a.created_at);
     });
 
+    const includeFullDetails = opts.includeFullDetails !== false;
     const total = list.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const safePage = Math.min(page, totalPages);
     const start = (safePage - 1) * limit;
+    const sliced = list.slice(start, start + limit);
     return {
-      items: list.slice(start, start + limit),
+      items: includeFullDetails
+        ? sliced
+        : sliced.map((p) => ({
+            ...p,
+            long_description: undefined,
+            before_after_image_url: null,
+          })),
       total,
       page: safePage,
       limit,
@@ -1099,6 +1114,63 @@ export async function getTenantPages(tenantId: string): Promise<StorePage[]> {
   }
 
   pagesCache.set(tenantId, {
+    value: result,
+    expiresAt: Date.now() + SERVER_READ_CACHE_TTL_MS,
+  });
+  return result;
+}
+
+export async function getTenantNavPages(
+  tenantId: string
+): Promise<{ slug: string; title: string }[]> {
+  const cachedNav = navPagesCache.get(tenantId);
+  if (cachedNav && cachedNav.expiresAt > Date.now()) return cachedNav.value;
+
+  const cachedPages = pagesCache.get(tenantId);
+  if (cachedPages && cachedPages.expiresAt > Date.now()) {
+    const mapped = cachedPages.value
+      .filter((p) => p.is_published !== false)
+      .map((p) => ({ slug: p.slug, title: p.title }));
+    navPagesCache.set(tenantId, {
+      value: mapped,
+      expiresAt: Date.now() + SERVER_READ_CACHE_TTL_MS,
+    });
+    return mapped;
+  }
+
+  let result: { slug: string; title: string }[] = [];
+  if (!hasLiveSupabase()) {
+    result = getDemoStore()
+      .pages.filter(
+        (p) =>
+          p.tenant_id === tenantId &&
+          !SYSTEM_HIDDEN_SLUGS.has(p.slug) &&
+          p.is_published !== false
+      )
+      .map((p) => ({ slug: p.slug, title: p.title }));
+  } else {
+    const supabase = getClient();
+    const { data } = await supabase
+      .from("tenant_pages")
+      .select("slug, title, is_published")
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: true });
+
+    let rows = (data as { slug: string; title: string; is_published?: boolean }[] | null) ?? [];
+    if (rows.length === 0) {
+      const { data: legacy } = await supabase
+        .from("pages")
+        .select("slug, title, is_published")
+        .eq("tenant_id", tenantId)
+        .order("created_at", { ascending: true });
+      rows = (legacy as { slug: string; title: string; is_published?: boolean }[] | null) ?? [];
+    }
+    result = rows
+      .filter((p) => !SYSTEM_HIDDEN_SLUGS.has(p.slug) && p.is_published !== false)
+      .map((p) => ({ slug: p.slug, title: p.title }));
+  }
+
+  navPagesCache.set(tenantId, {
     value: result,
     expiresAt: Date.now() + SERVER_READ_CACHE_TTL_MS,
   });
