@@ -1,7 +1,7 @@
 export async function compressImageFile(
   file: File,
-  maxWidth = 1400,
-  quality = 0.8
+  maxWidth = 1200,
+  quality = 0.78
 ): Promise<Blob> {
   if (!file.type.startsWith("image/") || typeof window === "undefined") {
     return file;

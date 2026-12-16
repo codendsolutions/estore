@@ -2,16 +2,26 @@
 
 import { useState } from "react";
 import { Mail, MapPin, Phone } from "lucide-react";
-import type { ContactFormBlockData, InquiryFormBlockData } from "@/types/store";
+import {
+  getSocialPlatformLabel,
+  resolveThemeSocialLinks,
+  SocialPlatformIcon,
+} from "@/components/storefront/SocialIcon";
+import type { ContactFormBlockData, InquiryFormBlockData, TenantThemeSettings } from "@/types/store";
 
 export function ContactFormSection({
   data,
   primaryColor,
+  accentColor = "#c5a869",
+  theme,
 }: {
   data: ContactFormBlockData;
   primaryColor: string;
+  accentColor?: string;
+  theme?: TenantThemeSettings | null;
 }) {
   if (data.showInfo === false) return null;
+  const socialLinks = resolveThemeSocialLinks(theme);
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
@@ -60,6 +70,25 @@ export function ContactFormSection({
               </div>
             )}
           </div>
+
+          {socialLinks.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2.5 pt-2">
+              {socialLinks.map((social) => (
+                <a
+                  key={social.id}
+                  href={social.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={getSocialPlatformLabel(social.platform)}
+                  title={getSocialPlatformLabel(social.platform)}
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border bg-white shadow-xs transition hover:-translate-y-0.5 hover:shadow-sm"
+                  style={{ borderColor: accentColor, color: primaryColor }}
+                >
+                  <SocialPlatformIcon platform={social.platform} className="h-4 w-4" />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="overflow-hidden rounded-xl border border-[#e6decb] bg-white shadow-xs">

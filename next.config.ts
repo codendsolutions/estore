@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  compress: true,
   images: {
     unoptimized: true,
     remotePatterns: [
@@ -26,11 +27,29 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/api/store/:path*",
+        source: "/api/store/:tenantId/products",
         headers: [
           {
             key: "Cache-Control",
             value: "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
+          },
+        ],
+      },
+      {
+        source: "/api/store/:tenantId/testimonials",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
+          },
+        ],
+      },
+      {
+        source: "/api/store/:tenantId/(auth|checkout|unified-auth)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store, max-age=0",
           },
         ],
       },

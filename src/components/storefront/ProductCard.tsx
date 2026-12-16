@@ -99,7 +99,9 @@ export function ProductCard({
           {product.title}
         </Link>
         <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">
-          {product.description || `${product.category} essential crafted for everyday results.`}
+          {product.short_description ||
+            product.description ||
+            `${product.category} essential crafted for everyday results.`}
         </p>
 
         {/* Rich Offer & Availability Highlights */}

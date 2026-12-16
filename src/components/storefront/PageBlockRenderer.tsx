@@ -358,6 +358,8 @@ export function PageBlockRenderer({
               key={block.id}
               data={block.data}
               primaryColor={primaryColor}
+              accentColor={accentColor}
+              theme={theme}
             />
           );
         }

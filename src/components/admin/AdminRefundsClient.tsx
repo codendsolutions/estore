@@ -41,8 +41,15 @@ export function AdminRefundsClient({ currency }: { currency: string }) {
 
   useEffect(() => {
     fetchRefunds();
-    const timer = setInterval(fetchRefunds, 5000);
-    return () => clearInterval(timer);
+    let lastSyncAt = Date.now();
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastSyncAt < 60_000) return;
+      lastSyncAt = Date.now();
+      void fetchRefunds();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [fetchRefunds]);
 
   async function updateStatus(id: string, status: RefundStatus) {

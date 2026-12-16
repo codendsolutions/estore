@@ -31,31 +31,7 @@ export function TestimonialsSection({
     setTestimonials(initialTestimonials);
   }, [initialTestimonials]);
 
-  useEffect(() => {
-    let active = true;
-    const syncLatest = async () => {
-      if (document.visibilityState === "hidden") return;
-      try {
-        const res = await fetch(`/api/store/${tenantId}/testimonials`, { cache: "no-store" });
-        if (!res.ok) return;
-        const json = (await res.json()) as { testimonials?: Testimonial[] };
-        if (active && Array.isArray(json.testimonials)) {
-          setTestimonials(json.testimonials);
-        }
-      } catch {
-        // Keep SSR testimonials visible if network fails
-      }
-    };
-
-    void syncLatest();
-    const timer = window.setInterval(syncLatest, 15_000);
-    window.addEventListener("focus", syncLatest);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener("focus", syncLatest);
-    };
-  }, [tenantId]);
+  void tenantId;
 
   if (testimonials.length === 0) {
     return null;

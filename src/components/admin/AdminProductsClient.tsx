@@ -64,7 +64,10 @@ export function AdminProductsClient({
   const [compareAtPrice, setCompareAtPrice] = useState("");
   const [costPrice, setCostPrice] = useState("1000");
   const [stock, setStock] = useState("25");
-  const [description, setDescription] = useState("");
+  const [shortDescription, setShortDescription] = useState("");
+  const [beforeAfterImageUrl, setBeforeAfterImageUrl] = useState("");
+  const [longDescription, setLongDescription] = useState("");
+  const [uploadingBeforeAfter, setUploadingBeforeAfter] = useState(false);
   const [offers, setOffers] = useState<{ id: string; label: string; price: string }[]>([]);
   const [images, setImages] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
@@ -118,7 +121,9 @@ export function AdminProductsClient({
     setCompareAtPrice("");
     setCostPrice("1000");
     setStock("25");
-    setDescription("");
+    setShortDescription("");
+    setBeforeAfterImageUrl("");
+    setLongDescription("");
     setOffers([]);
     setImages([]);
     setTags([]);
@@ -138,7 +143,9 @@ export function AdminProductsClient({
     setCompareAtPrice(p.compare_at_price != null ? String(p.compare_at_price) : "");
     setCostPrice(String(p.cost_price));
     setStock(String(p.stock));
-    setDescription(p.description || "");
+    setShortDescription(p.short_description || p.description || "");
+    setBeforeAfterImageUrl(p.before_after_image_url || "");
+    setLongDescription(p.long_description || "");
     setOffers(
       (p.variants || []).map((v) => ({
         id: v.id,
@@ -172,6 +179,21 @@ export function AdminProductsClient({
       } catch {
         // Ignore failed file
       }
+    }
+  }
+
+  async function handleBeforeAfterFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !file.type.startsWith("image/")) return;
+    setUploadingBeforeAfter(true);
+    try {
+      const url = await compressAndUploadImage(file, "before-after");
+      if (url) setBeforeAfterImageUrl(url);
+    } catch {
+      setError("Failed to upload Before & After image.");
+    } finally {
+      setUploadingBeforeAfter(false);
     }
   }
 
@@ -235,7 +257,10 @@ export function AdminProductsClient({
       compare_at_price: compareAtPrice.trim() ? Number(compareAtPrice) : null,
       cost_price: Number(costPrice) || 0,
       stock: baseStock,
-      description: description.trim(),
+      description: shortDescription.trim() || longDescription.trim(),
+      short_description: shortDescription.trim(),
+      long_description: longDescription.trim(),
+      before_after_image_url: beforeAfterImageUrl.trim() || null,
       image_url: images[0] || "/images/cat-skincare-serum.jpg",
       images,
       tags,
@@ -1075,12 +1100,69 @@ export function AdminProductsClient({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">Description</label>
+                <label className="block text-xs font-medium text-slate-700">
+                  Short Description
+                </label>
                 <textarea
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe ingredients, benefits, sizing, or care details..."
+                  rows={2}
+                  value={shortDescription}
+                  onChange={(e) => setShortDescription(e.target.value)}
+                  placeholder="Concise summary shown on product cards and top of product page..."
+                  className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                />
+              </div>
+
+              <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
+                    <ImageIcon className="h-3.5 w-3.5 text-blue-600" />
+                    <span>Before &amp; After Effect</span>
+                  </label>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-50">
+                    <Upload className="h-3 w-3" />
+                    <span>{uploadingBeforeAfter ? "Uploading..." : "Upload Image"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleBeforeAfterFileChange}
+                      disabled={uploadingBeforeAfter}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {beforeAfterImageUrl ? (
+                  <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-white p-1.5">
+                    <img
+                      src={beforeAfterImageUrl}
+                      alt="Before & After Effect"
+                      className="max-h-36 w-full rounded object-contain"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setBeforeAfterImageUrl("")}
+                      title="Remove Before & After Effect image"
+                      className="absolute right-2.5 top-2.5 rounded-full bg-rose-600 p-1 text-white shadow-xs hover:bg-rose-700"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-500">
+                    Optional comparison visual displayed between Short Description and Long Description.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Long Description
+                </label>
+                <textarea
+                  rows={4}
+                  value={longDescription}
+                  onChange={(e) => setLongDescription(e.target.value)}
+                  placeholder="Detailed ingredients, usage steps, clinical benefits, and care instructions..."
                   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 />
               </div>

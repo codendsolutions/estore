@@ -130,18 +130,17 @@ export function AdminShell({
   }, []);
 
   useEffect(() => {
+    let lastRefreshAt = Date.now();
     const safeRefresh = () => {
       if (document.visibilityState === "hidden") return;
+      if (Date.now() - lastRefreshAt < 60_000) return;
       const activeTag = document.activeElement?.tagName;
       if (activeTag && ["INPUT", "TEXTAREA", "SELECT"].includes(activeTag)) return;
+      lastRefreshAt = Date.now();
       router.refresh();
     };
-    const intervalId = window.setInterval(safeRefresh, 20_000);
-    window.addEventListener("focus", safeRefresh);
     document.addEventListener("visibilitychange", safeRefresh);
     return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener("focus", safeRefresh);
       document.removeEventListener("visibilitychange", safeRefresh);
     };
   }, [router]);

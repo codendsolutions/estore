@@ -63,6 +63,25 @@ export interface PromoCodeRule {
   is_active: boolean;
 }
 
+export type SocialPlatform =
+  | "facebook"
+  | "instagram"
+  | "twitter"
+  | "youtube"
+  | "tiktok"
+  | "linkedin"
+  | "pinterest"
+  | "snapchat"
+  | "threads"
+  | "whatsapp"
+  | "website";
+
+export interface SocialLinkItem {
+  id: string;
+  platform: SocialPlatform;
+  url: string;
+}
+
 export interface TenantThemeSettings {
   id: string;
   tenant_id: string;
@@ -78,6 +97,7 @@ export interface TenantThemeSettings {
   twitter_url?: string | null;
   instagram_url?: string | null;
   facebook_url?: string | null;
+  social_links?: SocialLinkItem[];
   shipping_rules?: CourierShippingRule[];
   promo_codes?: PromoCodeRule[];
   created_at: string;
@@ -215,6 +235,9 @@ export interface Product {
   sku: string;
   category: string;
   description: string;
+  short_description?: string;
+  long_description?: string;
+  before_after_image_url?: string | null;
   price: number;
   compare_at_price: number | null;
   cost_price: number;

@@ -15,7 +15,7 @@ interface CacheEntry {
   expiresAt: number;
 }
 
-const CACHE_TTL_MS = 30_000;
+const CACHE_TTL_MS = 120_000;
 const hostCache = new Map<string, CacheEntry>();
 const slugCache = new Map<string, CacheEntry>();
 
@@ -137,7 +137,7 @@ export async function getTenantBySlugEdge(rawSlug: string): Promise<EdgeTenantMa
         apikey: supabaseKey,
         Authorization: `Bearer ${supabaseKey}`,
       },
-      cache: "no-store",
+      next: { revalidate: 60 },
     });
     if (!res.ok) return null;
 
@@ -240,7 +240,7 @@ export async function getTenantByHostEdge(rawHost: string | null): Promise<EdgeT
         apikey: supabaseKey,
         Authorization: `Bearer ${supabaseKey}`,
       },
-      cache: "no-store",
+      next: { revalidate: 60 },
     });
 
     if (!res.ok) {

@@ -17,10 +17,17 @@ import {
   X,
 } from "lucide-react";
 import { PhoneNumberInput } from "@/components/ui/PhoneNumberInput";
+import {
+  resolveThemeSocialLinks,
+  SOCIAL_PLATFORM_OPTIONS,
+  SocialPlatformIcon,
+} from "@/components/storefront/SocialIcon";
 import { compressAndUploadImage } from "@/lib/media-upload";
 import type {
   CourierShippingRule,
   PromoCodeRule,
+  SocialLinkItem,
+  SocialPlatform,
   Tenant,
   TenantThemeSettings,
 } from "@/types/store";
@@ -86,9 +93,9 @@ export function AdminSettingsClient({
   const [supportEmail, setSupportEmail] = useState(tenant.support_email);
   const [supportPhone, setSupportPhone] = useState(tenant.support_phone);
   const [whatsappNumber, setWhatsappNumber] = useState(theme?.whatsapp_number || "");
-  const [twitterUrl, setTwitterUrl] = useState(theme?.twitter_url || "");
-  const [instagramUrl, setInstagramUrl] = useState(theme?.instagram_url || "");
-  const [facebookUrl, setFacebookUrl] = useState(theme?.facebook_url || "");
+  const [socialLinks, setSocialLinks] = useState<SocialLinkItem[]>(() =>
+    resolveThemeSocialLinks(theme)
+  );
   const [shippingRules, setShippingRules] = useState<CourierShippingRule[]>(
     theme?.shipping_rules ?? []
   );
@@ -141,9 +148,9 @@ export function AdminSettingsClient({
           support_email: supportEmail,
           support_phone: supportPhone,
           whatsapp_number: whatsappNumber.trim() || null,
-          twitter_url: twitterUrl.trim() || null,
-          instagram_url: instagramUrl.trim() || null,
-          facebook_url: facebookUrl.trim() || null,
+          social_links: socialLinks
+            .filter((s) => s.url.trim())
+            .map((s) => ({ ...s, url: s.url.trim() })),
           shipping_rules: shippingRules,
           promo_codes: promoCodes,
         }),
@@ -505,43 +512,102 @@ export function AdminSettingsClient({
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">Twitter / X URL</label>
-                  <input
-                    type="url"
-                    inputMode="url"
-                    value={twitterUrl}
+              <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-800">Social Media Links</p>
+                    <p className="text-[11px] text-slate-500">
+                      Add your preferred social platforms; icons appear on Contact page &amp; Footer.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
                     disabled={locked}
-                    onChange={(e) => setTwitterUrl(e.target.value)}
-                    placeholder="https://x.com/yourbrand"
-                    className="mt-1 h-9 w-full rounded-md border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none disabled:bg-slate-50"
-                  />
+                    onClick={() =>
+                      setSocialLinks((prev) => [
+                        ...prev,
+                        {
+                          id: `social-${Date.now()}-${prev.length}`,
+                          platform: "instagram",
+                          url: "",
+                        },
+                      ])
+                    }
+                    className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-blue-600 bg-blue-600 px-2.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add More Social
+                  </button>
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">Instagram URL</label>
-                  <input
-                    type="url"
-                    inputMode="url"
-                    value={instagramUrl}
-                    disabled={locked}
-                    onChange={(e) => setInstagramUrl(e.target.value)}
-                    placeholder="https://instagram.com/yourbrand"
-                    className="mt-1 h-9 w-full rounded-md border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none disabled:bg-slate-50"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">Facebook URL</label>
-                  <input
-                    type="url"
-                    inputMode="url"
-                    value={facebookUrl}
-                    disabled={locked}
-                    onChange={(e) => setFacebookUrl(e.target.value)}
-                    placeholder="https://facebook.com/yourbrand"
-                    className="mt-1 h-9 w-full rounded-md border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none disabled:bg-slate-50"
-                  />
-                </div>
+
+                {socialLinks.length === 0 ? (
+                  <p className="rounded-md border border-dashed border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
+                    No social links added yet. Click &ldquo;+ Add More Social&rdquo; to add Instagram,
+                    Facebook, YouTube, TikTok, or any custom platform.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {socialLinks.map((item, idx) => {
+                      const opt = SOCIAL_PLATFORM_OPTIONS.find((o) => o.key === item.platform);
+                      return (
+                        <div
+                          key={item.id || idx}
+                          className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white p-2 sm:flex-nowrap"
+                        >
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-slate-700">
+                            <SocialPlatformIcon platform={item.platform} className="h-4 w-4" />
+                          </div>
+                          <select
+                            value={item.platform}
+                            disabled={locked}
+                            onChange={(e) =>
+                              setSocialLinks((prev) =>
+                                prev.map((row, i) =>
+                                  i === idx
+                                    ? { ...row, platform: e.target.value as SocialPlatform }
+                                    : row
+                                )
+                              )
+                            }
+                            className="h-8 w-40 shrink-0 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 focus:border-blue-500 focus:outline-none disabled:bg-slate-50"
+                          >
+                            {SOCIAL_PLATFORM_OPTIONS.map((platformOpt) => (
+                              <option key={platformOpt.key} value={platformOpt.key}>
+                                {platformOpt.label}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            type="url"
+                            inputMode="url"
+                            value={item.url}
+                            disabled={locked}
+                            onChange={(e) =>
+                              setSocialLinks((prev) =>
+                                prev.map((row, i) =>
+                                  i === idx ? { ...row, url: e.target.value } : row
+                                )
+                              )
+                            }
+                            placeholder={opt?.placeholder || "https://..."}
+                            className="h-8 min-w-[180px] flex-1 rounded-md border border-slate-200 px-2.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-slate-50"
+                          />
+                          <button
+                            type="button"
+                            disabled={locked}
+                            onClick={() =>
+                              setSocialLinks((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            title="Remove social link"
+                            className="cursor-pointer rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </>
           )}

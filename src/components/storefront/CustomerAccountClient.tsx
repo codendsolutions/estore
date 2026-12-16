@@ -226,12 +226,17 @@ export function CustomerAccountClient({
       }
     };
 
-    const timer = window.setInterval(syncPortal, 15_000);
-    window.addEventListener("focus", syncPortal);
+    let lastSyncAt = Date.now();
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastSyncAt < 60_000) return;
+      lastSyncAt = Date.now();
+      void syncPortal();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;
-      window.clearInterval(timer);
-      window.removeEventListener("focus", syncPortal);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [authenticated, tenant.id, tenant.currency]);
 

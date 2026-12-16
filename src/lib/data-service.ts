@@ -39,6 +39,8 @@ import type {
   Product,
   PublicOrderTracking,
   RoiSummary,
+  SocialLinkItem,
+  SocialPlatform,
   StorePage,
   StoreUserAccount,
   SubscriptionPlan,
@@ -164,19 +166,238 @@ export async function resolveTenantByHost(rawHost: string | null): Promise<Tenan
   return null;
 }
 
-export async function getTenantThemeSettings(tenantId: string): Promise<TenantThemeSettings | null> {
+const TESTIMONIALS_PAGE_SLUG = "system-testimonials";
+const SYSTEM_SOCIAL_LINKS_SLUG = "system-social-links";
+const SYSTEM_PRODUCT_META_SLUG = "system-product-meta";
+const SYSTEM_HIDDEN_SLUGS = new Set([
+  TESTIMONIALS_PAGE_SLUG,
+  SYSTEM_SOCIAL_LINKS_SLUG,
+  SYSTEM_PRODUCT_META_SLUG,
+]);
+
+const SERVER_READ_CACHE_TTL_MS = 30_000;
+const themeCache = new Map<string, { value: TenantThemeSettings | null; expiresAt: number }>();
+const pagesCache = new Map<string, { value: StorePage[]; expiresAt: number }>();
+const testimonialsCache = new Map<string, { value: Testimonial[]; expiresAt: number }>();
+const categoriesCache = new Map<string, { value: string[]; expiresAt: number }>();
+const productMetaCache = new Map<
+  string,
+  { value: Record<string, ProductMetaEntry>; expiresAt: number }
+>();
+
+interface ProductMetaEntry {
+  short_description?: string;
+  long_description?: string;
+  before_after_image_url?: string | null;
+  images?: string[];
+  tags?: string[];
+}
+
+function invalidateTenantReadCaches(tenantId: string) {
+  themeCache.delete(tenantId);
+  pagesCache.delete(tenantId);
+  testimonialsCache.delete(tenantId);
+  categoriesCache.delete(tenantId);
+  productMetaCache.delete(tenantId);
+}
+
+const VALID_SOCIAL_PLATFORMS = new Set<SocialPlatform>([
+  "facebook",
+  "instagram",
+  "twitter",
+  "youtube",
+  "tiktok",
+  "linkedin",
+  "pinterest",
+  "snapchat",
+  "threads",
+  "whatsapp",
+  "website",
+]);
+
+function normalizeSocialLinksList(raw: unknown): SocialLinkItem[] {
+  if (!Array.isArray(raw)) return [];
+  const out: SocialLinkItem[] = [];
+  for (let i = 0; i < raw.length; i += 1) {
+    const item = raw[i];
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const rawUrl = typeof rec.url === "string" ? rec.url.trim() : "";
+    if (!rawUrl) continue;
+    const rawPlatform = typeof rec.platform === "string" ? rec.platform.trim().toLowerCase() : "website";
+    const platform: SocialPlatform = VALID_SOCIAL_PLATFORMS.has(rawPlatform as SocialPlatform)
+      ? (rawPlatform as SocialPlatform)
+      : "website";
+    const normalizedUrl = /^(https?:\/\/|mailto:|tel:)/i.test(rawUrl)
+      ? rawUrl
+      : `https://${rawUrl}`;
+    out.push({
+      id: typeof rec.id === "string" && rec.id.trim() ? rec.id : `social-${i}-${Date.now()}`,
+      platform,
+      url: normalizedUrl,
+    });
+  }
+  return out;
+}
+
+async function readSystemJsonPage<T>(tenantId: string, slug: string): Promise<T | null> {
+  if (!hasLiveSupabase()) {
+    const record = getDemoStore().pages.find((p) => p.tenant_id === tenantId && p.slug === slug);
+    return (record?.blocks as unknown as T) ?? null;
+  }
+  const supabase = getClient();
+  const { data: tp } = await supabase
+    .from("tenant_pages")
+    .select("blocks")
+    .eq("tenant_id", tenantId)
+    .eq("slug", slug)
+    .maybeSingle();
+  if (tp?.blocks !== undefined) return tp.blocks as unknown as T;
+
+  const { data: legacy } = await supabase
+    .from("pages")
+    .select("blocks")
+    .eq("tenant_id", tenantId)
+    .eq("slug", slug)
+    .maybeSingle();
+  return (legacy?.blocks as unknown as T) ?? null;
+}
+
+async function writeSystemJsonPage(
+  tenantId: string,
+  slug: string,
+  title: string,
+  blocksPayload: unknown
+): Promise<void> {
+  const now = new Date().toISOString();
   if (!hasLiveSupabase()) {
     const store = getDemoStore();
-    return store.themeSettings.find((s) => s.tenant_id === tenantId) ?? null;
+    const idx = store.pages.findIndex((p) => p.tenant_id === tenantId && p.slug === slug);
+    const record: StorePage = {
+      id: idx >= 0 ? store.pages[idx].id : crypto.randomUUID(),
+      tenant_id: tenantId,
+      slug,
+      title,
+      is_published: false,
+      seo_title: null,
+      seo_description: null,
+      blocks: blocksPayload as StorePage["blocks"],
+      created_at: idx >= 0 ? store.pages[idx].created_at : now,
+      updated_at: now,
+    };
+    if (idx >= 0) store.pages[idx] = record;
+    else store.pages.push(record);
+    return;
   }
 
   const supabase = getClient();
-  const { data } = await supabase
-    .from("tenant_theme_settings")
-    .select("*")
-    .eq("tenant_id", tenantId)
-    .maybeSingle();
-  return (data as TenantThemeSettings | null) ?? null;
+  const payload = {
+    tenant_id: tenantId,
+    slug,
+    title,
+    is_published: false,
+    seo_title: null,
+    seo_description: null,
+    blocks: blocksPayload,
+    updated_at: now,
+  };
+  const { error } = await supabase
+    .from("tenant_pages")
+    .upsert(payload, { onConflict: "tenant_id,slug" });
+  if (error) {
+    await supabase.from("pages").upsert(payload, { onConflict: "tenant_id,slug" });
+  } else {
+    await supabase.from("pages").upsert(payload, { onConflict: "tenant_id,slug" });
+  }
+}
+
+async function getTenantProductMetaMap(
+  tenantId: string
+): Promise<Record<string, ProductMetaEntry>> {
+  const cached = productMetaCache.get(tenantId);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+
+  const raw = await readSystemJsonPage<unknown>(tenantId, SYSTEM_PRODUCT_META_SLUG);
+  const map: Record<string, ProductMetaEntry> =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? (raw as Record<string, ProductMetaEntry>)
+      : {};
+  productMetaCache.set(tenantId, {
+    value: map,
+    expiresAt: Date.now() + SERVER_READ_CACHE_TTL_MS,
+  });
+  return map;
+}
+
+function mergeProductWithMeta(product: Product, metaMap: Record<string, ProductMetaEntry>): Product {
+  const meta = metaMap[product.id];
+  const shortDesc =
+    (typeof product.short_description === "string" && product.short_description.trim()) ||
+    meta?.short_description ||
+    product.description ||
+    "";
+  const longDesc =
+    (typeof product.long_description === "string" && product.long_description.trim()) ||
+    meta?.long_description ||
+    "";
+  const beforeAfter =
+    product.before_after_image_url !== undefined && product.before_after_image_url !== null
+      ? product.before_after_image_url
+      : (meta?.before_after_image_url ?? null);
+  const images =
+    Array.isArray(product.images) && product.images.length > 0
+      ? product.images
+      : meta?.images ?? [];
+  const tags =
+    Array.isArray(product.tags) && product.tags.length > 0 ? product.tags : meta?.tags ?? [];
+
+  return {
+    ...product,
+    short_description: shortDesc,
+    long_description: longDesc,
+    before_after_image_url: beforeAfter,
+    images,
+    tags,
+  };
+}
+
+export async function getTenantThemeSettings(tenantId: string): Promise<TenantThemeSettings | null> {
+  const cached = themeCache.get(tenantId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+
+  let baseTheme: TenantThemeSettings | null = null;
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    baseTheme = store.themeSettings.find((s) => s.tenant_id === tenantId) ?? null;
+  } else {
+    const supabase = getClient();
+    const { data } = await supabase
+      .from("tenant_theme_settings")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .maybeSingle();
+    baseTheme = (data as TenantThemeSettings | null) ?? null;
+  }
+
+  if (baseTheme) {
+    let resolvedSocials = normalizeSocialLinksList(baseTheme.social_links);
+    if (resolvedSocials.length === 0) {
+      const storedSocials = await readSystemJsonPage<unknown>(tenantId, SYSTEM_SOCIAL_LINKS_SLUG);
+      resolvedSocials = normalizeSocialLinksList(storedSocials);
+    }
+    baseTheme = {
+      ...baseTheme,
+      ...(resolvedSocials.length > 0 ? { social_links: resolvedSocials } : {}),
+    };
+  }
+
+  themeCache.set(tenantId, {
+    value: baseTheme,
+    expiresAt: Date.now() + SERVER_READ_CACHE_TTL_MS,
+  });
+  return baseTheme;
 }
 
 export async function updateTenantAndTheme(
@@ -209,6 +430,7 @@ export async function updateTenantAndTheme(
         | "twitter_url"
         | "instagram_url"
         | "facebook_url"
+        | "social_links"
         | "shipping_rules"
         | "promo_codes"
       >
@@ -266,6 +488,9 @@ export async function updateTenantAndTheme(
         ...(updates.facebook_url !== undefined
           ? { facebook_url: updates.facebook_url?.trim() || null }
           : {}),
+        ...(updates.social_links !== undefined
+          ? { social_links: normalizeSocialLinksList(updates.social_links) }
+          : {}),
         ...(updates.shipping_rules !== undefined
           ? { shipping_rules: updates.shipping_rules }
           : {}),
@@ -273,8 +498,19 @@ export async function updateTenantAndTheme(
         updated_at: now,
       });
     }
+    invalidateTenantReadCaches(tenantId);
     return target;
   }
+
+  const normalizedSocials =
+    updates.social_links !== undefined ? normalizeSocialLinksList(updates.social_links) : undefined;
+  const legacySynced = normalizedSocials
+    ? {
+        twitter_url: normalizedSocials.find((s) => s.platform === "twitter")?.url || null,
+        instagram_url: normalizedSocials.find((s) => s.platform === "instagram")?.url || null,
+        facebook_url: normalizedSocials.find((s) => s.platform === "facebook")?.url || null,
+      }
+    : {};
 
   const supabase = getClient();
   const tenantPayload: Record<string, unknown> = { updated_at: now };
@@ -302,7 +538,11 @@ export async function updateTenantAndTheme(
     .single();
   if (error) throw new Error(error.message);
 
-  const themePayload: Record<string, unknown> = { tenant_id: tenantId, updated_at: now };
+  const themePayload: Record<string, unknown> = {
+    tenant_id: tenantId,
+    updated_at: now,
+    ...legacySynced,
+  };
   for (const key of [
     "theme_color",
     "accent_color",
@@ -321,8 +561,20 @@ export async function updateTenantAndTheme(
   ] as const) {
     if (updates[key] !== undefined) themePayload[key] = updates[key];
   }
-  await supabase.from("tenant_theme_settings").upsert(themePayload, { onConflict: "tenant_id" });
+  if (normalizedSocials !== undefined) {
+    const withSocials = { ...themePayload, social_links: normalizedSocials };
+    const { error: themeErr } = await supabase
+      .from("tenant_theme_settings")
+      .upsert(withSocials, { onConflict: "tenant_id" });
+    if (themeErr) {
+      await supabase.from("tenant_theme_settings").upsert(themePayload, { onConflict: "tenant_id" });
+    }
+    await writeSystemJsonPage(tenantId, SYSTEM_SOCIAL_LINKS_SLUG, "Social Links Config", normalizedSocials);
+  } else {
+    await supabase.from("tenant_theme_settings").upsert(themePayload, { onConflict: "tenant_id" });
+  }
 
+  invalidateTenantReadCaches(tenantId);
   return updatedTenant as Tenant;
 }
 
@@ -423,10 +675,13 @@ export async function getPaginatedProducts(
   const { data, count, error } = await query.range(from, to);
   if (error) throw new Error(error.message);
 
+  const metaMap = await getTenantProductMetaMap(opts.tenantId);
+  const enrichedItems = ((data as Product[]) ?? []).map((p) => mergeProductWithMeta(p, metaMap));
+
   const total = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / limit));
   return {
-    items: (data as Product[]) ?? [],
+    items: enrichedItems,
     total,
     page,
     limit,
@@ -435,25 +690,37 @@ export async function getPaginatedProducts(
 }
 
 export async function getProductCategories(tenantId: string): Promise<string[]> {
+  const cached = categoriesCache.get(tenantId);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+
+  let result: string[] = [];
   if (!hasLiveSupabase()) {
     const store = getDemoStore();
-    return Array.from(
+    result = Array.from(
       new Set(
         store.products
           .filter((p) => p.tenant_id === tenantId && p.is_active)
           .map((p) => p.category)
       )
     ).sort();
+  } else {
+    const supabase = getClient();
+    const { data } = await supabase
+      .from("products")
+      .select("category")
+      .eq("tenant_id", tenantId)
+      .eq("is_active", true);
+
+    result = Array.from(
+      new Set(((data as { category: string }[]) ?? []).map((r) => r.category))
+    ).sort();
   }
 
-  const supabase = getClient();
-  const { data } = await supabase
-    .from("products")
-    .select("category")
-    .eq("tenant_id", tenantId)
-    .eq("is_active", true);
-
-  return Array.from(new Set(((data as { category: string }[]) ?? []).map((r) => r.category))).sort();
+  categoriesCache.set(tenantId, {
+    value: result,
+    expiresAt: Date.now() + SERVER_READ_CACHE_TTL_MS,
+  });
+  return result;
 }
 
 export async function getProductBySlug(tenantId: string, slug: string): Promise<Product | null> {
@@ -473,7 +740,9 @@ export async function getProductBySlug(tenantId: string, slug: string): Promise<
     .eq("tenant_id", tenantId)
     .eq("slug", slug)
     .maybeSingle();
-  return (data as Product | null) ?? null;
+  if (!data) return null;
+  const metaMap = await getTenantProductMetaMap(tenantId);
+  return mergeProductWithMeta(data as Product, metaMap);
 }
 
 export async function createTenantProduct(
@@ -487,6 +756,11 @@ export async function createTenantProduct(
 
   const now = new Date().toISOString();
   const slug = payload.slug ? slugify(payload.slug) : `${slugify(payload.title)}-${Date.now().toString().slice(-4)}`;
+  const shortDesc = payload.short_description?.trim() ?? payload.description?.trim() ?? "";
+  const longDesc = payload.long_description?.trim() ?? "";
+  const beforeAfterUrl = payload.before_after_image_url?.trim() || null;
+  const combinedDesc = shortDesc || longDesc || "";
+
   const record: Product = {
     id: crypto.randomUUID(),
     tenant_id: tenantId,
@@ -494,7 +768,10 @@ export async function createTenantProduct(
     slug,
     sku: payload.sku?.trim() || `SKU-${Date.now().toString().slice(-6)}`,
     category: payload.category?.trim() || "Skincare",
-    description: payload.description?.trim() || "",
+    description: combinedDesc,
+    short_description: shortDesc,
+    long_description: longDesc,
+    before_after_image_url: beforeAfterUrl,
     price: Number(payload.price) || 0,
     compare_at_price: payload.compare_at_price ? Number(payload.compare_at_price) : null,
     cost_price: Number(payload.cost_price) || 0,
@@ -506,32 +783,59 @@ export async function createTenantProduct(
     is_active: payload.is_active ?? true,
     is_featured: payload.is_featured ?? false,
     seo_title: payload.seo_title?.trim() || payload.title.trim(),
-    seo_description: payload.seo_description?.trim() || payload.description?.trim() || "",
+    seo_description: payload.seo_description?.trim() || combinedDesc,
     created_at: now,
     updated_at: now,
   };
 
   if (!hasLiveSupabase()) {
     getDemoStore().products.unshift(record);
+    invalidateTenantReadCaches(tenantId);
     return record;
   }
 
   const supabase = getClient();
+  let savedRow: Product;
   const { data, error } = await supabase.from("products").insert(record).select("*").single();
   if (error) {
-    if (error.message.includes("schema cache") || error.message.includes("images") || error.message.includes("tags")) {
-      const { images: _i, tags: _t, ...fallbackRecord } = record;
-      const retry = await supabase.from("products").insert(fallbackRecord).select("*").single();
-      if (retry.error) throw new Error(retry.error.message);
-      return {
-        ...(retry.data as Product),
-        images: record.images,
-        tags: record.tags,
-      };
-    }
-    throw new Error(error.message);
+    const {
+      images: _i,
+      tags: _t,
+      short_description: _sd,
+      long_description: _ld,
+      before_after_image_url: _ba,
+      ...baseRecord
+    } = record;
+    void _i;
+    void _t;
+    void _sd;
+    void _ld;
+    void _ba;
+    const retry = await supabase.from("products").insert(baseRecord).select("*").single();
+    if (retry.error) throw new Error(retry.error.message);
+    savedRow = {
+      ...(retry.data as Product),
+      images: record.images,
+      tags: record.tags,
+      short_description: shortDesc,
+      long_description: longDesc,
+      before_after_image_url: beforeAfterUrl,
+    };
+  } else {
+    savedRow = data as Product;
   }
-  return data as Product;
+
+  const metaMap = await getTenantProductMetaMap(tenantId);
+  metaMap[savedRow.id] = {
+    short_description: shortDesc,
+    long_description: longDesc,
+    before_after_image_url: beforeAfterUrl,
+    images: record.images,
+    tags: record.tags,
+  };
+  await writeSystemJsonPage(tenantId, SYSTEM_PRODUCT_META_SLUG, "Product Metadata", metaMap);
+  invalidateTenantReadCaches(tenantId);
+  return savedRow;
 }
 
 export async function updateTenantProduct(
@@ -545,43 +849,108 @@ export async function updateTenantProduct(
   if (lock.locked) throw new Error(lock.message || "Tenant account is locked.");
 
   const now = new Date().toISOString();
+  const nextShortDesc =
+    updates.short_description !== undefined
+      ? updates.short_description.trim()
+      : updates.description !== undefined
+        ? updates.description.trim()
+        : undefined;
+  const nextLongDesc =
+    updates.long_description !== undefined ? updates.long_description.trim() : undefined;
+  const nextBeforeAfter =
+    updates.before_after_image_url !== undefined
+      ? updates.before_after_image_url?.trim() || null
+      : undefined;
+
+  const normalizedUpdates: Partial<Product> = {
+    ...updates,
+    ...(nextShortDesc !== undefined
+      ? { short_description: nextShortDesc, description: nextShortDesc || updates.description || "" }
+      : {}),
+    ...(nextLongDesc !== undefined ? { long_description: nextLongDesc } : {}),
+    ...(nextBeforeAfter !== undefined ? { before_after_image_url: nextBeforeAfter } : {}),
+  };
+
   if (!hasLiveSupabase()) {
     const store = getDemoStore();
     const idx = store.products.findIndex((p) => p.id === productId && p.tenant_id === tenantId);
     if (idx === -1) throw new Error("Product not found.");
-    const updated = { ...store.products[idx], ...updates, tenant_id: tenantId, updated_at: now };
+    const updated = {
+      ...store.products[idx],
+      ...normalizedUpdates,
+      tenant_id: tenantId,
+      updated_at: now,
+    };
     store.products[idx] = updated;
+    invalidateTenantReadCaches(tenantId);
     return updated;
   }
 
   const supabase = getClient();
+  let savedRow: Product;
   const { data, error } = await supabase
     .from("products")
-    .update({ ...updates, updated_at: now })
+    .update({ ...normalizedUpdates, updated_at: now })
     .eq("id", productId)
     .eq("tenant_id", tenantId)
     .select("*")
     .single();
   if (error) {
-    if (error.message.includes("schema cache") || error.message.includes("images") || error.message.includes("tags")) {
-      const { images: _i, tags: _t, ...fallbackUpdates } = updates;
-      const retry = await supabase
-        .from("products")
-        .update({ ...fallbackUpdates, updated_at: now })
-        .eq("id", productId)
-        .eq("tenant_id", tenantId)
-        .select("*")
-        .single();
-      if (retry.error) throw new Error(retry.error.message);
-      return {
-        ...(retry.data as Product),
-        ...(updates.images !== undefined ? { images: updates.images } : {}),
-        ...(updates.tags !== undefined ? { tags: updates.tags } : {}),
-      };
-    }
-    throw new Error(error.message);
+    const {
+      images: _i,
+      tags: _t,
+      short_description: _sd,
+      long_description: _ld,
+      before_after_image_url: _ba,
+      ...baseUpdates
+    } = normalizedUpdates;
+    void _i;
+    void _t;
+    void _sd;
+    void _ld;
+    void _ba;
+    const retry = await supabase
+      .from("products")
+      .update({ ...baseUpdates, updated_at: now })
+      .eq("id", productId)
+      .eq("tenant_id", tenantId)
+      .select("*")
+      .single();
+    if (retry.error) throw new Error(retry.error.message);
+    savedRow = {
+      ...(retry.data as Product),
+      ...(normalizedUpdates.images !== undefined ? { images: normalizedUpdates.images } : {}),
+      ...(normalizedUpdates.tags !== undefined ? { tags: normalizedUpdates.tags } : {}),
+      ...(nextShortDesc !== undefined ? { short_description: nextShortDesc } : {}),
+      ...(nextLongDesc !== undefined ? { long_description: nextLongDesc } : {}),
+      ...(nextBeforeAfter !== undefined ? { before_after_image_url: nextBeforeAfter } : {}),
+    };
+  } else {
+    savedRow = data as Product;
   }
-  return data as Product;
+
+  if (
+    normalizedUpdates.images !== undefined ||
+    normalizedUpdates.tags !== undefined ||
+    nextShortDesc !== undefined ||
+    nextLongDesc !== undefined ||
+    nextBeforeAfter !== undefined
+  ) {
+    const metaMap = await getTenantProductMetaMap(tenantId);
+    const prev = metaMap[productId] ?? {};
+    metaMap[productId] = {
+      ...prev,
+      ...(nextShortDesc !== undefined ? { short_description: nextShortDesc } : {}),
+      ...(nextLongDesc !== undefined ? { long_description: nextLongDesc } : {}),
+      ...(nextBeforeAfter !== undefined ? { before_after_image_url: nextBeforeAfter } : {}),
+      ...(normalizedUpdates.images !== undefined ? { images: normalizedUpdates.images } : {}),
+      ...(normalizedUpdates.tags !== undefined ? { tags: normalizedUpdates.tags } : {}),
+    };
+    await writeSystemJsonPage(tenantId, SYSTEM_PRODUCT_META_SLUG, "Product Metadata", metaMap);
+  }
+
+  invalidateTenantReadCaches(tenantId);
+  return savedRow;
 }
 
 export async function deleteTenantProduct(tenantId: string, productId: string): Promise<void> {
@@ -595,6 +964,7 @@ export async function deleteTenantProduct(tenantId: string, productId: string): 
     store.products = store.products.filter(
       (p) => !(p.id === productId && p.tenant_id === tenantId)
     );
+    invalidateTenantReadCaches(tenantId);
     return;
   }
 
@@ -605,37 +975,46 @@ export async function deleteTenantProduct(tenantId: string, productId: string): 
     .eq("id", productId)
     .eq("tenant_id", tenantId);
   if (error) throw new Error(error.message);
+  invalidateTenantReadCaches(tenantId);
 }
 
 // ============================================================================
 // Pages (CMS Builder: tenant_pages with fallback to pages)
 // ============================================================================
-const TESTIMONIALS_PAGE_SLUG = "system-testimonials";
-
 export async function getTenantPages(tenantId: string): Promise<StorePage[]> {
+  const cached = pagesCache.get(tenantId);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+
+  let result: StorePage[] = [];
   if (!hasLiveSupabase()) {
-    return getDemoStore().pages.filter(
-      (p) => p.tenant_id === tenantId && p.slug !== TESTIMONIALS_PAGE_SLUG
+    result = getDemoStore().pages.filter(
+      (p) => p.tenant_id === tenantId && !SYSTEM_HIDDEN_SLUGS.has(p.slug)
     );
+  } else {
+    const supabase = getClient();
+    const { data } = await supabase
+      .from("tenant_pages")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: true });
+
+    if (data && data.length > 0) {
+      result = (data as StorePage[]).filter((p) => !SYSTEM_HIDDEN_SLUGS.has(p.slug));
+    } else {
+      const { data: legacy } = await supabase
+        .from("pages")
+        .select("*")
+        .eq("tenant_id", tenantId)
+        .order("created_at", { ascending: true });
+      result = ((legacy as StorePage[]) ?? []).filter((p) => !SYSTEM_HIDDEN_SLUGS.has(p.slug));
+    }
   }
 
-  const supabase = getClient();
-  const { data } = await supabase
-    .from("tenant_pages")
-    .select("*")
-    .eq("tenant_id", tenantId)
-    .neq("slug", TESTIMONIALS_PAGE_SLUG)
-    .order("created_at", { ascending: true });
-
-  if (data && data.length > 0) return data as StorePage[];
-
-  const { data: legacy } = await supabase
-    .from("pages")
-    .select("*")
-    .eq("tenant_id", tenantId)
-    .neq("slug", TESTIMONIALS_PAGE_SLUG)
-    .order("created_at", { ascending: true });
-  return (legacy as StorePage[]) ?? [];
+  pagesCache.set(tenantId, {
+    value: result,
+    expiresAt: Date.now() + SERVER_READ_CACHE_TTL_MS,
+  });
+  return result;
 }
 
 // ============================================================================
@@ -668,6 +1047,11 @@ export async function getTenantTestimonials(
   tenantId: string,
   options?: { onlyPublished?: boolean }
 ): Promise<Testimonial[]> {
+  const cached = testimonialsCache.get(tenantId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return options?.onlyPublished ? cached.value.filter((t) => t.is_published) : cached.value;
+  }
+
   let list: Testimonial[] = [];
 
   if (!hasLiveSupabase()) {
@@ -699,6 +1083,10 @@ export async function getTenantTestimonials(
   }
 
   const sorted = [...list].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  testimonialsCache.set(tenantId, {
+    value: sorted,
+    expiresAt: Date.now() + SERVER_READ_CACHE_TTL_MS,
+  });
   return options?.onlyPublished ? sorted.filter((t) => t.is_published) : sorted;
 }
 
@@ -736,6 +1124,7 @@ export async function saveTenantTestimonials(
     } else {
       store.pages.push(record);
     }
+    invalidateTenantReadCaches(tenantId);
     return cleanList;
   }
 
@@ -765,6 +1154,7 @@ export async function saveTenantTestimonials(
     await supabase.from("pages").upsert(payload, { onConflict: "tenant_id,slug" });
   }
 
+  invalidateTenantReadCaches(tenantId);
   return cleanList;
 }
 
@@ -933,6 +1323,7 @@ export async function upsertTenantPage(
 
   // Keep legacy pages table synced if present
   await supabase.from("pages").upsert(payload, { onConflict: "tenant_id,slug" });
+  invalidateTenantReadCaches(tenantId);
 
   return data as StorePage;
 }

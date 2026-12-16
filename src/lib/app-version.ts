@@ -43,6 +43,13 @@ export const MAJOR_RELEASES: MajorReleaseEntry[] = [
     date: "2026-12-07",
     summary: "Admin-curated Growth & Brand customer testimonials & live panel sync",
   },
+  {
+    yyMm: "26.12",
+    featureKey: "product-before-after-and-dynamic-socials",
+    date: "2026-12-16",
+    summary:
+      "Product auto-slider, Short/Long descriptions + Before & After Effect, dynamic social links & origin caching",
+  },
 ];
 
 export function computeMajorVersion(releases: MajorReleaseEntry[] = MAJOR_RELEASES): string {
