@@ -25,9 +25,14 @@ export async function GET(
       q,
       category,
       onlyActive: true,
+      includeFullDetails: false,
     });
 
-    return NextResponse.json(result);
+    return NextResponse.json(result, {
+      headers: {
+        "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
+      },
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to search products." },

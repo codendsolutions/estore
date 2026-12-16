@@ -52,7 +52,13 @@ export default async function StorefrontHomePage({
 
   const [homePage, productsResult, theme, testimonials] = await Promise.all([
     getTenantPageBySlug(tenant.id, "home"),
-    getPaginatedProducts({ tenantId: tenant.id, page: 1, limit: 12, onlyActive: true }),
+    getPaginatedProducts({
+      tenantId: tenant.id,
+      page: 1,
+      limit: 12,
+      onlyActive: true,
+      includeFullDetails: false,
+    }),
     getTenantThemeSettings(tenant.id),
     getTenantTestimonials(tenant.id, { onlyPublished: true }),
   ]);

@@ -239,6 +239,8 @@ interface ProductMetaEntry {
   tags?: string[];
 }
 
+const productBySlugCache = new Map<string, { value: Product | null; expiresAt: number }>();
+
 function invalidateTenantReadCaches(tenantId: string) {
   themeCache.delete(tenantId);
   pagesCache.delete(tenantId);
@@ -249,6 +251,11 @@ function invalidateTenantReadCaches(tenantId: string) {
   tenantByIdentifierCache.clear();
   tenantByHostCache.clear();
   defaultRootTenantCache = null;
+  for (const key of productBySlugCache.keys()) {
+    if (key.startsWith(`${tenantId}:`)) {
+      productBySlugCache.delete(key);
+    }
+  }
 }
 
 const VALID_SOCIAL_PLATFORMS = new Set<SocialPlatform>([
@@ -379,13 +386,33 @@ async function getTenantProductMetaMap(
   return map;
 }
 
-function mergeProductWithMeta(product: Product, metaMap: Record<string, ProductMetaEntry>): Product {
+function mergeProductWithMeta(
+  product: Product,
+  metaMap: Record<string, ProductMetaEntry>,
+  includeFullDetails = true
+): Product {
   const meta = metaMap[product.id];
   const shortDesc =
     (typeof product.short_description === "string" && product.short_description.trim()) ||
     meta?.short_description ||
     product.description ||
     "";
+  const images =
+    Array.isArray(product.images) && product.images.length > 0
+      ? product.images
+      : meta?.images ?? [];
+  const tags =
+    Array.isArray(product.tags) && product.tags.length > 0 ? product.tags : meta?.tags ?? [];
+
+  if (!includeFullDetails) {
+    return {
+      ...product,
+      short_description: shortDesc,
+      images,
+      tags,
+    };
+  }
+
   const longDesc =
     (typeof product.long_description === "string" && product.long_description.trim()) ||
     meta?.long_description ||
@@ -394,12 +421,6 @@ function mergeProductWithMeta(product: Product, metaMap: Record<string, ProductM
     product.before_after_image_url !== undefined && product.before_after_image_url !== null
       ? product.before_after_image_url
       : (meta?.before_after_image_url ?? null);
-  const images =
-    Array.isArray(product.images) && product.images.length > 0
-      ? product.images
-      : meta?.images ?? [];
-  const tags =
-    Array.isArray(product.tags) && product.tags.length > 0 ? product.tags : meta?.tags ?? [];
 
   return {
     ...product,
@@ -641,6 +662,7 @@ export interface ProductQueryOptions {
   onlyFeatured?: boolean;
   statusFilter?: "all" | "active" | "inactive" | "low_stock";
   sort?: "newest" | "price_asc" | "price_desc" | "title_asc";
+  includeFullDetails?: boolean;
 }
 
 export async function getPaginatedProducts(
@@ -722,11 +744,14 @@ export async function getPaginatedProducts(
   else if (opts.sort === "title_asc") query = query.order("title", { ascending: true });
   else query = query.order("created_at", { ascending: false });
 
+  const includeFullDetails = opts.includeFullDetails !== false;
   const { data, count, error } = await query.range(from, to);
   if (error) throw new Error(error.message);
 
   const metaMap = await getTenantProductMetaMap(opts.tenantId);
-  const enrichedItems = ((data as Product[]) ?? []).map((p) => mergeProductWithMeta(p, metaMap));
+  const enrichedItems = ((data as Product[]) ?? []).map((p) =>
+    mergeProductWithMeta(p, metaMap, includeFullDetails)
+  );
 
   const total = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -774,25 +799,38 @@ export async function getProductCategories(tenantId: string): Promise<string[]> 
 }
 
 export async function getProductBySlug(tenantId: string, slug: string): Promise<Product | null> {
-  if (!hasLiveSupabase()) {
-    const store = getDemoStore();
-    return (
-      store.products.find(
-        (p) => p.tenant_id === tenantId && p.slug.toLowerCase() === slug.toLowerCase()
-      ) ?? null
-    );
+  const cacheKey = `${tenantId}:${slug.toLowerCase()}`;
+  const cached = productBySlugCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
   }
 
-  const supabase = getClient();
-  const { data } = await supabase
-    .from("products")
-    .select("*")
-    .eq("tenant_id", tenantId)
-    .eq("slug", slug)
-    .maybeSingle();
-  if (!data) return null;
-  const metaMap = await getTenantProductMetaMap(tenantId);
-  return mergeProductWithMeta(data as Product, metaMap);
+  let result: Product | null = null;
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    result =
+      store.products.find(
+        (p) => p.tenant_id === tenantId && p.slug.toLowerCase() === slug.toLowerCase()
+      ) ?? null;
+  } else {
+    const supabase = getClient();
+    const { data } = await supabase
+      .from("products")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .eq("slug", slug)
+      .maybeSingle();
+    if (data) {
+      const metaMap = await getTenantProductMetaMap(tenantId);
+      result = mergeProductWithMeta(data as Product, metaMap, true);
+    }
+  }
+
+  productBySlugCache.set(cacheKey, {
+    value: result,
+    expiresAt: Date.now() + 15_000,
+  });
+  return result;
 }
 
 export async function createTenantProduct(
@@ -1889,7 +1927,10 @@ export async function getTenantRoiAnalytics(
   } else {
     const supabase = getClient();
     const [{ data: orders }, { data: expenses }] = await Promise.all([
-      supabase.from("orders").select("*").eq("tenant_id", tenantId),
+      supabase
+        .from("orders")
+        .select("status, total_amount, total_cost, created_at")
+        .eq("tenant_id", tenantId),
       supabase
         .from("marketing_expenses")
         .select("*")
@@ -1897,7 +1938,8 @@ export async function getTenantRoiAnalytics(
         .order("spend_date", { ascending: false }),
     ]);
 
-    const safeOrders = (orders as Order[]) ?? [];
+    const safeOrders =
+      (orders as Pick<Order, "status" | "total_amount" | "total_cost" | "created_at">[]) ?? [];
     const safeExpenses = (expenses as AdSpend[]) ?? [];
     result = {
       summary: computeRoiSummary(safeOrders, safeExpenses),

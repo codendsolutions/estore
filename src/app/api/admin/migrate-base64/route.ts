@@ -81,17 +81,69 @@ export async function POST() {
     }
   }
 
-  // 2. Migrate tenant_theme_settings.logo_url
-  const { data: themes } = await supabase
-    .from("tenant_theme_settings")
-    .select("id, logo_url")
-    .eq("tenant_id", tenant.id);
+  // 2. Migrate tenant_theme_settings.logo_url & tenants.logo_url
+  const [{ data: themes }, { data: tenantRow }] = await Promise.all([
+    supabase.from("tenant_theme_settings").select("id, logo_url").eq("tenant_id", tenant.id),
+    supabase.from("tenants").select("id, logo_url").eq("id", tenant.id).maybeSingle(),
+  ]);
 
   for (const t of themes || []) {
     if (typeof t.logo_url === "string" && t.logo_url.startsWith("data:image/")) {
       const url = await uploadDataUrl(supabase, tenant.id, "branding", t.logo_url);
       await supabase.from("tenant_theme_settings").update({ logo_url: url }).eq("id", t.id);
       migratedCount++;
+    }
+  }
+  if (typeof tenantRow?.logo_url === "string" && tenantRow.logo_url.startsWith("data:image/")) {
+    const url = await uploadDataUrl(supabase, tenant.id, "branding", tenantRow.logo_url);
+    await supabase.from("tenants").update({ logo_url: url }).eq("id", tenant.id);
+    migratedCount++;
+  }
+
+  // 3. Migrate base64 images stored inside tenant_pages (Before & After metadata & CMS page blocks)
+  const { data: pages } = await supabase
+    .from("tenant_pages")
+    .select("id, slug, blocks")
+    .eq("tenant_id", tenant.id);
+
+  async function migrateJsonImages(val: unknown, folder: string): Promise<{ next: unknown; dirty: boolean }> {
+    if (typeof val === "string" && val.startsWith("data:image/")) {
+      const url = await uploadDataUrl(supabase, tenant.id, folder, val);
+      if (url !== val) {
+        migratedCount++;
+        return { next: url, dirty: true };
+      }
+      return { next: val, dirty: false };
+    }
+    if (Array.isArray(val)) {
+      let dirty = false;
+      const arr: unknown[] = [];
+      for (const item of val) {
+        const res = await migrateJsonImages(item, folder);
+        if (res.dirty) dirty = true;
+        arr.push(res.next);
+      }
+      return { next: arr, dirty };
+    }
+    if (val && typeof val === "object") {
+      let dirty = false;
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+        const targetFolder = k === "before_after_image_url" ? "before-after" : folder;
+        const res = await migrateJsonImages(v, targetFolder);
+        if (res.dirty) dirty = true;
+        out[k] = res.next;
+      }
+      return { next: out, dirty };
+    }
+    return { next: val, dirty: false };
+  }
+
+  for (const page of pages || []) {
+    const folder = page.slug === "system-product-meta" ? "products" : "pages";
+    const migrated = await migrateJsonImages(page.blocks, folder);
+    if (migrated.dirty) {
+      await supabase.from("tenant_pages").update({ blocks: migrated.next }).eq("id", page.id);
     }
   }
 

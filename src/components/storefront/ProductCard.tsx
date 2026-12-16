@@ -61,6 +61,7 @@ export function ProductCard({
     >
       <Link
         href={`${basePath}/products/${product.slug}`}
+        prefetch={false}
         className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#f2ece0]"
       >
         <img
@@ -94,6 +95,7 @@ export function ProductCard({
       <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-3 text-center">
         <Link
           href={`${basePath}/products/${product.slug}`}
+          prefetch={false}
           className="line-clamp-2 text-base font-semibold tracking-tight text-slate-900 hover:underline"
         >
           {product.title}
@@ -190,6 +192,7 @@ export function ProductCard({
             </button>
             <Link
               href={`${basePath}/products/${product.slug}`}
+              prefetch={false}
               className="inline-flex flex-1 items-center justify-center rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               Buy it now

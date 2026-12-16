@@ -7,7 +7,8 @@ import {
   normalizeHost,
 } from "@/lib/supabase/edge-tenant";
 
-const STATIC_ASSET_REGEX = /\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2|css|js|map)$/i;
+const BOT_PROBE_REGEX =
+  /(?:^\/(?:\.env|\.git|wp-login\.php|wp-admin|wp-content|wp-includes|xmlrpc\.php|phpmyadmin|cgi-bin|vendor\/phpunit)|\.(?:php|asp|aspx|jsp|cgi|sql|bak|tar|gz|zip)$)/i;
 const PLATFORM_RESERVED_PREFIXES = new Set([
   "admin",
   "superadmin",
@@ -20,11 +21,15 @@ const PLATFORM_RESERVED_PREFIXES = new Set([
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
+  if (BOT_PROBE_REGEX.test(pathname)) {
+    return new NextResponse("Not Found", { status: 404 });
+  }
+
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/images") ||
     pathname.startsWith("/fonts") ||
-    STATIC_ASSET_REGEX.test(pathname)
+    /\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2|css|js|map)$/i.test(pathname)
   ) {
     return NextResponse.next();
   }

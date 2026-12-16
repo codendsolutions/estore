@@ -45,7 +45,10 @@ export function slugify(text: string): string {
  *   ROI % = ((Net Profit - Ad Spend) / Ad Spend) * 100
  * Excludes Cancelled orders from revenue/profit.
  */
-export function computeRoiSummary(orders: Order[], adSpends: AdSpend[]): RoiSummary {
+export function computeRoiSummary(
+  orders: Pick<Order, "status" | "total_amount" | "total_cost" | "created_at">[],
+  adSpends: Pick<AdSpend, "spend_date" | "amount">[]
+): RoiSummary {
   const activeOrders = orders.filter((o) => o.status !== "Cancelled");
   const totalRevenue = activeOrders.reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
   const totalCogs = activeOrders.reduce((sum, o) => sum + Number(o.total_cost || 0), 0);

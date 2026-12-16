@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
@@ -24,11 +25,11 @@ export async function getRequestHostOrigin(): Promise<{
   return { host, proto, origin: `${proto}://${host}` };
 }
 
-export async function getStorefrontRoutingContext(tenantParam: string): Promise<{
+export const getStorefrontRoutingContext = cache(async (tenantParam: string): Promise<{
   tenant: Tenant | null;
   basePath: string;
   isCustomDomain: boolean;
-}> {
+}> => {
   const headerStore = await headers();
   const headerTenantId = headerStore.get("x-tenant-id");
   const rawHost = headerStore.get("x-forwarded-host") || headerStore.get("host");
@@ -62,7 +63,7 @@ export async function getStorefrontRoutingContext(tenantParam: string): Promise<
   const tenant = await resolveTenantByIdentifier(tenantParam);
   const basePath = `/store/${tenant?.slug || tenantParam}`;
   return { tenant, basePath, isCustomDomain: false };
-}
+});
 
 export async function resolveApiStoreTenant(
   request: Request,
@@ -121,11 +122,11 @@ export async function resolveApiStoreTenant(
   return { ok: true, tenant, isCustomDomain: false };
 }
 
-export async function getActiveAdminContext(): Promise<{
+export const getActiveAdminContext = cache(async (): Promise<{
   tenant: Tenant | null;
   session: Awaited<ReturnType<typeof getTenantAdminSession>>;
   isCustomDomain: boolean;
-}> {
+}> => {
   const headerStore = await headers();
   const headerTenantId = headerStore.get("x-tenant-id");
   const headerTenantSlug = headerStore.get("x-tenant-slug");
@@ -152,7 +153,7 @@ export async function getActiveAdminContext(): Promise<{
   }
 
   return { tenant, session, isCustomDomain };
-}
+});
 
 export async function requireAdminPageAccess(permission: AdminPermission) {
   const { tenant, session, isCustomDomain } = await getActiveAdminContext();

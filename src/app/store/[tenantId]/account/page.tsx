@@ -56,6 +56,7 @@ export default async function CustomerAccountPage({
       page: 1,
       limit: 24,
       onlyActive: true,
+      includeFullDetails: false,
     }),
     Promise.resolve(getTenantLockState(tenant)),
   ]);

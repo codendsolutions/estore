@@ -34,7 +34,13 @@ export default async function RootStorefrontPage() {
   const basePath = isCustomOrDomainRoot ? "" : `/store/${tenant.slug}`;
   const [pages, productsResult, theme, categories, testimonials] = await Promise.all([
     getTenantPages(tenant.id),
-    getPaginatedProducts({ tenantId: tenant.id, page: 1, limit: 12, onlyActive: true }),
+    getPaginatedProducts({
+      tenantId: tenant.id,
+      page: 1,
+      limit: 12,
+      onlyActive: true,
+      includeFullDetails: false,
+    }),
     getTenantThemeSettings(tenant.id),
     getProductCategories(tenant.id),
     getTenantTestimonials(tenant.id, { onlyPublished: true }),

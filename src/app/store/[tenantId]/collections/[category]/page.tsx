@@ -32,6 +32,7 @@ export async function generateMetadata({
     limit,
     category: decodedCategory,
     onlyActive: true,
+    includeFullDetails: false,
   });
 
   return buildPaginatedSeoMetadata({
@@ -67,6 +68,7 @@ export default async function CollectionPage({
       limit,
       category: decodedCategory,
       onlyActive: true,
+      includeFullDetails: false,
     }),
     getTenantThemeSettings(tenant.id),
   ]);

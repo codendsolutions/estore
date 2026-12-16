@@ -40,6 +40,7 @@ export async function generateMetadata({
     category,
     onlyActive: true,
     sort,
+    includeFullDetails: false,
   });
 
   return buildPaginatedSeoMetadata({
@@ -80,6 +81,7 @@ export default async function StorefrontShopPage({
       category: category === "all" ? "" : category,
       onlyActive: true,
       sort,
+      includeFullDetails: false,
     }),
     getProductCategories(tenant.id),
     getTenantThemeSettings(tenant.id),
