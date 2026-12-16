@@ -74,59 +74,97 @@ function isUuid(val: string): boolean {
 // ============================================================================
 // Tenant Resolution & Theme
 // ============================================================================
+const tenantByIdentifierCache = new Map<string, { value: Tenant | null; expiresAt: number }>();
+const tenantByHostCache = new Map<string, { value: Tenant | null; expiresAt: number }>();
+let defaultRootTenantCache: { value: Tenant | null; expiresAt: number } | null = null;
+const roiAnalyticsCache = new Map<
+  string,
+  { value: { summary: RoiSummary; expenses: AdSpend[] }; expiresAt: number }
+>();
+
 export async function resolveTenantByIdentifier(identifier: string): Promise<Tenant | null> {
   const clean = identifier.trim();
   if (!clean) return null;
 
-  if (!hasLiveSupabase()) {
-    const store = getDemoStore();
-    return (
-      store.tenants.find(
-        (t) => t.id === clean || t.slug.toLowerCase() === clean.toLowerCase()
-      ) ?? null
-    );
+  const cacheKey = clean.toLowerCase();
+  const cached = tenantByIdentifierCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
   }
 
-  const supabase = getClient();
-  const query = supabase.from("tenants").select("*");
-  const { data } = isUuid(clean)
-    ? await query.eq("id", clean).maybeSingle()
-    : await query.eq("slug", clean.toLowerCase()).maybeSingle();
-  return (data as Tenant | null) ?? null;
+  let match: Tenant | null = null;
+  if (!hasLiveSupabase()) {
+    const store = getDemoStore();
+    match =
+      store.tenants.find(
+        (t) => t.id === clean || t.slug.toLowerCase() === clean.toLowerCase()
+      ) ?? null;
+  } else {
+    const supabase = getClient();
+    const query = supabase.from("tenants").select("*");
+    const { data } = isUuid(clean)
+      ? await query.eq("id", clean).maybeSingle()
+      : await query.eq("slug", clean.toLowerCase()).maybeSingle();
+    match = (data as Tenant | null) ?? null;
+  }
+
+  if (match) {
+    const expiry = Date.now() + SERVER_READ_CACHE_TTL_MS;
+    tenantByIdentifierCache.set(match.id.toLowerCase(), { value: match, expiresAt: expiry });
+    tenantByIdentifierCache.set(match.slug.toLowerCase(), { value: match, expiresAt: expiry });
+  }
+  return match;
 }
 
 export async function resolveDefaultRootTenant(): Promise<Tenant | null> {
+  if (defaultRootTenantCache && defaultRootTenantCache.expiresAt > Date.now()) {
+    return defaultRootTenantCache.value;
+  }
+
+  let result: Tenant | null = null;
   if (!hasLiveSupabase()) {
     const store = getDemoStore();
-    return (
+    result =
       store.tenants.find((t) => !t.is_suspended && t.slug !== "demo") ??
       store.tenants.find((t) => t.slug === "demo") ??
       store.tenants[0] ??
-      null
-    );
+      null;
+  } else {
+    const supabase = getClient();
+    const { data: brandTenant } = await supabase
+      .from("tenants")
+      .select("*")
+      .eq("is_suspended", false)
+      .neq("slug", "demo")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    result = brandTenant ? (brandTenant as Tenant) : await resolveTenantByIdentifier("demo");
   }
 
-  const supabase = getClient();
-  const { data: brandTenant } = await supabase
-    .from("tenants")
-    .select("*")
-    .eq("is_suspended", false)
-    .neq("slug", "demo")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (brandTenant) return brandTenant as Tenant;
-
-  return resolveTenantByIdentifier("demo");
+  if (result) {
+    defaultRootTenantCache = {
+      value: result,
+      expiresAt: Date.now() + SERVER_READ_CACHE_TTL_MS,
+    };
+  }
+  return result;
 }
 
 export async function resolveTenantByHost(rawHost: string | null): Promise<Tenant | null> {
   const host = normalizeHost(rawHost);
   if (!host) return null;
+
+  const cached = tenantByHostCache.get(host);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+
   const hostWithoutWww = host.startsWith("www.") ? host.slice(4) : host;
   const hostWithWww = host.startsWith("www.") ? host : `www.${host}`;
 
+  let result: Tenant | null = null;
   if (!hasLiveSupabase()) {
     const store = getDemoStore();
     const match = store.tenants.find(
@@ -138,32 +176,40 @@ export async function resolveTenantByHost(rawHost: string | null): Promise<Tenan
         t.subdomain?.toLowerCase() === host ||
         host.startsWith(`${t.slug.toLowerCase()}.`)
     );
-    return match ?? null;
-  }
-
-  const supabase = getClient();
-  const { data } = await supabase
-    .from("tenants")
-    .select("*")
-    .or(
-      `custom_domain.eq.${host},custom_domain.eq.${hostWithWww},root_domain.eq.${hostWithoutWww},root_domain.eq.${host},subdomain.eq.${host}`
-    )
-    .limit(1)
-    .maybeSingle();
-
-  if (data) return data as Tenant;
-
-  const subSlug = host.split(".")[0];
-  if (subSlug && subSlug !== "www" && subSlug !== "localhost") {
-    const { data: bySlug } = await supabase
+    result = match ?? null;
+  } else {
+    const supabase = getClient();
+    const { data } = await supabase
       .from("tenants")
       .select("*")
-      .eq("slug", subSlug)
+      .or(
+        `custom_domain.eq.${host},custom_domain.eq.${hostWithWww},root_domain.eq.${hostWithoutWww},root_domain.eq.${host},subdomain.eq.${host}`
+      )
+      .limit(1)
       .maybeSingle();
-    return (bySlug as Tenant | null) ?? null;
+
+    if (data) {
+      result = data as Tenant;
+    } else {
+      const subSlug = host.split(".")[0];
+      if (subSlug && subSlug !== "www" && subSlug !== "localhost") {
+        const { data: bySlug } = await supabase
+          .from("tenants")
+          .select("*")
+          .eq("slug", subSlug)
+          .maybeSingle();
+        result = (bySlug as Tenant | null) ?? null;
+      }
+    }
   }
 
-  return null;
+  if (result) {
+    const expiry = Date.now() + SERVER_READ_CACHE_TTL_MS;
+    tenantByHostCache.set(host, { value: result, expiresAt: expiry });
+    tenantByIdentifierCache.set(result.id.toLowerCase(), { value: result, expiresAt: expiry });
+    tenantByIdentifierCache.set(result.slug.toLowerCase(), { value: result, expiresAt: expiry });
+  }
+  return result;
 }
 
 const TESTIMONIALS_PAGE_SLUG = "system-testimonials";
@@ -199,6 +245,10 @@ function invalidateTenantReadCaches(tenantId: string) {
   testimonialsCache.delete(tenantId);
   categoriesCache.delete(tenantId);
   productMetaCache.delete(tenantId);
+  roiAnalyticsCache.delete(tenantId);
+  tenantByIdentifierCache.clear();
+  tenantByHostCache.clear();
+  defaultRootTenantCache = null;
 }
 
 const VALID_SOCIAL_PLATFORMS = new Set<SocialPlatform>([
@@ -1813,6 +1863,7 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
     { onConflict: "tenant_id,email" }
   );
 
+  roiAnalyticsCache.delete(tenant.id);
   return { ...(createdOrder as Order), items: orderItems };
 }
 
@@ -1822,31 +1873,43 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
 export async function getTenantRoiAnalytics(
   tenantId: string
 ): Promise<{ summary: RoiSummary; expenses: AdSpend[] }> {
+  const cached = roiAnalyticsCache.get(tenantId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+
+  let result: { summary: RoiSummary; expenses: AdSpend[] };
   if (!hasLiveSupabase()) {
     const store = getDemoStore();
     const orders = store.orders.filter((o) => o.tenant_id === tenantId);
     const expenses = store.marketingExpenses
       .filter((e) => e.tenant_id === tenantId)
       .sort((a, b) => b.spend_date.localeCompare(a.spend_date));
-    return { summary: computeRoiSummary(orders, expenses), expenses };
+    result = { summary: computeRoiSummary(orders, expenses), expenses };
+  } else {
+    const supabase = getClient();
+    const [{ data: orders }, { data: expenses }] = await Promise.all([
+      supabase.from("orders").select("*").eq("tenant_id", tenantId),
+      supabase
+        .from("marketing_expenses")
+        .select("*")
+        .eq("tenant_id", tenantId)
+        .order("spend_date", { ascending: false }),
+    ]);
+
+    const safeOrders = (orders as Order[]) ?? [];
+    const safeExpenses = (expenses as AdSpend[]) ?? [];
+    result = {
+      summary: computeRoiSummary(safeOrders, safeExpenses),
+      expenses: safeExpenses,
+    };
   }
 
-  const supabase = getClient();
-  const [{ data: orders }, { data: expenses }] = await Promise.all([
-    supabase.from("orders").select("*").eq("tenant_id", tenantId),
-    supabase
-      .from("marketing_expenses")
-      .select("*")
-      .eq("tenant_id", tenantId)
-      .order("spend_date", { ascending: false }),
-  ]);
-
-  const safeOrders = (orders as Order[]) ?? [];
-  const safeExpenses = (expenses as AdSpend[]) ?? [];
-  return {
-    summary: computeRoiSummary(safeOrders, safeExpenses),
-    expenses: safeExpenses,
-  };
+  roiAnalyticsCache.set(tenantId, {
+    value: result,
+    expiresAt: Date.now() + 20_000,
+  });
+  return result;
 }
 
 export async function addTenantMarketingExpense(
@@ -1889,6 +1952,7 @@ export async function addTenantMarketingExpense(
   if (error) throw new Error(error.message);
 
   await supabase.from("ad_spends").insert(record);
+  roiAnalyticsCache.delete(tenantId);
   return data as AdSpend;
 }
 
@@ -2499,6 +2563,7 @@ export async function updateTenantSubscriptionOrState(
   }
 
   invalidateEdgeTenantCache();
+  invalidateTenantReadCaches(existing.id);
   return data as Tenant;
 }
 

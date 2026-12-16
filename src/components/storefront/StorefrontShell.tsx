@@ -39,6 +39,7 @@ interface StorefrontShellProps {
   theme: TenantThemeSettings | null;
   basePath: string;
   categories?: string[];
+  navPages?: { slug: string; title: string }[];
   lockedMessage: string | null;
   children: React.ReactNode;
 }
@@ -47,6 +48,7 @@ export function StorefrontShell({
   tenant,
   theme,
   basePath,
+  navPages,
   lockedMessage,
   children,
 }: StorefrontShellProps) {
@@ -102,17 +104,21 @@ export function StorefrontShell({
 
   const homeHref = basePath || "/";
   const shopHref = `${basePath}/shop`;
-  const aboutHref = `${basePath}/pages/about`;
-  const contactHref = `${basePath}/pages/contact`;
+  const hasAdminPages = Array.isArray(navPages);
+  const middleCmsPages = hasAdminPages
+    ? navPages.filter((p) => p.slug !== "home" && p.slug !== "contact")
+    : [{ slug: "about", title: "About" }];
+  const contactNavPage = hasAdminPages
+    ? navPages.find((p) => p.slug === "contact")
+    : { slug: "contact", title: "Contact" };
+  const hasHomePage = hasAdminPages ? navPages.some((p) => p.slug === "home") : true;
 
   const isHomeActive = pathname === homeHref || pathname === `${basePath}/`;
-  const isAboutActive = pathname === aboutHref;
   const isProductsActive =
     pathname.startsWith(`${basePath}/shop`) ||
     pathname.startsWith(`${basePath}/collections`) ||
     pathname.startsWith(`${basePath}/products`);
-  const isTrackingActive = trackingOpen || pathname.startsWith(`${basePath}/tracking`);
-  const isContactActive = pathname === contactHref;
+  const isTrackingActive = trackingOpen || pathname.startsWith(`${basePath}/track`);
 
   const navItemClass = (active: boolean) =>
     `uppercase underline-offset-8 decoration-2 transition hover:underline ${active ? "underline" : ""
@@ -438,20 +444,29 @@ export function StorefrontShell({
             className={`items-center gap-5 text-xs font-semibold tracking-wider uppercase text-[#2d3b32] ${headerStyle === "centered" ? "hidden md:flex md:flex-1" : "hidden md:flex"
               }`}
           >
-            <Link
-              href={homeHref}
-              className={navItemClass(isHomeActive)}
-              style={{ color: isHomeActive ? primaryColor : undefined }}
-            >
-              Home
-            </Link>
-            <Link
-              href={aboutHref}
-              className={navItemClass(isAboutActive)}
-              style={{ color: isAboutActive ? primaryColor : undefined }}
-            >
-              About
-            </Link>
+            {hasHomePage && (
+              <Link
+                href={homeHref}
+                className={navItemClass(isHomeActive)}
+                style={{ color: isHomeActive ? primaryColor : undefined }}
+              >
+                Home
+              </Link>
+            )}
+            {middleCmsPages.map((pg) => {
+              const pgHref = `${basePath}/pages/${pg.slug}`;
+              const active = pathname === pgHref;
+              return (
+                <Link
+                  key={pg.slug}
+                  href={pgHref}
+                  className={navItemClass(active)}
+                  style={{ color: active ? primaryColor : undefined }}
+                >
+                  {pg.title}
+                </Link>
+              );
+            })}
             <Link
               href={shopHref}
               className={navItemClass(isProductsActive)}
@@ -461,18 +476,25 @@ export function StorefrontShell({
             </Link>
             <Link
               href={`${basePath}/track`}
-              className={navItemClass(pathname.startsWith(`${basePath}/track`))}
-              style={{ color: pathname.startsWith(`${basePath}/track`) ? primaryColor : undefined }}
+              className={navItemClass(isTrackingActive)}
+              style={{ color: isTrackingActive ? primaryColor : undefined }}
             >
               Tracking
             </Link>
-            <Link
-              href={contactHref}
-              className={navItemClass(isContactActive)}
-              style={{ color: isContactActive ? primaryColor : undefined }}
-            >
-              Contact
-            </Link>
+            {contactNavPage && (
+              <Link
+                href={`${basePath}/pages/${contactNavPage.slug}`}
+                className={navItemClass(pathname === `${basePath}/pages/${contactNavPage.slug}`)}
+                style={{
+                  color:
+                    pathname === `${basePath}/pages/${contactNavPage.slug}`
+                      ? primaryColor
+                      : undefined,
+                }}
+              >
+                {contactNavPage.title}
+              </Link>
+            )}
           </nav>
 
           {/* Brand Emblem & Wordmark */}
@@ -679,22 +701,31 @@ export function StorefrontShell({
             style={{ borderColor: "#e6decb" }}
           >
             <div className="flex flex-col gap-1 text-xs font-semibold tracking-wider uppercase text-[#2d3b32]">
-              <Link
-                href={homeHref}
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2.5 transition hover:bg-black/5"
-                style={{ color: isHomeActive ? primaryColor : undefined }}
-              >
-                Home
-              </Link>
-              <Link
-                href={aboutHref}
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2.5 transition hover:bg-black/5"
-                style={{ color: isAboutActive ? primaryColor : undefined }}
-              >
-                About
-              </Link>
+              {hasHomePage && (
+                <Link
+                  href={homeHref}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-lg px-3 py-2.5 transition hover:bg-black/5"
+                  style={{ color: isHomeActive ? primaryColor : undefined }}
+                >
+                  Home
+                </Link>
+              )}
+              {middleCmsPages.map((pg) => {
+                const pgHref = `${basePath}/pages/${pg.slug}`;
+                const active = pathname === pgHref;
+                return (
+                  <Link
+                    key={pg.slug}
+                    href={pgHref}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="rounded-lg px-3 py-2.5 transition hover:bg-black/5"
+                    style={{ color: active ? primaryColor : undefined }}
+                  >
+                    {pg.title}
+                  </Link>
+                );
+              })}
               <Link
                 href={shopHref}
                 onClick={() => setMobileMenuOpen(false)}
@@ -703,26 +734,29 @@ export function StorefrontShell({
               >
                 Products
               </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setTrackingError("");
-                  setTrackingOpen(true);
-                }}
-                className="rounded-lg px-3 py-2.5 text-left uppercase transition hover:bg-black/5"
+              <Link
+                href={`${basePath}/track`}
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2.5 transition hover:bg-black/5"
                 style={{ color: isTrackingActive ? primaryColor : undefined }}
               >
                 Tracking
-              </button>
-              <Link
-                href={contactHref}
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2.5 transition hover:bg-black/5"
-                style={{ color: isContactActive ? primaryColor : undefined }}
-              >
-                Contact
               </Link>
+              {contactNavPage && (
+                <Link
+                  href={`${basePath}/pages/${contactNavPage.slug}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-lg px-3 py-2.5 transition hover:bg-black/5"
+                  style={{
+                    color:
+                      pathname === `${basePath}/pages/${contactNavPage.slug}`
+                        ? primaryColor
+                        : undefined,
+                  }}
+                >
+                  {contactNavPage.title}
+                </Link>
+              )}
             </div>
           </nav>
         )}
@@ -1011,35 +1045,30 @@ export function StorefrontShell({
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              className="relative px-6 py-6 text-center text-[#faf7f2]"
-              style={{ backgroundColor: primaryColor }}
+              className="relative border-b px-6 py-5 text-center"
+              style={{
+                backgroundColor: "#faf7f2",
+                borderColor: accentColor,
+                color: primaryColor,
+              }}
             >
               <button
                 type="button"
                 onClick={() => setLoginOpen(false)}
                 aria-label="Close login modal"
-                className="absolute right-3 top-3 rounded-md p-1.5 text-white/80 hover:bg-white/10 hover:text-white"
+                className="absolute right-3 top-3 rounded-md p-1.5 text-slate-500 hover:bg-black/5 hover:text-slate-800"
               >
                 <X className="h-4 w-4" />
               </button>
 
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-white p-2 shadow-xs">
-                {brandLogoUrl ? (
-                  <img
-                    src={brandLogoUrl}
-                    alt={tenant.name}
-                    className="h-full w-full object-contain"
-                  />
-                ) : (
-                  <svg viewBox="0 0 40 22" className="h-5 w-9" aria-hidden="true">
-                    <path d="M20 19C16 11 9 6 2 7c3 7 10 12 18 12Z" fill={primaryColor} />
-                    <path d="M20 19C24 11 31 6 38 7c-3 7-10 12-18 12Z" fill={accentColor} />
-                  </svg>
-                )}
-              </div>
-
-              {!brandLogoUrl && (
-                <h2 className="font-editorial mt-3 text-2xl font-normal tracking-wide">
+              {brandLogoUrl ? (
+                <img
+                  src={brandLogoUrl}
+                  alt={tenant.name}
+                  className="mx-auto h-11 w-auto max-w-[220px] object-contain"
+                />
+              ) : (
+                <h2 className="font-editorial text-2xl font-normal tracking-wide">
                   {tenant.name}
                 </h2>
               )}

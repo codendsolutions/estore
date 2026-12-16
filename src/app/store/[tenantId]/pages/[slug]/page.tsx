@@ -82,16 +82,21 @@ export default async function StorefrontCmsPage({
     notFound();
   }
 
+  const slugLower = slug.toLowerCase();
+  const hasProductGrid = Boolean(page?.blocks?.some((b) => b.type === "product_grid"));
+
   return (
     <div className="py-4">
       <PageBlockRenderer
         blocks={page.blocks}
-        products={slug.toLowerCase() === "contact" ? [] : productsResult.items}
-        testimonials={slug.toLowerCase() === "contact" ? [] : undefined}
+        products={hasProductGrid ? productsResult.items : []}
+        testimonials={[]}
         tenant={tenant}
         theme={theme}
         basePath={basePath}
         locked={lock.locked}
+        isHomePage={false}
+        pageSlug={slugLower}
       />
     </div>
   );

@@ -251,6 +251,7 @@ export function AdminShell({
                   <Link
                     key={item.href}
                     href={href}
+                    prefetch={true}
                     onClick={() => setMobileSidebarOpen(false)}
                     className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium transition-colors ${
                       active
@@ -273,6 +274,7 @@ export function AdminShell({
         <div className="border-t border-slate-800 px-3 py-2">
           <Link
             href={toAdminHref("/admin/recycle-bin")}
+            prefetch={true}
             onClick={() => setMobileSidebarOpen(false)}
             className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium transition-colors ${
               isModuleActive("/admin/recycle-bin")

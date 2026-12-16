@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Check, Flower2, Leaf, Sparkles, Truck } from "lucide-react";
 import { ProductCard } from "@/components/storefront/ProductCard";
-import { ProductCarouselSection } from "@/components/storefront/ProductCarouselSection";
 import { HeroProductSlider } from "@/components/storefront/HeroProductSlider";
 import { FaqAccordion } from "@/components/storefront/FaqAccordion";
 import { ContactFormSection, InquiryFormSection } from "@/components/storefront/ContactFormSection";
@@ -60,6 +59,8 @@ export function PageBlockRenderer({
   basePath,
   locked,
   testimonials = [],
+  isHomePage = false,
+  pageSlug = "",
 }: {
   blocks: PageBlock[];
   products: Product[];
@@ -68,10 +69,13 @@ export function PageBlockRenderer({
   basePath: string;
   locked: boolean;
   testimonials?: Testimonial[];
+  isHomePage?: boolean;
+  pageSlug?: string;
 }) {
   const primaryColor = theme?.theme_color || tenant.theme_color || "#1d4332";
   const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
   const hasFeatureHighlights = blocks.some((b) => b.type === "feature_highlights");
+  const isAboutPage = pageSlug.toLowerCase() === "about";
   const activePromo = theme?.promo_codes?.find((p) => p.is_active);
   const promoHint = activePromo
     ? activePromo.discount_type === "percent"
@@ -83,9 +87,11 @@ export function PageBlockRenderer({
     <div>
       {blocks.map((block) => {
         if (block.type === "hero_banner") {
-          const href = block.data.ctaHref.startsWith("/")
+          const href = block.data.ctaHref?.startsWith("/")
             ? `${basePath}${block.data.ctaHref}`
-            : block.data.ctaHref;
+            : block.data.ctaHref || `${basePath}/shop`;
+          const ctaText = block.data.ctaLabel?.trim() || "";
+          const showMedia = !isAboutPage && (isHomePage || Boolean(block.data.videoUrl || block.data.imageUrl));
 
           return (
             <section
@@ -94,7 +100,7 @@ export function PageBlockRenderer({
               style={{ backgroundColor: "#e9e3d8", borderColor: "#dfd7c6" }}
             >
               <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-8 sm:gap-8 sm:px-6 sm:py-10 md:grid-cols-12 md:py-14">
-                <div className="md:col-span-6">
+                <div className={showMedia ? "md:col-span-6" : "md:col-span-12"}>
                   {block.data.badge && (
                     <p
                       className="text-xs font-semibold tracking-[0.2em] uppercase"
@@ -109,51 +115,65 @@ export function PageBlockRenderer({
                   >
                     {block.data.headline}
                   </h1>
-                  <p className="mt-3 text-xs font-medium tracking-widest uppercase text-[#3f4a42] sm:mt-4 sm:text-sm">
-                    {block.data.subheadline}
-                  </p>
+                  {block.data.subheadline && (
+                    <p className="mt-3 text-xs font-medium tracking-widest uppercase text-[#3f4a42] sm:mt-4 sm:text-sm">
+                      {block.data.subheadline}
+                    </p>
+                  )}
                   {block.data.shortDescription && (
                     <p className="mt-2 text-xs font-medium text-slate-700 sm:text-sm">
                       {block.data.shortDescription}
                     </p>
                   )}
                   {block.data.description && (
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                    <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-slate-600 sm:text-sm">
                       {block.data.description}
                     </p>
                   )}
-                  <div className="mt-6 flex flex-wrap gap-3 sm:mt-7">
-                    <Link
-                      href={href}
-                      style={{ backgroundColor: primaryColor }}
-                      className="inline-flex w-full items-center justify-center rounded-lg px-6 py-3 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 sm:w-auto"
-                    >
-                      {block.data.ctaLabel}
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="md:col-span-6">
-                  {block.data.videoUrl ? (
-                    <div className="relative overflow-hidden rounded-2xl bg-[#f6f2ea] shadow-sm">
-                      <video
-                        src={block.data.videoUrl}
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        className="aspect-[4/3] w-full object-cover"
-                      />
+                  {ctaText && (
+                    <div className="mt-6 flex flex-wrap gap-3 sm:mt-7">
+                      <Link
+                        href={href}
+                        style={{ backgroundColor: primaryColor }}
+                        className="inline-flex w-full items-center justify-center rounded-lg px-6 py-3 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 sm:w-auto"
+                      >
+                        {ctaText}
+                      </Link>
                     </div>
-                  ) : (
-                    <HeroProductSlider
-                      products={products}
-                      basePath={basePath}
-                      fallbackImageUrl={block.data.imageUrl}
-                      fallbackAlt={block.data.headline}
-                    />
                   )}
                 </div>
+
+                {showMedia && (
+                  <div className="md:col-span-6">
+                    {block.data.videoUrl ? (
+                      <div className="relative overflow-hidden rounded-2xl bg-[#f6f2ea] shadow-sm">
+                        <video
+                          src={block.data.videoUrl}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          className="aspect-[4/3] w-full object-cover"
+                        />
+                      </div>
+                    ) : isHomePage ? (
+                      <HeroProductSlider
+                        products={products}
+                        basePath={basePath}
+                        fallbackImageUrl={block.data.imageUrl}
+                        fallbackAlt={block.data.headline}
+                      />
+                    ) : (
+                      <div className="overflow-hidden rounded-2xl bg-[#f6f2ea] shadow-sm">
+                        <img
+                          src={block.data.imageUrl}
+                          alt={block.data.headline}
+                          className="aspect-[4/3] w-full object-cover"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </section>
           );
@@ -376,30 +396,7 @@ export function PageBlockRenderer({
 
         return null;
       })}
-      {!hasFeatureHighlights && (
-        <>
-          <ProductCarouselSection
-            title="Featured Products"
-            subtitle="Handpicked favorites marked featured by our team"
-            products={products.filter((p) => p.is_active && p.is_featured)}
-            basePath={basePath}
-            currency={tenant.currency}
-            primaryColor={primaryColor}
-            accentColor={accentColor}
-          />
-          <ProductCarouselSection
-            title="Products"
-            subtitle="Explore our complete collection by category"
-            products={products.filter((p) => p.is_active && !p.is_featured)}
-            basePath={basePath}
-            currency={tenant.currency}
-            primaryColor={primaryColor}
-            accentColor={accentColor}
-            showCategoryTabs
-          />
-        </>
-      )}
-      {!hasFeatureHighlights && (
+      {isHomePage && !hasFeatureHighlights && (
         <TestimonialsSection
           tenantId={tenant.id}
           initialTestimonials={testimonials}

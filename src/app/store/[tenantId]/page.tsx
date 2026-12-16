@@ -94,6 +94,8 @@ export default async function StorefrontHomePage({
       basePath={basePath}
       locked={lock.locked}
       testimonials={testimonials}
+      isHomePage
+      pageSlug="home"
     />
   );
 }

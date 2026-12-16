@@ -84,28 +84,27 @@ export function AdminLoginClient({
         style={{ borderColor: accentColor }}
       >
         <div
-          className="flex flex-col items-center justify-center px-6 py-8 text-center text-[#faf7f2] sm:px-8 sm:py-12 md:col-span-5"
-          style={{ backgroundColor: primaryColor }}
+          className="flex flex-col items-center justify-center border-b px-6 py-8 text-center sm:px-8 sm:py-12 md:col-span-5 md:border-b-0 md:border-r"
+          style={{ backgroundColor: "#faf7f2", borderColor: "#e6decb", color: primaryColor }}
         >
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-white p-2.5 shadow-xs">
-            {logoUrl ? (
-              <img
-                src={logoUrl}
-                alt={brandName}
-                className="h-full w-full object-contain"
-              />
-            ) : (
-              <svg viewBox="0 0 40 22" className="h-6 w-10" aria-hidden="true">
-                <path d="M20 19C16 11 9 6 2 7c3 7 10 12 18 12Z" fill={primaryColor} />
-                <path d="M20 19C24 11 31 6 38 7c-3 7-10 12-18 12Z" fill={accentColor} />
-              </svg>
-            )}
-          </div>
-          <h1 className="font-editorial mt-4 text-2xl font-normal tracking-wide sm:text-3xl">
-            {brandName}
-          </h1>
+          {logoUrl ? (
+            <img
+              src={logoUrl}
+              alt={brandName}
+              className="mx-auto h-14 w-auto max-w-[220px] object-contain"
+            />
+          ) : (
+            <h1 className="font-editorial text-2xl font-normal tracking-wide sm:text-3xl">
+              {brandName}
+            </h1>
+          )}
+          {logoUrl && (
+            <h1 className="font-editorial mt-4 text-xl font-normal tracking-wide sm:text-2xl">
+              {brandName}
+            </h1>
+          )}
           {initialTenant?.tagline && (
-            <p className="mt-2 max-w-xs text-xs leading-relaxed opacity-85 sm:text-sm">
+            <p className="mt-2 max-w-xs text-xs leading-relaxed text-slate-600 sm:text-sm">
               {initialTenant.tagline}
             </p>
           )}

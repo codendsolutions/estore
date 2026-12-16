@@ -7,6 +7,7 @@ import {
   getPaginatedProducts,
   getProductCategories,
   getTenantPageBySlug,
+  getTenantPages,
   getTenantTestimonials,
   getTenantThemeSettings,
   resolveDefaultRootTenant,
@@ -31,13 +32,17 @@ export default async function RootStorefrontPage() {
   }
 
   const basePath = isCustomOrDomainRoot ? "" : `/store/${tenant.slug}`;
-  const [homePage, productsResult, theme, categories, testimonials] = await Promise.all([
-    getTenantPageBySlug(tenant.id, "home"),
+  const [pages, productsResult, theme, categories, testimonials] = await Promise.all([
+    getTenantPages(tenant.id),
     getPaginatedProducts({ tenantId: tenant.id, page: 1, limit: 12, onlyActive: true }),
     getTenantThemeSettings(tenant.id),
     getProductCategories(tenant.id),
     getTenantTestimonials(tenant.id, { onlyPublished: true }),
   ]);
+  const homePage = pages.find((p) => p.slug.toLowerCase() === "home") ?? (await getTenantPageBySlug(tenant.id, "home"));
+  const navPages = pages
+    .filter((p) => p.is_published !== false)
+    .map((p) => ({ slug: p.slug, title: p.title }));
 
   const lock = getTenantLockState(tenant);
   const blocks = normalizeHomeBlocks(
@@ -74,6 +79,7 @@ export default async function RootStorefrontPage() {
         theme={theme}
         basePath={basePath}
         categories={categories}
+        navPages={navPages}
         lockedMessage={lock.locked ? lock.message : null}
       >
         <PageBlockRenderer
@@ -84,6 +90,8 @@ export default async function RootStorefrontPage() {
           basePath={basePath}
           locked={lock.locked}
           testimonials={testimonials}
+          isHomePage
+          pageSlug="home"
         />
       </StorefrontShell>
     </CartProvider>
