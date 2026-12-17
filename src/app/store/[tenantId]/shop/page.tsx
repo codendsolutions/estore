@@ -102,10 +102,10 @@ export default async function StorefrontShopPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#dfd7c6] pb-5 sm:flex-row sm:items-end">
-        <div>
+      <div className="flex flex-row items-center justify-between gap-3 border-b border-[#dfd7c6] pb-5 sm:items-end">
+        <div className="min-w-0 flex-1">
           <h1
-            className="font-editorial text-2xl font-bold tracking-wide uppercase sm:text-3xl"
+            className="font-editorial text-xl font-bold tracking-wide uppercase sm:text-3xl"
             style={{ color: primaryColor }}
           >
             {featured

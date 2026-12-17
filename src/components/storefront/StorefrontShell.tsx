@@ -838,9 +838,9 @@ export function StorefrontShell({
       <main className="flex-1">{children}</main>
 
       <footer className="mt-10 text-[#f6f2ea] max-md:sticky max-md:bottom-0 max-md:z-30 sm:mt-12" style={{ backgroundColor: primaryColor }}>
-        <div className="mx-auto w-full max-w-6xl px-4 py-3 text-[11px] font-light tracking-wide sm:px-6 sm:py-5 sm:text-xs">
-          <div className="flex flex-col items-center justify-between gap-2 text-center sm:flex-row sm:gap-3 sm:text-left">
-            <div className="flex items-center justify-center sm:flex-1 sm:justify-start">
+        <div className="mx-auto w-full max-w-6xl px-4 py-4 text-[11px] font-light tracking-wide sm:px-6 sm:py-5 sm:text-xs">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-1 items-center justify-start text-left">
               <Link href={`${basePath}/pages/privacy`} className="font-light transition hover:opacity-75">
                 Privacy Policy
               </Link>
@@ -860,7 +860,7 @@ export function StorefrontShell({
               </span>
             </div>
 
-            <div className="flex shrink-0 items-center justify-center gap-4 sm:flex-1 sm:justify-end">
+            <div className="flex flex-1 shrink-0 items-center justify-end gap-4">
               {resolveThemeSocialLinks(theme).map((social) => (
                 <a
                   key={social.id}
@@ -1549,7 +1549,7 @@ export function StorefrontShell({
           rel="noopener noreferrer"
           aria-label={`Chat on WhatsApp with ${tenant.name}`}
           title={`WhatsApp Chat (${tenant.name})`}
-          className="animate-whatsapp-float fixed bottom-32 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 hover:bg-[#1ebe5d] sm:bottom-28 sm:right-6 md:bottom-28 md:right-7"
+          className="animate-whatsapp-float fixed bottom-36 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 hover:bg-[#1ebe5d] sm:bottom-32 sm:right-6 md:bottom-28 md:right-7"
         >
           <svg
             viewBox="0 0 32 32"

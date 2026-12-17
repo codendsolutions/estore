@@ -146,7 +146,7 @@ export function ContactFormSection({
             </div>
 
             {socialLinks.length > 0 && (
-              <div className="flex flex-wrap items-center gap-4 pt-2">
+              <div className="flex flex-wrap items-center justify-center gap-4 pt-2 md:justify-start">
                 {socialLinks.map((social) => (
                   <a
                     key={social.id}
