@@ -801,7 +801,7 @@ export function AdminProductsClient({
                       Sales Strategy &amp; Multi-Offer Buttons
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      Single Unit uses Sale Price ({currency} {price || 0}). Add custom offer buttons (e.g. Buy 1 Get 1 Free).
+                      Single Unit uses Sale Price ({currency} {price || 0}). Enter per-unit price &amp; total Qty — Buy X Get Y offers automatically multiply by paid qty X.
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">

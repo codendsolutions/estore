@@ -32,7 +32,7 @@ export function FaqAccordion({
       className="py-10"
       style={resolvedBg !== "transparent" ? { backgroundColor: resolvedBg } : undefined}
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <h2
           className={`tracking-wide uppercase ${getTextFieldClasses(fieldStyles?.title, {
             size: "text-xl",
