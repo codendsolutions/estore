@@ -24,6 +24,7 @@ import {
   parsePhoneValue,
 } from "@/lib/phone";
 import { computeRoiSummary, slugify } from "@/lib/utils";
+import { resolveVariantOfferPricing } from "@/lib/offer-utils";
 import type {
   AdSpend,
   AdminPermission,
@@ -1716,6 +1717,7 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
   const now = new Date().toISOString();
   const orderId = crypto.randomUUID();
   const orderNumber = `ORD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const trackingNumber = `TRK-${Date.now().toString().slice(-6)}${Math.floor(100 + Math.random() * 900)}`;
 
   if (!hasLiveSupabase()) {
     const store = getDemoStore();
@@ -1732,7 +1734,7 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
       const variant = item.variantId
         ? product.variants.find((v) => v.id === item.variantId)
         : undefined;
-      const unitPrice = product.price + (variant?.priceDelta ?? 0);
+      const unitPrice = resolveVariantOfferPricing(product.price, variant).perUnitPrice;
       const lineTotal = unitPrice * qty;
       subtotal += lineTotal;
       totalCost += product.cost_price * qty;
@@ -1809,8 +1811,8 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
       postal_code: input.postal_code?.trim() || "",
       payment_method: input.payment_method,
       status: "Pending",
-      tracking_number: null,
-      tracking_enabled: false,
+      tracking_number: trackingNumber,
+      tracking_enabled: true,
       subtotal,
       discount_amount: discountAmount,
       promo_code: appliedPromoCode,
@@ -1879,7 +1881,7 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
     const variant = item.variantId
       ? product.variants.find((v) => v.id === item.variantId)
       : undefined;
-    const unitPrice = Number(product.price) + Number(variant?.priceDelta ?? 0);
+    const unitPrice = resolveVariantOfferPricing(Number(product.price), variant).perUnitPrice;
     const unitCost = Number(product.cost_price) || 0;
     const lineTotal = unitPrice * qty;
 
@@ -1923,8 +1925,8 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
       postal_code: input.postal_code?.trim() || "",
       payment_method: input.payment_method,
       status: "Pending",
-      tracking_number: null,
-      tracking_enabled: false,
+      tracking_number: trackingNumber,
+      tracking_enabled: true,
       subtotal,
       discount_amount: discountAmount,
       promo_code: appliedPromoCode,
@@ -1973,7 +1975,7 @@ export async function createStorefrontOrder(input: CheckoutInput): Promise<Order
     { onConflict: "tenant_id,email" }
   );
 
-  roiAnalyticsCache.delete(tenant.id);
+  invalidateTenantReadCaches(tenant.id);
   return { ...(createdOrder as Order), items: orderItems };
 }
 

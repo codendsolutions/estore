@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { inferOfferQuantity } from "@/lib/offer-utils";
 import { compressAndUploadImage } from "@/lib/media-upload";
 import type { PaginatedResult, Product } from "@/types/store";
 
@@ -68,7 +69,7 @@ export function AdminProductsClient({
   const [beforeAfterImageUrl, setBeforeAfterImageUrl] = useState("");
   const [longDescription, setLongDescription] = useState("");
   const [uploadingBeforeAfter, setUploadingBeforeAfter] = useState(false);
-  const [offers, setOffers] = useState<{ id: string; label: string; price: string }[]>([]);
+  const [offers, setOffers] = useState<{ id: string; label: string; price: string; quantity: string }[]>([]);
   const [images, setImages] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
@@ -151,6 +152,7 @@ export function AdminProductsClient({
         id: v.id,
         label: v.name,
         price: String(Number(p.price) + Number(v.priceDelta || 0)),
+        quantity: String(inferOfferQuantity(v)),
       }))
     );
     const initialImgs =
@@ -272,6 +274,7 @@ export function AdminProductsClient({
           sku: `${autoSku}-O${idx + 1}`,
           stock: baseStock,
           priceDelta: (Number(o.price) || basePrice) - basePrice,
+          quantity: Math.max(1, Math.floor(Number(o.quantity) || 1)),
         })),
       is_active: isActive,
       is_featured: isFeatured,
@@ -809,6 +812,7 @@ export function AdminProductsClient({
                             id: `offer-${Date.now()}`,
                             label: "Buy 1 Get 1 Free",
                             price: price || "2500",
+                            quantity: "2",
                           },
                         ])
                       }
@@ -825,6 +829,7 @@ export function AdminProductsClient({
                             id: `offer-${Date.now()}`,
                             label: "",
                             price: price || "2500",
+                            quantity: "1",
                           },
                         ])
                       }
@@ -865,7 +870,22 @@ export function AdminProductsClient({
                             )
                           }
                           placeholder={`Price (${currency})`}
-                          className="h-8 w-28 rounded-md border border-slate-200 bg-white px-2.5 text-xs focus:border-blue-500 focus:outline-none"
+                          className="h-8 w-24 rounded-md border border-slate-200 bg-white px-2.5 text-xs focus:border-blue-500 focus:outline-none"
+                        />
+                        <input
+                          type="number"
+                          min={1}
+                          value={offer.quantity}
+                          onChange={(e) =>
+                            setOffers((prev) =>
+                              prev.map((o, i) =>
+                                i === idx ? { ...o, quantity: e.target.value } : o
+                              )
+                            )
+                          }
+                          title="Order Quantity"
+                          placeholder="Qty"
+                          className="h-8 w-16 rounded-md border border-slate-200 bg-white px-2 text-xs focus:border-blue-500 focus:outline-none"
                         />
                         <button
                           type="button"

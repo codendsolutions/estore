@@ -13,7 +13,30 @@ import type {
   Tenant,
   TenantThemeSettings,
   Testimonial,
+  TextFieldStyle,
 } from "@/types/store";
+
+function getTextFieldClasses(
+  style: TextFieldStyle | undefined,
+  defaults: { size: string; weight: string; align?: string }
+): string {
+  const sizeMap: Record<NonNullable<TextFieldStyle["size"]>, string> = {
+    sm: "text-xs sm:text-sm",
+    base: "text-sm sm:text-base",
+    lg: "text-lg sm:text-xl",
+    xl: "text-2xl sm:text-4xl",
+  };
+  const alignMap: Record<NonNullable<TextFieldStyle["align"]>, string> = {
+    left: "text-left",
+    center: "text-center",
+    right: "text-right",
+  };
+  const sizeCls = style?.size ? sizeMap[style.size] : defaults.size;
+  const weightCls =
+    style?.bold === true ? "font-bold" : style?.bold === false ? "font-normal" : defaults.weight;
+  const alignCls = style?.align ? alignMap[style.align] : defaults.align || "";
+  return `${sizeCls} ${weightCls} ${alignCls}`.trim();
+}
 
 export function normalizeHomeBlocks(blocks: PageBlock[]): PageBlock[] {
   const withoutFixedEditorial = blocks.filter((block) => block.type !== "editorial_cards");
@@ -74,6 +97,8 @@ export function PageBlockRenderer({
 }) {
   const primaryColor = theme?.theme_color || tenant.theme_color || "#1d4332";
   const accentColor = theme?.accent_color || tenant.accent_color || "#c5a869";
+  const pageBg = theme?.background_color || "#f6f2ea";
+  const cardSurfaceBg = `color-mix(in srgb, ${pageBg} 72%, white)`;
   const hasFeatureHighlights = blocks.some((b) => b.type === "feature_highlights");
   const isAboutPage = pageSlug.toLowerCase() === "about";
   const activePromo = theme?.promo_codes?.find((p) => p.is_active);
@@ -103,30 +128,51 @@ export function PageBlockRenderer({
                 <div className={showMedia ? "md:col-span-6" : "md:col-span-12"}>
                   {block.data.badge && (
                     <p
-                      className="text-xs font-semibold tracking-[0.2em] uppercase"
+                      className={`tracking-[0.2em] uppercase ${getTextFieldClasses(
+                        block.data.fieldStyles?.badge,
+                        { size: "text-xs", weight: "font-semibold" }
+                      )}`}
                       style={{ color: accentColor }}
                     >
                       {block.data.badge}
                     </p>
                   )}
                   <h1
-                    className="mt-2 text-2xl leading-[1.15] font-semibold tracking-tight uppercase sm:text-4xl lg:text-5xl"
+                    className={`mt-2 leading-[1.15] tracking-tight uppercase ${getTextFieldClasses(
+                      block.data.fieldStyles?.headline,
+                      { size: "text-2xl sm:text-4xl lg:text-5xl", weight: "font-semibold" }
+                    )}`}
                     style={{ color: primaryColor }}
                   >
                     {block.data.headline}
                   </h1>
                   {block.data.subheadline && (
-                    <p className="mt-3 text-xs font-medium tracking-widest uppercase text-[#3f4a42] sm:mt-4 sm:text-sm">
+                    <p
+                      className={`mt-3 tracking-widest uppercase text-[#3f4a42] sm:mt-4 ${getTextFieldClasses(
+                        block.data.fieldStyles?.subheadline,
+                        { size: "text-xs sm:text-sm", weight: "font-medium" }
+                      )}`}
+                    >
                       {block.data.subheadline}
                     </p>
                   )}
                   {block.data.shortDescription && (
-                    <p className="mt-2 text-xs font-medium text-slate-700 sm:text-sm">
+                    <p
+                      className={`mt-2 text-slate-700 ${getTextFieldClasses(
+                        block.data.fieldStyles?.shortDescription,
+                        { size: "text-xs sm:text-sm", weight: "font-medium" }
+                      )}`}
+                    >
                       {block.data.shortDescription}
                     </p>
                   )}
                   {block.data.description && (
-                    <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-slate-600 sm:text-sm">
+                    <p
+                      className={`mt-1.5 whitespace-pre-line leading-relaxed text-slate-600 ${getTextFieldClasses(
+                        block.data.fieldStyles?.description,
+                        { size: "text-xs sm:text-sm", weight: "font-normal" }
+                      )}`}
+                    >
                       {block.data.description}
                     </p>
                   )}
@@ -237,12 +283,15 @@ export function PageBlockRenderer({
           return (
             <div key={block.id}>
               <section
-                className="border-y bg-white py-10"
-                style={{ borderColor: "#e6decb" }}
+                className="border-y py-10"
+                style={{ borderColor: "#e6decb", backgroundColor: cardSurfaceBg }}
               >
                 <div className="mx-auto max-w-5xl px-4 sm:px-6">
                   <h2
-                    className="text-center text-lg font-medium tracking-[0.16em] uppercase"
+                    className={`tracking-[0.16em] uppercase ${getTextFieldClasses(
+                      block.data.fieldStyles?.title,
+                      { size: "text-lg", weight: "font-medium", align: "text-center" }
+                    )}`}
                     style={{ color: primaryColor }}
                   >
                     {block.data.title}
@@ -309,13 +358,23 @@ export function PageBlockRenderer({
               <div className="flex flex-col items-center justify-between gap-2 text-center sm:flex-row sm:text-left">
                 <div>
                   <h2
-                    className="font-editorial text-xl font-normal tracking-wide uppercase"
+                    className={`font-editorial tracking-wide uppercase ${getTextFieldClasses(
+                      block.data.fieldStyles?.title,
+                      { size: "text-xl", weight: "font-bold" }
+                    )}`}
                     style={{ color: primaryColor }}
                   >
                     {block.data.title}
                   </h2>
                   {block.data.subtitle && (
-                    <p className="mt-0.5 text-xs text-slate-500">{block.data.subtitle}</p>
+                    <p
+                      className={`mt-0.5 text-slate-500 ${getTextFieldClasses(
+                        block.data.fieldStyles?.subtitle,
+                        { size: "text-xs", weight: "font-normal" }
+                      )}`}
+                    >
+                      {block.data.subtitle}
+                    </p>
                   )}
                 </div>
                 <Link
@@ -348,16 +407,24 @@ export function PageBlockRenderer({
           return (
             <section key={block.id} className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
               <div
-                className="rounded-2xl border bg-white p-7 shadow-xs"
-                style={{ borderColor: accentColor }}
+                className="rounded-2xl border p-7 shadow-xs"
+                style={{ borderColor: accentColor, backgroundColor: cardSurfaceBg }}
               >
                 <h2
-                  className="font-editorial text-xl font-normal tracking-wide"
+                  className={`font-editorial tracking-wide ${getTextFieldClasses(
+                    block.data.fieldStyles?.title,
+                    { size: "text-xl", weight: "font-bold" }
+                  )}`}
                   style={{ color: primaryColor }}
                 >
                   {block.data.title}
                 </h2>
-                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">
+                <p
+                  className={`mt-3 whitespace-pre-line leading-relaxed text-slate-600 ${getTextFieldClasses(
+                    block.data.fieldStyles?.body,
+                    { size: "text-sm", weight: "font-normal" }
+                  )}`}
+                >
                   {block.data.body}
                 </p>
               </div>

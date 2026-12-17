@@ -16,6 +16,7 @@ export async function GET(
     const trackingNumber =
       searchParams.get("trackingNumber")?.trim() ||
       searchParams.get("code")?.trim() ||
+      searchParams.get("orderNumber")?.trim() ||
       "";
 
     if (!trackingNumber) {
@@ -36,7 +37,7 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({ tracking });
+    return NextResponse.json({ tracking, order: tracking });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to look up tracking." },

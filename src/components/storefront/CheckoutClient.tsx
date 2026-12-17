@@ -260,6 +260,14 @@ export function CheckoutClient({
           Thank you for shopping with {tenantName}. Order reference:{" "}
           <strong className="text-slate-900">{placedOrder.order_number}</strong>.
         </p>
+        {placedOrder.tracking_number && (
+          <p className="mt-1.5 text-xs text-slate-700">
+            Tracking #:{" "}
+            <code className="rounded bg-slate-100 px-2 py-0.5 font-mono font-bold text-slate-900">
+              {placedOrder.tracking_number}
+            </code>
+          </p>
+        )}
         {createdAccountNow && (
           <p className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
             Your Customer Account has been created and signed in! Manage all orders and rewards inside your Customer Portal.

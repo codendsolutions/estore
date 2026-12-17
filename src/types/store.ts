@@ -125,6 +125,7 @@ export interface EditorialCardItem {
 export interface EditorialCardsBlockData {
   title?: string;
   items: EditorialCardItem[];
+  fieldStyles?: Record<string, TextFieldStyle>;
 }
 
 export interface HeroBannerBlockData {
@@ -137,6 +138,7 @@ export interface HeroBannerBlockData {
   ctaHref: string;
   imageUrl: string;
   videoUrl?: string;
+  fieldStyles?: Record<string, TextFieldStyle>;
 }
 
 export interface ProductGridBlockData {
@@ -145,6 +147,7 @@ export interface ProductGridBlockData {
   limit: number;
   onlyFeatured?: boolean;
   categoryFilter?: string;
+  fieldStyles?: Record<string, TextFieldStyle>;
 }
 
 export interface FeatureHighlightItem {
@@ -157,11 +160,13 @@ export interface FeatureHighlightItem {
 export interface FeatureHighlightsBlockData {
   title: string;
   items: FeatureHighlightItem[];
+  fieldStyles?: Record<string, TextFieldStyle>;
 }
 
 export interface RichTextBlockData {
   title: string;
   body: string;
+  fieldStyles?: Record<string, TextFieldStyle>;
 }
 
 export interface FaqItem {
@@ -172,6 +177,7 @@ export interface FaqItem {
 export interface FaqBlockData {
   title: string;
   items: FaqItem[];
+  fieldStyles?: Record<string, TextFieldStyle>;
 }
 
 export interface ContactFormBlockData {
@@ -181,10 +187,14 @@ export interface ContactFormBlockData {
   subheading?: string;
   description?: string;
   address?: string;
+  addressIconUrl?: string;
   phone?: string;
+  phoneIconUrl?: string;
   email?: string;
+  emailIconUrl?: string;
   mapEmbedUrl?: string;
   formHeading?: string;
+  fieldStyles?: Record<string, TextFieldStyle>;
 }
 
 export interface InquiryFormBlockData {
@@ -194,6 +204,7 @@ export interface InquiryFormBlockData {
   subjectLabel?: string;
   messageLabel?: string;
   submitLabel?: string;
+  fieldStyles?: Record<string, TextFieldStyle>;
 }
 
 export type PageBlock =
@@ -219,12 +230,19 @@ export interface StorePage {
   updated_at: string;
 }
 
+export interface TextFieldStyle {
+  size?: "sm" | "base" | "lg" | "xl";
+  bold?: boolean;
+  align?: "left" | "center" | "right";
+}
+
 export interface ProductVariant {
   id: string;
   name: string;
   sku: string;
   stock: number;
   priceDelta: number;
+  quantity?: number;
 }
 
 export interface Product {

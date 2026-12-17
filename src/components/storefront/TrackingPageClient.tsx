@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PackageCheck, Search, Truck } from "lucide-react";
 
 interface TrackResult {
@@ -11,6 +11,7 @@ interface TrackResult {
   customer_name?: string;
   city?: string;
   created_at?: string;
+  updated_at?: string;
 }
 
 export function TrackingPageClient({
@@ -20,33 +21,61 @@ export function TrackingPageClient({
   tenantId: string;
   primaryColor: string;
 }) {
-  const [orderNumber, setOrderNumber] = useState("");
+  const [trackingCode, setTrackingCode] = useState("");
+  const [activeCode, setActiveCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<TrackResult | null>(null);
 
+  const fetchTracking = useCallback(
+    async (code: string, silent = false) => {
+      if (!code.trim()) return;
+      if (!silent) {
+        setLoading(true);
+        setError("");
+      }
+      try {
+        const res = await fetch(
+          `/api/store/${tenantId}/track?trackingNumber=${encodeURIComponent(code.trim())}`,
+          { cache: "no-store" }
+        );
+        const data = await res.json();
+        const found = data.tracking || data.order;
+        if (!res.ok || !found) {
+          if (!silent) {
+            setResult(null);
+            setError(data.error || "Tracking details not found. Please check your tracking number.");
+          }
+        } else {
+          setResult(found);
+          if (!silent) setError("");
+        }
+      } catch {
+        if (!silent) setError("Unable to fetch tracking details right now.");
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [tenantId]
+  );
+
   async function handleTrack(e: React.FormEvent) {
     e.preventDefault();
-    if (!orderNumber.trim()) return;
-    setLoading(true);
-    setError("");
-    setResult(null);
-    try {
-      const res = await fetch(
-        `/api/store/${tenantId}/track?orderNumber=${encodeURIComponent(orderNumber.trim())}`
-      );
-      const data = await res.json();
-      if (!res.ok || !data.order) {
-        setError(data.error || "Order not found. Please check your order number.");
-      } else {
-        setResult(data.order);
-      }
-    } catch {
-      setError("Unable to fetch tracking details right now.");
-    } finally {
-      setLoading(false);
-    }
+    const code = trackingCode.trim();
+    if (!code) return;
+    setActiveCode(code);
+    await fetchTracking(code, false);
   }
+
+  useEffect(() => {
+    if (!activeCode || !result) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void fetchTracking(activeCode, true);
+      }
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [activeCode, result, fetchTracking]);
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
@@ -65,7 +94,7 @@ export function TrackingPageClient({
             Track Your Order
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Enter your order number below to check live dispatch and delivery status.
+            Enter your tracking number below for realtime dispatch and delivery status.
           </p>
         </div>
 
@@ -75,9 +104,9 @@ export function TrackingPageClient({
             <input
               type="text"
               required
-              value={orderNumber}
-              onChange={(e) => setOrderNumber(e.target.value)}
-              placeholder="e.g. ORD-1001"
+              value={trackingCode}
+              onChange={(e) => setTrackingCode(e.target.value)}
+              placeholder="e.g. TRK-123456"
               className="h-10 w-full rounded-lg border border-slate-200 pl-9 pr-3 text-xs focus:border-slate-400 focus:outline-none"
             />
           </div>
@@ -100,7 +129,14 @@ export function TrackingPageClient({
         {result && (
           <div className="mt-6 space-y-3 rounded-xl border border-[#e6decb] bg-[#faf7f2] p-4 text-xs">
             <div className="flex items-center justify-between border-b border-[#e6decb] pb-2.5">
-              <span className="font-bold text-slate-900">{result.order_number}</span>
+              <div>
+                <span className="font-bold text-slate-900">
+                  {result.tracking_number || result.order_number}
+                </span>
+                {result.tracking_number && (
+                  <p className="text-[10px] text-slate-500">Order: {result.order_number}</p>
+                )}
+              </div>
               <span
                 className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
                 style={{ backgroundColor: primaryColor }}
@@ -124,11 +160,9 @@ export function TrackingPageClient({
                 <strong className="text-slate-800">Courier:</strong> {result.courier_company}
               </p>
             )}
-            {result.tracking_number && (
-              <p className="text-slate-600">
-                <strong className="text-slate-800">Tracking #:</strong> {result.tracking_number}
-              </p>
-            )}
+            <p className="text-[10px] text-emerald-700">
+              ● Live status auto-syncing every 10s
+            </p>
           </div>
         )}
       </div>

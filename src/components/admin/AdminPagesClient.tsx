@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   ArrowDown,
   ArrowUp,
   Code2,
@@ -25,7 +28,109 @@ import type {
   ProductGridBlockData,
   RichTextBlockData,
   StorePage,
+  TextFieldStyle,
 } from "@/types/store";
+
+function FieldStyleBar({
+  value,
+  disabled,
+  onChange,
+}: {
+  value?: TextFieldStyle;
+  disabled?: boolean;
+  onChange: (next: TextFieldStyle) => void;
+}) {
+  const sizes: { key: NonNullable<TextFieldStyle["size"]>; label: string }[] = [
+    { key: "sm", label: "S" },
+    { key: "base", label: "M" },
+    { key: "lg", label: "L" },
+    { key: "xl", label: "XL" },
+  ];
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-1">
+      <div className="inline-flex overflow-hidden rounded border border-slate-200 bg-slate-50">
+        {sizes.map((s) => (
+          <button
+            key={s.key}
+            type="button"
+            disabled={disabled}
+            onClick={() =>
+              onChange({ ...value, size: value?.size === s.key ? undefined : s.key })
+            }
+            className={`px-1.5 py-0.5 text-[10px] font-medium transition ${
+              value?.size === s.key
+                ? "bg-slate-800 text-white"
+                : "text-slate-600 hover:bg-white"
+            }`}
+            title={`Text size: ${s.label}`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onChange({ ...value, bold: !value?.bold })}
+        className={`rounded border px-1.5 py-0.5 text-[10px] font-bold transition ${
+          value?.bold
+            ? "border-slate-800 bg-slate-800 text-white"
+            : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-white"
+        }`}
+        title="Toggle Bold"
+      >
+        B
+      </button>
+      <div className="inline-flex overflow-hidden rounded border border-slate-200 bg-slate-50">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() =>
+            onChange({ ...value, align: value?.align === "left" ? undefined : "left" })
+          }
+          className={`p-1 transition ${
+            value?.align === "left"
+              ? "bg-slate-800 text-white"
+              : "text-slate-600 hover:bg-white"
+          }`}
+          title="Align Left"
+        >
+          <AlignLeft className="h-3 w-3" />
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() =>
+            onChange({ ...value, align: value?.align === "center" ? undefined : "center" })
+          }
+          className={`p-1 transition ${
+            value?.align === "center"
+              ? "bg-slate-800 text-white"
+              : "text-slate-600 hover:bg-white"
+          }`}
+          title="Align Center"
+        >
+          <AlignCenter className="h-3 w-3" />
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() =>
+            onChange({ ...value, align: value?.align === "right" ? undefined : "right" })
+          }
+          className={`p-1 transition ${
+            value?.align === "right"
+              ? "bg-slate-800 text-white"
+              : "text-slate-600 hover:bg-white"
+          }`}
+          title="Align Right"
+        >
+          <AlignRight className="h-3 w-3" />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 const BLOCK_LABELS: Record<PageBlockType, string> = {
   hero_banner: "Hero Banner",
@@ -872,6 +977,16 @@ export function AdminPagesClient({
                               }
                               className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
                             />
+                            <FieldStyleBar
+                              value={block.data.fieldStyles?.heading}
+                              disabled={locked}
+                              onChange={(next) =>
+                                updateBlockData<ContactFormBlockData>(idx, {
+                                  ...block.data,
+                                  fieldStyles: { ...block.data.fieldStyles, heading: next },
+                                })
+                              }
+                            />
                           </div>
                           <div>
                             <label className="block text-[11px] font-medium text-slate-600">
@@ -888,6 +1003,16 @@ export function AdminPagesClient({
                                 })
                               }
                               className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
+                            />
+                            <FieldStyleBar
+                              value={block.data.fieldStyles?.subheading}
+                              disabled={locked}
+                              onChange={(next) =>
+                                updateBlockData<ContactFormBlockData>(idx, {
+                                  ...block.data,
+                                  fieldStyles: { ...block.data.fieldStyles, subheading: next },
+                                })
+                              }
                             />
                           </div>
                           <div className="sm:col-span-2">
@@ -906,6 +1031,16 @@ export function AdminPagesClient({
                               }
                               className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
                             />
+                            <FieldStyleBar
+                              value={block.data.fieldStyles?.description}
+                              disabled={locked}
+                              onChange={(next) =>
+                                updateBlockData<ContactFormBlockData>(idx, {
+                                  ...block.data,
+                                  fieldStyles: { ...block.data.fieldStyles, description: next },
+                                })
+                              }
+                            />
                           </div>
                           <div>
                             <label className="block text-[11px] font-medium text-slate-600">
@@ -923,6 +1058,51 @@ export function AdminPagesClient({
                               }
                               className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
                             />
+                            <div className="mt-1.5 flex items-center gap-2">
+                              {block.data.addressIconUrl && (
+                                <img
+                                  src={block.data.addressIconUrl}
+                                  alt="Address icon"
+                                  className="h-5 w-5 rounded border border-slate-200 object-contain"
+                                />
+                              )}
+                              <label className="cursor-pointer rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-100">
+                                {block.data.addressIconUrl ? "Change Icon" : "Upload Icon"}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  disabled={locked}
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    e.target.value = "";
+                                    if (!file) return;
+                                    const url = await compressAndUploadImage(file, "pages").catch(() => "");
+                                    if (url) {
+                                      updateBlockData<ContactFormBlockData>(idx, {
+                                        ...block.data,
+                                        addressIconUrl: url,
+                                      });
+                                    }
+                                  }}
+                                />
+                              </label>
+                              {block.data.addressIconUrl && (
+                                <button
+                                  type="button"
+                                  disabled={locked}
+                                  onClick={() =>
+                                    updateBlockData<ContactFormBlockData>(idx, {
+                                      ...block.data,
+                                      addressIconUrl: "",
+                                    })
+                                  }
+                                  className="text-[10px] text-rose-600 hover:underline"
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </div>
                           </div>
                           <div>
                             <label className="block text-[11px] font-medium text-slate-600">
@@ -940,6 +1120,51 @@ export function AdminPagesClient({
                               }
                               className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
                             />
+                            <div className="mt-1.5 flex items-center gap-2">
+                              {block.data.phoneIconUrl && (
+                                <img
+                                  src={block.data.phoneIconUrl}
+                                  alt="Phone icon"
+                                  className="h-5 w-5 rounded border border-slate-200 object-contain"
+                                />
+                              )}
+                              <label className="cursor-pointer rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-100">
+                                {block.data.phoneIconUrl ? "Change Icon" : "Upload Icon"}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  disabled={locked}
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    e.target.value = "";
+                                    if (!file) return;
+                                    const url = await compressAndUploadImage(file, "pages").catch(() => "");
+                                    if (url) {
+                                      updateBlockData<ContactFormBlockData>(idx, {
+                                        ...block.data,
+                                        phoneIconUrl: url,
+                                      });
+                                    }
+                                  }}
+                                />
+                              </label>
+                              {block.data.phoneIconUrl && (
+                                <button
+                                  type="button"
+                                  disabled={locked}
+                                  onClick={() =>
+                                    updateBlockData<ContactFormBlockData>(idx, {
+                                      ...block.data,
+                                      phoneIconUrl: "",
+                                    })
+                                  }
+                                  className="text-[10px] text-rose-600 hover:underline"
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </div>
                           </div>
                           <div>
                             <label className="block text-[11px] font-medium text-slate-600">
@@ -957,6 +1182,51 @@ export function AdminPagesClient({
                               }
                               className="mt-1 h-8 w-full rounded-md border border-slate-200 px-2.5 text-xs"
                             />
+                            <div className="mt-1.5 flex items-center gap-2">
+                              {block.data.emailIconUrl && (
+                                <img
+                                  src={block.data.emailIconUrl}
+                                  alt="Email icon"
+                                  className="h-5 w-5 rounded border border-slate-200 object-contain"
+                                />
+                              )}
+                              <label className="cursor-pointer rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-100">
+                                {block.data.emailIconUrl ? "Change Icon" : "Upload Icon"}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  disabled={locked}
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    e.target.value = "";
+                                    if (!file) return;
+                                    const url = await compressAndUploadImage(file, "pages").catch(() => "");
+                                    if (url) {
+                                      updateBlockData<ContactFormBlockData>(idx, {
+                                        ...block.data,
+                                        emailIconUrl: url,
+                                      });
+                                    }
+                                  }}
+                                />
+                              </label>
+                              {block.data.emailIconUrl && (
+                                <button
+                                  type="button"
+                                  disabled={locked}
+                                  onClick={() =>
+                                    updateBlockData<ContactFormBlockData>(idx, {
+                                      ...block.data,
+                                      emailIconUrl: "",
+                                    })
+                                  }
+                                  className="text-[10px] text-rose-600 hover:underline"
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </div>
                           </div>
                           <div>
                             <label className="block text-[11px] font-medium text-slate-600">
@@ -1088,6 +1358,13 @@ function HeroBlockEditor({
           onChange={(e) => onChange({ ...data, badge: e.target.value })}
           className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
         />
+        <FieldStyleBar
+          value={data.fieldStyles?.badge}
+          disabled={locked}
+          onChange={(next) =>
+            onChange({ ...data, fieldStyles: { ...data.fieldStyles, badge: next } })
+          }
+        />
       </div>
       <div>
         <label className="block text-[11px] font-medium text-slate-600">Headline</label>
@@ -1098,6 +1375,13 @@ function HeroBlockEditor({
           onChange={(e) => onChange({ ...data, headline: e.target.value })}
           className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
         />
+        <FieldStyleBar
+          value={data.fieldStyles?.headline}
+          disabled={locked}
+          onChange={(next) =>
+            onChange({ ...data, fieldStyles: { ...data.fieldStyles, headline: next } })
+          }
+        />
       </div>
       <div className="sm:col-span-2">
         <label className="block text-[11px] font-medium text-slate-600">Subheadline</label>
@@ -1107,6 +1391,13 @@ function HeroBlockEditor({
           disabled={locked}
           onChange={(e) => onChange({ ...data, subheadline: e.target.value })}
           className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
+        />
+        <FieldStyleBar
+          value={data.fieldStyles?.subheadline}
+          disabled={locked}
+          onChange={(next) =>
+            onChange({ ...data, fieldStyles: { ...data.fieldStyles, subheadline: next } })
+          }
         />
       </div>
       <div className="sm:col-span-2">
@@ -1119,6 +1410,16 @@ function HeroBlockEditor({
           placeholder="Brief highlight..."
           className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
         />
+        <FieldStyleBar
+          value={data.fieldStyles?.shortDescription}
+          disabled={locked}
+          onChange={(next) =>
+            onChange({
+              ...data,
+              fieldStyles: { ...data.fieldStyles, shortDescription: next },
+            })
+          }
+        />
       </div>
       <div className="sm:col-span-2">
         <label className="block text-[11px] font-medium text-slate-600">Description</label>
@@ -1129,6 +1430,13 @@ function HeroBlockEditor({
           onChange={(e) => onChange({ ...data, description: e.target.value })}
           placeholder="Detailed hero description..."
           className="mt-1 w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+        />
+        <FieldStyleBar
+          value={data.fieldStyles?.description}
+          disabled={locked}
+          onChange={(next) =>
+            onChange({ ...data, fieldStyles: { ...data.fieldStyles, description: next } })
+          }
         />
       </div>
       <div>
@@ -1384,6 +1692,13 @@ function ProductGridEditor({
           onChange={(e) => onChange({ ...data, title: e.target.value })}
           className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
         />
+        <FieldStyleBar
+          value={data.fieldStyles?.title}
+          disabled={locked}
+          onChange={(next) =>
+            onChange({ ...data, fieldStyles: { ...data.fieldStyles, title: next } })
+          }
+        />
       </div>
       <div>
         <label className="block text-[11px] font-medium text-slate-600">Subtitle</label>
@@ -1393,6 +1708,13 @@ function ProductGridEditor({
           disabled={locked}
           onChange={(e) => onChange({ ...data, subtitle: e.target.value })}
           className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
+        />
+        <FieldStyleBar
+          value={data.fieldStyles?.subtitle}
+          disabled={locked}
+          onChange={(next) =>
+            onChange({ ...data, fieldStyles: { ...data.fieldStyles, subtitle: next } })
+          }
         />
       </div>
       <div>
@@ -1451,6 +1773,13 @@ function FeatureHighlightsEditor({
           disabled={locked}
           onChange={(e) => onChange({ ...data, title: e.target.value })}
           className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
+        />
+        <FieldStyleBar
+          value={data.fieldStyles?.title}
+          disabled={locked}
+          onChange={(next) =>
+            onChange({ ...data, fieldStyles: { ...data.fieldStyles, title: next } })
+          }
         />
       </div>
       <div className="space-y-2">
@@ -1575,6 +1904,13 @@ function RichTextEditor({
           onChange={(e) => onChange({ ...data, title: e.target.value })}
           className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
         />
+        <FieldStyleBar
+          value={data.fieldStyles?.title}
+          disabled={locked}
+          onChange={(next) =>
+            onChange({ ...data, fieldStyles: { ...data.fieldStyles, title: next } })
+          }
+        />
       </div>
       <div>
         <label className="block text-[11px] font-medium text-slate-600">Body Copy</label>
@@ -1584,6 +1920,13 @@ function RichTextEditor({
           disabled={locked}
           onChange={(e) => onChange({ ...data, body: e.target.value })}
           className="mt-1 w-full rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs"
+        />
+        <FieldStyleBar
+          value={data.fieldStyles?.body}
+          disabled={locked}
+          onChange={(next) =>
+            onChange({ ...data, fieldStyles: { ...data.fieldStyles, body: next } })
+          }
         />
       </div>
     </div>

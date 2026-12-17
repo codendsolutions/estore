@@ -86,6 +86,15 @@ export function AdminOrdersClient({
     setStatus(initialQuery.status);
   }, [initialQuery.q, initialQuery.status]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && !busyId) {
+        router.refresh();
+      }
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [busyId, router]);
+
   const pathname = usePathname() || "/admin/orders";
   function navigateFilters(nextStatus: string, nextQ = q) {
     const params = new URLSearchParams();
@@ -309,32 +318,9 @@ export function AdminOrdersClient({
                       <td className="px-4 py-3">
                         <div className="flex flex-col gap-1.5">
                           <div className="flex items-center gap-1.5">
-                            <input
-                              type="text"
-                              inputMode="text"
-                              value={draft}
-                              disabled={locked || isBusy}
-                              onChange={(e) =>
-                                setTrackingDrafts((prev) => ({
-                                  ...prev,
-                                  [order.id]: e.target.value,
-                                }))
-                              }
-                              placeholder="TRK-MZ-1004"
-                              className="h-7 w-32 rounded-md border border-slate-200 bg-white px-2 font-mono text-[11px] text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
-                            />
-                            <button
-                              type="button"
-                              disabled={locked || isBusy}
-                              onClick={() =>
-                                patchOrder(order.id, {
-                                  tracking_number: draft.trim() || null,
-                                })
-                              }
-                              className="h-7 cursor-pointer rounded-md border border-emerald-600 bg-emerald-600 px-2.5 text-[11px] font-medium text-white shadow-xs hover:bg-emerald-700 disabled:opacity-50"
-                            >
-                              Save
-                            </button>
+                            <span className="inline-flex h-7 items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 font-mono text-[11px] font-semibold text-slate-900">
+                              {order.tracking_number || draft || "Auto-assigned"}
+                            </span>
                             {savedId === order.id && (
                               <Check className="h-3.5 w-3.5 text-emerald-600" />
                             )}

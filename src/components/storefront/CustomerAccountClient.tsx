@@ -123,6 +123,7 @@ export function CustomerAccountClient({
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [profile, setProfile] = useState<CustomerAccount | null>(initialProfile);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [statusNotice, setStatusNotice] = useState<string>("");
   const [pointsSummary, setPointsSummary] = useState<CustomerPointsSummary | null>(
     initialPointsSummary
   );
@@ -209,7 +210,21 @@ export function CustomerAccountClient({
         setProfile(json.profile);
         setPointsSummary(json.pointsSummary ?? null);
         if (Array.isArray(json.orders)) {
-          setOrders(json.orders);
+          setOrders((prev) => {
+            const prevById = new Map(prev.map((o) => [o.id, o.status]));
+            const changed = json.orders!.find((o) => {
+              const oldStatus = prevById.get(o.id);
+              return oldStatus && oldStatus !== o.status;
+            });
+            if (changed) {
+              setStatusNotice(
+                `Order ${changed.order_number} status updated to ${changed.status}${
+                  changed.tracking_number ? ` (Tracking: ${changed.tracking_number})` : ""
+                }`
+              );
+            }
+            return json.orders!;
+          });
         }
         const activeTag = document.activeElement?.tagName;
         const isTyping = activeTag && ["INPUT", "TEXTAREA", "SELECT"].includes(activeTag);
@@ -233,9 +248,16 @@ export function CustomerAccountClient({
       lastSyncAt = Date.now();
       void syncPortal();
     };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        lastSyncAt = Date.now();
+        void syncPortal();
+      }
+    }, 15_000);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;
+      window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [authenticated, tenant.id, tenant.currency]);
@@ -832,6 +854,19 @@ export function CustomerAccountClient({
           )}
         </button>
       </div>
+
+      {statusNotice && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800 shadow-xs">
+          <span>🔔 {statusNotice}</span>
+          <button
+            type="button"
+            onClick={() => setStatusNotice("")}
+            className="text-[11px] font-semibold underline hover:opacity-80"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[240px_1fr] lg:items-stretch">
         {/* Customer Portal Left Sidebar (Desktop) */}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ShoppingBag, Sparkles, Tag } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
+import { resolveVariantOfferPricing } from "@/lib/offer-utils";
 import { formatCurrency } from "@/lib/utils";
 import type { Product } from "@/types/store";
 
@@ -28,9 +29,13 @@ export function ProductCard({
   const variants = product.variants ?? [];
   const [selectedVariantId, setSelectedVariantId] = useState<string>("");
   const activeVariant = variants.find((v) => v.id === selectedVariantId) ?? null;
-  const price = Number(product.price) + Number(activeVariant?.priceDelta ?? 0);
+  const { offerQty, offerTotalPrice, perUnitPrice } = resolveVariantOfferPricing(
+    product.price,
+    activeVariant
+  );
+  const price = offerTotalPrice;
   const compareAt = product.compare_at_price
-    ? Number(product.compare_at_price) + Number(activeVariant?.priceDelta ?? 0)
+    ? Number(product.compare_at_price) * offerQty
     : null;
   const hasDiscount = Boolean(compareAt && compareAt > price);
   const savings = hasDiscount && compareAt ? compareAt - price : 0;
@@ -48,9 +53,9 @@ export function ProductCard({
       imageUrl: product.image_url,
       variantId: activeVariant?.id ?? null,
       variantName: activeVariant?.name ?? null,
-      unitPrice: price,
+      unitPrice: perUnitPrice,
       maxStock: effectiveStock,
-      quantity: 1,
+      quantity: offerQty,
     });
   }
 
@@ -71,24 +76,26 @@ export function ProductCard({
           decoding="async"
           className="h-full w-full object-contain p-2 transition duration-300 group-hover:scale-105"
         />
-        <span className="absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold tracking-wider uppercase text-slate-700 backdrop-blur">
+        <span className="absolute left-2 top-2 max-w-[44%] truncate rounded-full bg-white/95 px-2 py-0.5 text-[9px] font-semibold tracking-wider uppercase text-slate-700 backdrop-blur">
           {product.category}
         </span>
 
-        <div className="absolute right-2.5 top-2.5 flex flex-col items-end gap-1">
+        <div className="absolute right-2 top-2 flex max-w-[52%] flex-col items-end gap-1">
           {discountPct > 0 && (
-            <span className="inline-flex animate-pulse items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase text-white shadow-xs">
-              <Tag className="h-2.5 w-2.5" />
-              Save {formatCurrency(savings, currency)} · {discountPct}% OFF
+            <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-rose-600 px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase text-white shadow-xs">
+              <Tag className="h-2.5 w-2.5 shrink-0" />
+              <span className="truncate">
+                Save {formatCurrency(savings, currency)} · {discountPct}% OFF
+              </span>
             </span>
           )}
           {product.is_featured && (
             <span
-              className="inline-flex animate-pulse items-center gap-1 rounded-full border border-amber-300/60 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase text-white shadow-xs"
+              className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-amber-300/60 px-2 py-0.5 text-[9px] font-semibold tracking-wider uppercase text-white shadow-xs"
               style={{ backgroundColor: primaryColor }}
             >
-              <Sparkles className="h-2.5 w-2.5 text-amber-300" />
-              Featured
+              <Sparkles className="h-2.5 w-2.5 shrink-0 text-amber-300" />
+              <span className="truncate">Featured</span>
             </span>
           )}
         </div>
@@ -155,11 +162,7 @@ export function ProductCard({
                   : "text-emerald-700"
             }`}
           >
-            {effectiveStock <= 0
-              ? "Out of Stock 0"
-              : effectiveStock <= 5
-                ? `Only ${effectiveStock} left`
-                : `In Stock ${effectiveStock}`}
+            Available Stock: {effectiveStock}
           </span>
         </div>
 
