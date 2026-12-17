@@ -839,7 +839,7 @@ export function StorefrontShell({
 
       <main className="flex-1">{children}</main>
 
-      <footer className="mt-10 text-[#f6f2ea] sm:mt-12" style={{ backgroundColor: primaryColor }}>
+      <footer className="text-[#f6f2ea]" style={{ backgroundColor: primaryColor }}>
         <div className="mx-auto w-full max-w-6xl px-4 py-4 text-[11px] font-light tracking-wide sm:px-6 sm:py-5 sm:text-xs">
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-1 items-center justify-start text-left">

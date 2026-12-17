@@ -56,7 +56,7 @@ export default async function StorefrontCmsPage({
 
   if ((!page || !page.is_published) && slug.toLowerCase() === "privacy") {
     return (
-      <div className="py-4">
+      <div>
         <PageBlockRenderer
           blocks={[
             {
@@ -86,7 +86,7 @@ export default async function StorefrontCmsPage({
   const hasProductGrid = Boolean(page?.blocks?.some((b) => b.type === "product_grid"));
 
   return (
-    <div className="py-4">
+    <div>
       <PageBlockRenderer
         blocks={page.blocks}
         products={hasProductGrid ? productsResult.items : []}
