@@ -1549,7 +1549,7 @@ export function StorefrontShell({
           rel="noopener noreferrer"
           aria-label={`Chat on WhatsApp with ${tenant.name}`}
           title={`WhatsApp Chat (${tenant.name})`}
-          className="animate-whatsapp-float fixed bottom-36 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 hover:bg-[#1ebe5d] sm:bottom-32 sm:right-6 md:bottom-28 md:right-7"
+          className="animate-whatsapp-float fixed bottom-24 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 hover:bg-[#1ebe5d] sm:bottom-24 sm:right-6 md:bottom-24 md:right-7"
         >
           <svg
             viewBox="0 0 32 32"
