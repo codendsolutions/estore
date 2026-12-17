@@ -429,54 +429,55 @@ export function StorefrontShell({
 
   return (
     <div
-      className="flex min-h-screen flex-col overflow-x-hidden text-slate-900"
+      className="flex min-h-screen flex-col overflow-x-clip text-slate-900"
       style={{ backgroundColor: pageBg }}
     >
-      <div
-        className="overflow-hidden py-2 text-xs font-normal tracking-wider uppercase text-[#faf7f2]"
-        style={{
-          backgroundColor:
-            (theme as { announcement_bg_color?: string } | null)?.announcement_bg_color ||
-            primaryColor,
-        }}
-      >
+      <div className="sticky top-0 z-30">
         <div
-          className="animate-marquee flex w-max whitespace-nowrap"
+          className="overflow-hidden py-2 text-xs font-normal tracking-wider uppercase text-[#faf7f2]"
           style={{
-            animationDuration: `${(theme as { announcement_speed?: number } | null)?.announcement_speed || 18}s`,
+            backgroundColor:
+              (theme as { announcement_bg_color?: string } | null)?.announcement_bg_color ||
+              primaryColor,
           }}
         >
-          {[0, 1].map((dup) => (
-            <div key={dup} className="flex shrink-0 items-center gap-8 px-4">
-              {[0, 1, 2].map((rep) => (
-                <span key={rep} className="inline-flex items-center gap-8">
-                  <span>{theme?.announcement_bar || tenant.tagline}</span>
-                  <span aria-hidden="true" style={{ color: accentColor }}>
-                    •
+          <div
+            className="animate-marquee flex w-max whitespace-nowrap"
+            style={{
+              animationDuration: `${(theme as { announcement_speed?: number } | null)?.announcement_speed || 18}s`,
+            }}
+          >
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex shrink-0 items-center gap-8 px-4">
+                {[0, 1, 2].map((rep) => (
+                  <span key={rep} className="inline-flex items-center gap-8">
+                    <span>{theme?.announcement_bar || tenant.tagline}</span>
+                    <span aria-hidden="true" style={{ color: accentColor }}>
+                      •
+                    </span>
                   </span>
-                </span>
-              ))}
-            </div>
-          ))}
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
 
-      {lockedMessage && (
-        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-medium text-amber-900">
-          <span className="inline-flex items-center gap-1.5">
-            <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
-            {lockedMessage}
-          </span>
-        </div>
-      )}
+        {lockedMessage && (
+          <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-medium text-amber-900">
+            <span className="inline-flex items-center gap-1.5">
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+              {lockedMessage}
+            </span>
+          </div>
+        )}
 
-      <header
-        className="sticky top-0 z-30 border-b backdrop-blur"
-        style={{
-          backgroundColor: "rgba(250, 247, 242, 0.96)",
-          borderColor: "#e6decb",
-        }}
-      >
+        <header
+          className="border-b backdrop-blur"
+          style={{
+            backgroundColor: "rgba(250, 247, 242, 0.96)",
+            borderColor: "#e6decb",
+          }}
+        >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5">
           {/* Mobile Hamburger Trigger */}
           <div className="flex shrink-0 items-center md:hidden">
@@ -833,11 +834,12 @@ export function StorefrontShell({
             </div>
           </nav>
         )}
-      </header>
+        </header>
+      </div>
 
       <main className="flex-1">{children}</main>
 
-      <footer className="mt-10 text-[#f6f2ea] max-md:sticky max-md:bottom-0 max-md:z-30 sm:mt-12" style={{ backgroundColor: primaryColor }}>
+      <footer className="mt-10 text-[#f6f2ea] sm:mt-12" style={{ backgroundColor: primaryColor }}>
         <div className="mx-auto w-full max-w-6xl px-4 py-4 text-[11px] font-light tracking-wide sm:px-6 sm:py-5 sm:text-xs">
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-1 items-center justify-start text-left">
@@ -1549,7 +1551,7 @@ export function StorefrontShell({
           rel="noopener noreferrer"
           aria-label={`Chat on WhatsApp with ${tenant.name}`}
           title={`WhatsApp Chat (${tenant.name})`}
-          className="animate-whatsapp-float fixed bottom-24 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 hover:bg-[#1ebe5d] sm:bottom-24 sm:right-6 md:bottom-24 md:right-7"
+          className="animate-whatsapp-float fixed bottom-5 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 hover:bg-[#1ebe5d] sm:bottom-6 sm:right-6 md:bottom-7 md:right-7"
         >
           <svg
             viewBox="0 0 32 32"
