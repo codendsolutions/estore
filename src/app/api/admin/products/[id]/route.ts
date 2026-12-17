@@ -22,7 +22,11 @@ export async function PATCH(
     const body = (await request.json()) as Partial<Product>;
     const updated = await updateTenantProduct(tenant.id, id, body);
     revalidatePath("/", "layout");
-    return NextResponse.json({ product: updated });
+    revalidatePath("/admin/products");
+    return NextResponse.json(
+      { product: updated },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to update product." },
@@ -46,7 +50,9 @@ export async function DELETE(
   try {
     const { id } = await context.params;
     await deleteTenantProduct(tenant.id, id);
-    return NextResponse.json({ ok: true });
+    revalidatePath("/", "layout");
+    revalidatePath("/admin/products");
+    return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to delete product." },

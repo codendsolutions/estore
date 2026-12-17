@@ -97,6 +97,15 @@ export function AdminProductsClient({
     return () => clearTimeout(t);
   }, [notice]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && !modalMode && !saving) {
+        router.refresh();
+      }
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [modalMode, saving, router]);
+
   const pathname = usePathname() || "/admin/products";
   function navigateFilters(nextQ: string, nextStatus: string) {
     const params = new URLSearchParams();

@@ -399,16 +399,25 @@ function mergeProductWithMeta(
 ): Product {
   const meta = metaMap[product.id];
   const shortDesc =
-    (typeof product.short_description === "string" && product.short_description.trim()) ||
-    meta?.short_description ||
+    (meta?.short_description !== undefined
+      ? meta.short_description
+      : typeof product.short_description === "string"
+        ? product.short_description.trim()
+        : "") ||
     product.description ||
     "";
   const images =
-    Array.isArray(product.images) && product.images.length > 0
-      ? product.images
-      : meta?.images ?? [];
+    meta?.images !== undefined
+      ? meta.images
+      : Array.isArray(product.images)
+        ? product.images
+        : [];
   const tags =
-    Array.isArray(product.tags) && product.tags.length > 0 ? product.tags : meta?.tags ?? [];
+    meta?.tags !== undefined
+      ? meta.tags
+      : Array.isArray(product.tags)
+        ? product.tags
+        : [];
 
   if (!includeFullDetails) {
     return {
@@ -422,13 +431,15 @@ function mergeProductWithMeta(
   }
 
   const longDesc =
-    (typeof product.long_description === "string" && product.long_description.trim()) ||
-    meta?.long_description ||
-    "";
+    (meta?.long_description !== undefined
+      ? meta.long_description
+      : typeof product.long_description === "string"
+        ? product.long_description.trim()
+        : "") || "";
   const beforeAfter =
-    product.before_after_image_url !== undefined && product.before_after_image_url !== null
-      ? product.before_after_image_url
-      : (meta?.before_after_image_url ?? null);
+    meta?.before_after_image_url !== undefined
+      ? meta.before_after_image_url
+      : (product.before_after_image_url ?? null);
 
   return {
     ...product,
@@ -1001,28 +1012,43 @@ export async function updateTenantProduct(
     .single();
   if (error) {
     const {
-      images: _i,
-      tags: _t,
       short_description: _sd,
       long_description: _ld,
       before_after_image_url: _ba,
-      ...baseUpdates
+      ...coreWithArrays
     } = normalizedUpdates;
-    void _i;
-    void _t;
     void _sd;
     void _ld;
     void _ba;
-    const retry = await supabase
+
+    let fallbackData: Product | null = null;
+    const retryArrays = await supabase
       .from("products")
-      .update({ ...baseUpdates, updated_at: now })
+      .update({ ...coreWithArrays, updated_at: now })
       .eq("id", productId)
       .eq("tenant_id", tenantId)
       .select("*")
       .single();
-    if (retry.error) throw new Error(retry.error.message);
+
+    if (!retryArrays.error && retryArrays.data) {
+      fallbackData = retryArrays.data as Product;
+    } else {
+      const { images: _i, tags: _t, ...baseUpdates } = coreWithArrays;
+      void _i;
+      void _t;
+      const retryBase = await supabase
+        .from("products")
+        .update({ ...baseUpdates, updated_at: now })
+        .eq("id", productId)
+        .eq("tenant_id", tenantId)
+        .select("*")
+        .single();
+      if (retryBase.error) throw new Error(retryBase.error.message);
+      fallbackData = retryBase.data as Product;
+    }
+
     savedRow = {
-      ...(retry.data as Product),
+      ...fallbackData,
       ...(normalizedUpdates.images !== undefined ? { images: normalizedUpdates.images } : {}),
       ...(normalizedUpdates.tags !== undefined ? { tags: normalizedUpdates.tags } : {}),
       ...(nextShortDesc !== undefined ? { short_description: nextShortDesc } : {}),
