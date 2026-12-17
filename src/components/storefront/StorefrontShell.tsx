@@ -67,6 +67,7 @@ export function StorefrontShell({
   } = useCart();
 
   const [searchOpen, setSearchOpen] = useState(false);
+  const [navigating, setNavigating] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Product[]>([]);
@@ -144,6 +145,43 @@ export function StorefrontShell({
   const freeShippingThreshold = tenant.currency === "PKR" ? 4500 : 75;
   const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
   const shippingProgress = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
+
+  useEffect(() => {
+    setNavigating(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    let resetTimer: number | null = null;
+    const handleDocClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      const anchor = (e.target as HTMLElement | null)?.closest("a[href]") as HTMLAnchorElement | null;
+      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      const href = anchor.getAttribute("href") || "";
+      if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) {
+        return;
+      }
+      try {
+        const dest = new URL(anchor.href, window.location.href);
+        if (dest.origin !== window.location.origin) return;
+        const current = `${window.location.pathname}${window.location.search}`;
+        const next = `${dest.pathname}${dest.search}`;
+        if (next === current) return;
+        setNavigating(true);
+        if (resetTimer) window.clearTimeout(resetTimer);
+        resetTimer = window.setTimeout(() => setNavigating(false), 3500);
+      } catch {
+        // ignore invalid URL
+      }
+    };
+    document.addEventListener("click", handleDocClick, true);
+    return () => {
+      document.removeEventListener("click", handleDocClick, true);
+      if (resetTimer) window.clearTimeout(resetTimer);
+    };
+  }, []);
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -432,6 +470,23 @@ export function StorefrontShell({
       className="flex min-h-screen flex-col overflow-x-clip text-slate-900"
       style={{ backgroundColor: pageBg }}
     >
+      {navigating && (
+        <>
+          <div className="fixed inset-x-0 top-0 z-50 h-1 overflow-hidden bg-black/10">
+            <div
+              className="h-full w-2/5 animate-[marquee-scroll_0.75s_linear_infinite]"
+              style={{ backgroundColor: primaryColor }}
+            />
+          </div>
+          <div
+            className="fixed left-1/2 top-20 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-white/95 px-3.5 py-1.5 text-xs font-semibold shadow-md backdrop-blur"
+            style={{ borderColor: accentColor, color: primaryColor }}
+          >
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <span>Loading...</span>
+          </div>
+        </>
+      )}
       <div className="sticky top-0 z-30">
         <div
           className="overflow-hidden py-2 text-xs font-normal tracking-wider uppercase text-[#faf7f2]"
