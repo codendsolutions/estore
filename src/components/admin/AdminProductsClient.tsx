@@ -173,13 +173,14 @@ export function AdminProductsClient({
     const files = Array.from(e.target.files || []);
     e.target.value = "";
     if (files.length === 0) return;
+    setError("");
     for (const file of files) {
       if (!file.type.startsWith("image/")) continue;
       try {
-        const url = await compressAndUploadImage(file, "products");
+        const url = await compressAndUploadImage(file, "products", "product");
         setImages((prev) => [...prev, url]);
-      } catch {
-        // Ignore failed file
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to upload product image.");
       }
     }
   }
@@ -188,12 +189,13 @@ export function AdminProductsClient({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || !file.type.startsWith("image/")) return;
+    setError("");
     setUploadingBeforeAfter(true);
     try {
-      const url = await compressAndUploadImage(file, "before-after");
+      const url = await compressAndUploadImage(file, "before-after", "before_after");
       if (url) setBeforeAfterImageUrl(url);
-    } catch {
-      setError("Failed to upload Before & After image.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to upload Before & After image.");
     } finally {
       setUploadingBeforeAfter(false);
     }
@@ -919,7 +921,7 @@ export function AdminProductsClient({
                     Click to upload images from your computer
                   </span>
                   <span className="mt-0.5 text-[11px] text-slate-400">
-                    Select multiple PNG, JPG, or WEBP files. #1 shows first on the website.
+                    Size check: min 300×225px, auto-fitted to 800×600px (4:3). #1 shows first on the website.
                   </span>
                   <input
                     type="file"
@@ -1137,6 +1139,7 @@ export function AdminProductsClient({
                   <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
                     <ImageIcon className="h-3.5 w-3.5 text-blue-600" />
                     <span>Before &amp; After Effect</span>
+                    <span className="text-[10px] font-normal text-slate-500">(1200×675px · 16:9)</span>
                   </label>
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-50">
                     <Upload className="h-3 w-3" />

@@ -94,7 +94,7 @@ export function ProductDetailClient({
                 <img
                   src={src}
                   alt={`${product.title} ${idx + 1}`}
-                  className="h-full w-full object-contain"
+                  className="h-full w-full object-cover"
                 />
               </div>
             ))}
@@ -175,14 +175,14 @@ export function ProductDetailClient({
         )}
 
         {beforeAfterUrl && (
-          <div className="mt-3 overflow-hidden rounded-xl border border-[#e6decb] bg-[#faf7f2] p-2.5">
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-700">
+          <div className="mt-3 overflow-hidden rounded-xl border border-[#e6decb] bg-[#faf7f2]">
+            <p className="border-b border-[#e6decb] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-700">
               Before &amp; After Effect
             </p>
             <img
               src={beforeAfterUrl}
               alt={`${product.title} Before & After Effect`}
-              className="max-h-40 w-full rounded-lg object-contain"
+              className="aspect-[16/9] w-full object-cover"
             />
           </div>
         )}

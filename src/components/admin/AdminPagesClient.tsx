@@ -1274,7 +1274,10 @@ export function AdminPagesClient({
                                     const file = e.target.files?.[0];
                                     e.target.value = "";
                                     if (!file) return;
-                                    const url = await compressAndUploadImage(file, "pages").catch(() => "");
+                                    const url = await compressAndUploadImage(file, "pages", "icon").catch((err) => {
+                                      alert(err instanceof Error ? err.message : "Invalid icon size.");
+                                      return "";
+                                    });
                                     if (url) {
                                       updateBlockData<ContactFormBlockData>(idx, {
                                         ...block.data,
@@ -1336,7 +1339,10 @@ export function AdminPagesClient({
                                     const file = e.target.files?.[0];
                                     e.target.value = "";
                                     if (!file) return;
-                                    const url = await compressAndUploadImage(file, "pages").catch(() => "");
+                                    const url = await compressAndUploadImage(file, "pages", "icon").catch((err) => {
+                                      alert(err instanceof Error ? err.message : "Invalid icon size.");
+                                      return "";
+                                    });
                                     if (url) {
                                       updateBlockData<ContactFormBlockData>(idx, {
                                         ...block.data,
@@ -1398,7 +1404,10 @@ export function AdminPagesClient({
                                     const file = e.target.files?.[0];
                                     e.target.value = "";
                                     if (!file) return;
-                                    const url = await compressAndUploadImage(file, "pages").catch(() => "");
+                                    const url = await compressAndUploadImage(file, "pages", "icon").catch((err) => {
+                                      alert(err instanceof Error ? err.message : "Invalid icon size.");
+                                      return "";
+                                    });
                                     if (url) {
                                       updateBlockData<ContactFormBlockData>(idx, {
                                         ...block.data,
@@ -1723,7 +1732,9 @@ function HeroBlockEditor({
         />
       </div>
       <div className="sm:col-span-2">
-        <label className="block text-[11px] font-medium text-slate-600">Banner Image</label>
+        <label className="block text-[11px] font-medium text-slate-600">
+          Banner Image <span className="text-[10px] font-normal text-slate-400">(1200×900px · 4:3)</span>
+        </label>
         <div className="mt-1 flex items-center gap-3">
           {data.imageUrl && (
             <img
@@ -1743,7 +1754,10 @@ function HeroBlockEditor({
                 const file = e.target.files?.[0];
                 e.target.value = "";
                 if (!file) return;
-                const url = await compressAndUploadImage(file, "pages").catch(() => "");
+                const url = await compressAndUploadImage(file, "pages", "banner").catch((err) => {
+                  alert(err instanceof Error ? err.message : "Invalid banner image size.");
+                  return "";
+                });
                 if (url) onChange({ ...data, imageUrl: url });
               }}
             />
@@ -2117,7 +2131,10 @@ function FeatureHighlightsEditor({
                     const file = e.target.files?.[0];
                     e.target.value = "";
                     if (!file) return;
-                    const url = await compressAndUploadImage(file, "pages").catch(() => "");
+                    const url = await compressAndUploadImage(file, "pages", "icon").catch((err) => {
+                      alert(err instanceof Error ? err.message : "Invalid icon size.");
+                      return "";
+                    });
                     if (url) {
                       onChange({
                         ...data,

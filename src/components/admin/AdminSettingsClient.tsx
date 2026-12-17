@@ -378,8 +378,12 @@ export function AdminSettingsClient({
                         const file = e.target.files?.[0];
                         e.target.value = "";
                         if (!file) return;
-                        const url = await compressAndUploadImage(file, "branding").catch(() => "");
-                        if (url) setLogoUrl(url);
+                        try {
+                          const url = await compressAndUploadImage(file, "branding", "logo");
+                          if (url) setLogoUrl(url);
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : "Invalid logo size.");
+                        }
                       }}
                       />
                     </label>

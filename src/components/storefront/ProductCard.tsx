@@ -74,7 +74,7 @@ export function ProductCard({
           alt={product.title}
           loading="lazy"
           decoding="async"
-          className="h-full w-full object-contain p-2 transition duration-300 group-hover:scale-105"
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
         />
         <span className="absolute left-2 top-2 max-w-[44%] truncate rounded-full bg-white/95 px-2 py-0.5 text-[9px] font-semibold tracking-wider uppercase text-slate-700 backdrop-blur">
           {product.category}
