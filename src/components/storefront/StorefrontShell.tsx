@@ -106,7 +106,13 @@ export function StorefrontShell({
   const shopHref = `${basePath}/shop`;
   const hasAdminPages = Array.isArray(navPages);
   const middleCmsPages = hasAdminPages
-    ? navPages.filter((p) => p.slug !== "home" && p.slug !== "contact")
+    ? navPages.filter(
+        (p) =>
+          p.slug !== "home" &&
+          p.slug !== "contact" &&
+          p.slug !== "privacy" &&
+          p.slug !== "privacy-policy"
+      )
     : [{ slug: "about", title: "About" }];
   const contactNavPage = hasAdminPages
     ? navPages.find((p) => p.slug === "contact")

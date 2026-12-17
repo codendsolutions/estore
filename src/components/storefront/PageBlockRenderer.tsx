@@ -6,6 +6,11 @@ import { FaqAccordion } from "@/components/storefront/FaqAccordion";
 import { ContactFormSection, InquiryFormSection } from "@/components/storefront/ContactFormSection";
 import { TestimonialsSection } from "@/components/storefront/TestimonialsSection";
 import { formatCurrency } from "@/lib/utils";
+import {
+  getTextFieldClasses,
+  renderInlineFormattedText,
+  resolveSectionBackground,
+} from "@/lib/text-style-utils";
 import type {
   FeatureHighlightItem,
   PageBlock,
@@ -13,30 +18,7 @@ import type {
   Tenant,
   TenantThemeSettings,
   Testimonial,
-  TextFieldStyle,
 } from "@/types/store";
-
-function getTextFieldClasses(
-  style: TextFieldStyle | undefined,
-  defaults: { size: string; weight: string; align?: string }
-): string {
-  const sizeMap: Record<NonNullable<TextFieldStyle["size"]>, string> = {
-    sm: "text-xs sm:text-sm",
-    base: "text-sm sm:text-base",
-    lg: "text-lg sm:text-xl",
-    xl: "text-2xl sm:text-4xl",
-  };
-  const alignMap: Record<NonNullable<TextFieldStyle["align"]>, string> = {
-    left: "text-left",
-    center: "text-center",
-    right: "text-right",
-  };
-  const sizeCls = style?.size ? sizeMap[style.size] : defaults.size;
-  const weightCls =
-    style?.bold === true ? "font-bold" : style?.bold === false ? "font-normal" : defaults.weight;
-  const alignCls = style?.align ? alignMap[style.align] : defaults.align || "";
-  return `${sizeCls} ${weightCls} ${alignCls}`.trim();
-}
 
 export function normalizeHomeBlocks(blocks: PageBlock[]): PageBlock[] {
   const withoutFixedEditorial = blocks.filter((block) => block.type !== "editorial_cards");
@@ -66,12 +48,17 @@ export function normalizeHomeBlocks(blocks: PageBlock[]): PageBlock[] {
   return [...heroes, ...productGrids, ...rest];
 }
 
-function renderPromiseIcon(icon: FeatureHighlightItem["icon"], primary: string, accent: string) {
-  if (icon === "natural") return <Leaf className="h-7 w-7 stroke-[1.5]" style={{ color: accent }} />;
-  if (icon === "botanical") return <Sparkles className="h-7 w-7 stroke-[1.5]" style={{ color: accent }} />;
-  if (icon === "cruelty_free") return <Flower2 className="h-7 w-7 stroke-[1.5]" style={{ color: primary }} />;
-  if (icon === "shipping") return <Truck className="h-7 w-7 stroke-[1.5]" style={{ color: primary }} />;
-  return <Check className="h-6 w-6 stroke-[1.75]" style={{ color: primary }} />;
+function renderPromiseIcon(
+  icon: FeatureHighlightItem["icon"],
+  primary: string,
+  accent: string,
+  sizeClass = "h-7 w-7"
+) {
+  if (icon === "natural") return <Leaf className={`${sizeClass} stroke-[1.5]`} style={{ color: accent }} />;
+  if (icon === "botanical") return <Sparkles className={`${sizeClass} stroke-[1.5]`} style={{ color: accent }} />;
+  if (icon === "cruelty_free") return <Flower2 className={`${sizeClass} stroke-[1.5]`} style={{ color: primary }} />;
+  if (icon === "shipping") return <Truck className={`${sizeClass} stroke-[1.5]`} style={{ color: primary }} />;
+  return <Check className={`${sizeClass} stroke-[1.75]`} style={{ color: primary }} />;
 }
 
 export function PageBlockRenderer({
@@ -122,7 +109,10 @@ export function PageBlockRenderer({
             <section
               key={block.id}
               className="border-b"
-              style={{ backgroundColor: "#e9e3d8", borderColor: "#dfd7c6" }}
+              style={{
+                backgroundColor: resolveSectionBackground(block.data.bgColor, "#e9e3d8"),
+                borderColor: "#dfd7c6",
+              }}
             >
               <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-8 sm:gap-8 sm:px-6 sm:py-10 md:grid-cols-12 md:py-14">
                 <div className={showMedia ? "md:col-span-6" : "md:col-span-12"}>
@@ -134,7 +124,7 @@ export function PageBlockRenderer({
                       )}`}
                       style={{ color: accentColor }}
                     >
-                      {block.data.badge}
+                      {renderInlineFormattedText(block.data.badge)}
                     </p>
                   )}
                   <h1
@@ -144,7 +134,7 @@ export function PageBlockRenderer({
                     )}`}
                     style={{ color: primaryColor }}
                   >
-                    {block.data.headline}
+                    {renderInlineFormattedText(block.data.headline)}
                   </h1>
                   {block.data.subheadline && (
                     <p
@@ -153,7 +143,7 @@ export function PageBlockRenderer({
                         { size: "text-xs sm:text-sm", weight: "font-medium" }
                       )}`}
                     >
-                      {block.data.subheadline}
+                      {renderInlineFormattedText(block.data.subheadline)}
                     </p>
                   )}
                   {block.data.shortDescription && (
@@ -163,7 +153,7 @@ export function PageBlockRenderer({
                         { size: "text-xs sm:text-sm", weight: "font-medium" }
                       )}`}
                     >
-                      {block.data.shortDescription}
+                      {renderInlineFormattedText(block.data.shortDescription)}
                     </p>
                   )}
                   {block.data.description && (
@@ -173,8 +163,23 @@ export function PageBlockRenderer({
                         { size: "text-xs sm:text-sm", weight: "font-normal" }
                       )}`}
                     >
-                      {block.data.description}
+                      {renderInlineFormattedText(block.data.description)}
                     </p>
+                  )}
+                  {block.data.extraLines && block.data.extraLines.length > 0 && (
+                    <div className="mt-2 space-y-1.5">
+                      {block.data.extraLines.map((line) => (
+                        <p
+                          key={line.id}
+                          className={`whitespace-pre-line leading-relaxed text-slate-700 ${getTextFieldClasses(
+                            line.style,
+                            { size: "text-xs sm:text-sm", weight: "font-normal" }
+                          )}`}
+                        >
+                          {renderInlineFormattedText(line.text)}
+                        </p>
+                      ))}
+                    </div>
                   )}
                   {ctaText && (
                     <div className="mt-6 flex flex-wrap gap-3 sm:mt-7">
@@ -280,13 +285,29 @@ export function PageBlockRenderer({
         }
 
         if (block.type === "feature_highlights") {
+          const iconSvgSize =
+            block.data.iconSize === "sm"
+              ? "h-5 w-5"
+              : block.data.iconSize === "lg"
+                ? "h-10 w-10"
+                : "h-7 w-7";
+          const iconImgSize =
+            block.data.iconSize === "sm"
+              ? "h-8 w-8"
+              : block.data.iconSize === "lg"
+                ? "h-16 w-16"
+                : "h-12 w-12";
+
           return (
             <div key={block.id}>
               <section
                 className="border-y py-10"
-                style={{ borderColor: "#e6decb", backgroundColor: cardSurfaceBg }}
+                style={{
+                  borderColor: "#e6decb",
+                  backgroundColor: resolveSectionBackground(block.data.bgColor, cardSurfaceBg),
+                }}
               >
-                <div className="mx-auto max-w-5xl px-4 sm:px-6">
+                <div className="mx-auto max-w-6xl px-4 sm:px-6">
                   <h2
                     className={`tracking-[0.16em] uppercase ${getTextFieldClasses(
                       block.data.fieldStyles?.title,
@@ -294,22 +315,38 @@ export function PageBlockRenderer({
                     )}`}
                     style={{ color: primaryColor }}
                   >
-                    {block.data.title}
+                    {renderInlineFormattedText(block.data.title)}
                   </h2>
+                  {block.data.extraLines && block.data.extraLines.length > 0 && (
+                    <div className="mt-2 space-y-1">
+                      {block.data.extraLines.map((line) => (
+                        <p
+                          key={line.id}
+                          className={`text-slate-600 ${getTextFieldClasses(line.style, {
+                            size: "text-xs sm:text-sm",
+                            weight: "font-normal",
+                            align: "text-center",
+                          })}`}
+                        >
+                          {renderInlineFormattedText(line.text)}
+                        </p>
+                      ))}
+                    </div>
+                  )}
                   <div className="mt-8 grid grid-cols-2 gap-6 sm:grid-cols-3 sm:gap-8">
                     {block.data.items.map((item, idx) => (
                       <div key={idx} className="flex flex-col items-center text-center">
-                        <div className="flex h-14 w-14 items-center justify-center">
+                        <div className="flex min-h-14 min-w-14 items-center justify-center">
                           {item.iconUrl ? (
                             <img
                               src={item.iconUrl}
                               alt={item.title}
                               loading="lazy"
                               decoding="async"
-                              className="h-12 w-12 object-contain"
+                              className={`${iconImgSize} object-contain`}
                             />
                           ) : (
-                            renderPromiseIcon(item.icon, primaryColor, accentColor)
+                            renderPromiseIcon(item.icon, primaryColor, accentColor, iconSvgSize)
                           )}
                         </div>
                         <h3 className="mt-3 text-xs font-semibold tracking-[0.14em] uppercase text-slate-800">
@@ -353,8 +390,16 @@ export function PageBlockRenderer({
           );
           const visible = sorted.slice(0, block.data.limit || 8);
 
+          const resolvedGridBg = resolveSectionBackground(block.data.bgColor, "transparent");
+
           return (
-            <section id="catalog" key={block.id} className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+            <section
+              id="catalog"
+              key={block.id}
+              className="py-10"
+              style={resolvedGridBg !== "transparent" ? { backgroundColor: resolvedGridBg } : undefined}
+            >
+              <div className="mx-auto max-w-6xl px-4 sm:px-6">
               <div className="flex flex-col items-center justify-between gap-2 text-center sm:flex-row sm:text-left">
                 <div>
                   <h2
@@ -364,7 +409,7 @@ export function PageBlockRenderer({
                     )}`}
                     style={{ color: primaryColor }}
                   >
-                    {block.data.title}
+                    {renderInlineFormattedText(block.data.title)}
                   </h2>
                   {block.data.subtitle && (
                     <p
@@ -373,7 +418,7 @@ export function PageBlockRenderer({
                         { size: "text-xs", weight: "font-normal" }
                       )}`}
                     >
-                      {block.data.subtitle}
+                      {renderInlineFormattedText(block.data.subtitle)}
                     </p>
                   )}
                 </div>
@@ -385,6 +430,21 @@ export function PageBlockRenderer({
                   Browse Full Catalog →
                 </Link>
               </div>
+              {block.data.extraLines && block.data.extraLines.length > 0 && (
+                <div className="mt-2 space-y-1">
+                  {block.data.extraLines.map((line) => (
+                    <p
+                      key={line.id}
+                      className={`text-slate-600 ${getTextFieldClasses(line.style, {
+                        size: "text-xs sm:text-sm",
+                        weight: "font-normal",
+                      })}`}
+                    >
+                      {renderInlineFormattedText(line.text)}
+                    </p>
+                  ))}
+                </div>
+              )}
               <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {visible.map((product) => (
                   <ProductCard
@@ -399,16 +459,20 @@ export function PageBlockRenderer({
                   />
                 ))}
               </div>
+              </div>
             </section>
           );
         }
 
         if (block.type === "rich_text") {
           return (
-            <section key={block.id} className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
+            <section key={block.id} className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
               <div
                 className="rounded-2xl border p-7 shadow-xs"
-                style={{ borderColor: accentColor, backgroundColor: cardSurfaceBg }}
+                style={{
+                  borderColor: accentColor,
+                  backgroundColor: resolveSectionBackground(block.data.bgColor, cardSurfaceBg),
+                }}
               >
                 <h2
                   className={`font-editorial tracking-wide ${getTextFieldClasses(
@@ -417,7 +481,7 @@ export function PageBlockRenderer({
                   )}`}
                   style={{ color: primaryColor }}
                 >
-                  {block.data.title}
+                  {renderInlineFormattedText(block.data.title)}
                 </h2>
                 <p
                   className={`mt-3 whitespace-pre-line leading-relaxed text-slate-600 ${getTextFieldClasses(
@@ -425,8 +489,23 @@ export function PageBlockRenderer({
                     { size: "text-sm", weight: "font-normal" }
                   )}`}
                 >
-                  {block.data.body}
+                  {renderInlineFormattedText(block.data.body)}
                 </p>
+                {block.data.extraLines && block.data.extraLines.length > 0 && (
+                  <div className="mt-3 space-y-1.5">
+                    {block.data.extraLines.map((line) => (
+                      <p
+                        key={line.id}
+                        className={`whitespace-pre-line leading-relaxed text-slate-600 ${getTextFieldClasses(
+                          line.style,
+                          { size: "text-sm", weight: "font-normal" }
+                        )}`}
+                      >
+                        {renderInlineFormattedText(line.text)}
+                      </p>
+                    ))}
+                  </div>
+                )}
               </div>
             </section>
           );
@@ -439,6 +518,9 @@ export function PageBlockRenderer({
               title={block.data.title}
               items={block.data.items}
               primaryColor={primaryColor}
+              bgColor={block.data.bgColor}
+              fieldStyles={block.data.fieldStyles}
+              extraLines={block.data.extraLines}
             />
           );
         }

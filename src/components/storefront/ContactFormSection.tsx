@@ -7,6 +7,11 @@ import {
   resolveThemeSocialLinks,
   SocialPlatformIcon,
 } from "@/components/storefront/SocialIcon";
+import {
+  getTextFieldClasses,
+  renderInlineFormattedText,
+  resolveSectionBackground,
+} from "@/lib/text-style-utils";
 import type { ContactFormBlockData, InquiryFormBlockData, TenantThemeSettings } from "@/types/store";
 
 export function ContactFormSection({
@@ -22,135 +27,155 @@ export function ContactFormSection({
   if (data.showInfo === false) return null;
   const socialLinks = resolveThemeSocialLinks(theme);
   const styles = data.fieldStyles;
-  const headingStyle = styles?.heading;
-  const subStyle = styles?.subheading;
-  const descStyle = styles?.description;
-
-  const textStyleClass = (
-    s?: { size?: "sm" | "base" | "lg" | "xl"; bold?: boolean; align?: "left" | "center" | "right" },
-    defaultSize = "",
-    defaultWeight = ""
-  ) => {
-    const sizeCls =
-      s?.size === "sm"
-        ? "text-xs"
-        : s?.size === "base"
-          ? "text-sm"
-          : s?.size === "lg"
-            ? "text-lg"
-            : s?.size === "xl"
-              ? "text-2xl"
-              : defaultSize;
-    const weightCls = s?.bold === true ? "font-bold" : s?.bold === false ? "font-normal" : defaultWeight;
-    const alignCls =
-      s?.align === "center" ? "text-center" : s?.align === "right" ? "text-right" : s?.align === "left" ? "text-left" : "";
-    return `${sizeCls} ${weightCls} ${alignCls}`.trim();
-  };
+  const iconCls =
+    data.iconSize === "sm"
+      ? "h-3.5 w-3.5"
+      : data.iconSize === "lg"
+        ? "h-5 w-5"
+        : "h-4 w-4";
+  const resolvedBg = resolveSectionBackground(data.bgColor, "transparent");
 
   return (
-    <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <h2
-        className={textStyleClass(headingStyle, "text-2xl text-center", "font-bold tracking-tight")}
-        style={{ color: primaryColor }}
-      >
-        {data.heading || "Get In Touch With Us"}
-      </h2>
+    <section
+      className="py-10"
+      style={resolvedBg !== "transparent" ? { backgroundColor: resolvedBg } : undefined}
+    >
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <h2
+          className={getTextFieldClasses(styles?.heading, {
+            size: "text-2xl",
+            weight: "font-bold tracking-tight",
+            align: "text-center",
+          })}
+          style={{ color: primaryColor }}
+        >
+          {renderInlineFormattedText(data.heading || "Get In Touch With Us")}
+        </h2>
 
-      <div className="mt-8 grid items-stretch gap-8 md:grid-cols-2">
-        <div className="flex h-full flex-col justify-between space-y-4">
-          <div className="space-y-4">
-            <div>
-              <h3 className={textStyleClass(subStyle, "text-sm", "font-bold text-slate-900")}>
-                {data.subheading || "We Are Here For You"}
-              </h3>
-              <p className={`mt-1 leading-relaxed text-slate-500 ${textStyleClass(descStyle, "text-xs", "")}`}>
-                {data.description ||
-                  "For more info or inquiry about our products, please feel free to get in touch with us."}
-              </p>
+        <div className="mt-8 grid items-stretch gap-8 md:grid-cols-2">
+          <div className="flex h-full flex-col justify-between space-y-4">
+            <div className="space-y-4">
+              <div>
+                <h3
+                  className={getTextFieldClasses(styles?.subheading, {
+                    size: "text-sm",
+                    weight: "font-bold text-slate-900",
+                  })}
+                >
+                  {renderInlineFormattedText(data.subheading || "We Are Here For You")}
+                </h3>
+                <p
+                  className={`mt-1 leading-relaxed text-slate-500 ${getTextFieldClasses(
+                    styles?.description,
+                    { size: "text-xs", weight: "font-normal" }
+                  )}`}
+                >
+                  {renderInlineFormattedText(
+                    data.description ||
+                      "For more info or inquiry about our products, please feel free to get in touch with us."
+                  )}
+                </p>
+              </div>
+
+              {data.extraLines && data.extraLines.length > 0 && (
+                <div className="space-y-1">
+                  {data.extraLines.map((line) => (
+                    <p
+                      key={line.id}
+                      className={`leading-relaxed text-slate-600 ${getTextFieldClasses(line.style, {
+                        size: "text-xs",
+                        weight: "font-normal",
+                      })}`}
+                    >
+                      {renderInlineFormattedText(line.text)}
+                    </p>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-3 text-xs text-slate-700">
+                {data.address && (
+                  <div className="flex items-start gap-2.5">
+                    {data.addressIconUrl ? (
+                      <img
+                        src={data.addressIconUrl}
+                        alt="Address icon"
+                        className={`mt-0.5 shrink-0 object-contain ${iconCls}`}
+                      />
+                    ) : (
+                      <MapPin className={`mt-0.5 shrink-0 text-rose-600 ${iconCls}`} />
+                    )}
+                    <span>
+                      <strong className="text-slate-900">Address:</strong> {data.address}
+                    </span>
+                  </div>
+                )}
+                {data.phone && (
+                  <div className="flex items-center gap-2.5">
+                    {data.phoneIconUrl ? (
+                      <img
+                        src={data.phoneIconUrl}
+                        alt="Phone icon"
+                        className={`shrink-0 object-contain ${iconCls}`}
+                      />
+                    ) : (
+                      <Phone className={`shrink-0 text-rose-600 ${iconCls}`} />
+                    )}
+                    <span>
+                      <strong className="text-slate-900">Phone:</strong> {data.phone}
+                    </span>
+                  </div>
+                )}
+                {data.email && (
+                  <div className="flex items-center gap-2.5">
+                    {data.emailIconUrl ? (
+                      <img
+                        src={data.emailIconUrl}
+                        alt="Email icon"
+                        className={`shrink-0 object-contain ${iconCls}`}
+                      />
+                    ) : (
+                      <Mail className={`shrink-0 text-rose-600 ${iconCls}`} />
+                    )}
+                    <span>
+                      <strong className="text-slate-900">Email:</strong> {data.email}
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="space-y-3 text-xs text-slate-700">
-              {data.address && (
-                <div className="flex items-start gap-2.5">
-                  {data.addressIconUrl ? (
-                    <img
-                      src={data.addressIconUrl}
-                      alt="Address icon"
-                      className="mt-0.5 h-4 w-4 shrink-0 object-contain"
-                    />
-                  ) : (
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                  )}
-                  <span>
-                    <strong className="text-slate-900">Address:</strong> {data.address}
-                  </span>
-                </div>
-              )}
-              {data.phone && (
-                <div className="flex items-center gap-2.5">
-                  {data.phoneIconUrl ? (
-                    <img
-                      src={data.phoneIconUrl}
-                      alt="Phone icon"
-                      className="h-4 w-4 shrink-0 object-contain"
-                    />
-                  ) : (
-                    <Phone className="h-4 w-4 shrink-0 text-rose-600" />
-                  )}
-                  <span>
-                    <strong className="text-slate-900">Phone:</strong> {data.phone}
-                  </span>
-                </div>
-              )}
-              {data.email && (
-                <div className="flex items-center gap-2.5">
-                  {data.emailIconUrl ? (
-                    <img
-                      src={data.emailIconUrl}
-                      alt="Email icon"
-                      className="h-4 w-4 shrink-0 object-contain"
-                    />
-                  ) : (
-                    <Mail className="h-4 w-4 shrink-0 text-rose-600" />
-                  )}
-                  <span>
-                    <strong className="text-slate-900">Email:</strong> {data.email}
-                  </span>
-                </div>
-              )}
-            </div>
+            {socialLinks.length > 0 && (
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                {socialLinks.map((social) => (
+                  <a
+                    key={social.id}
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={getSocialPlatformLabel(social.platform)}
+                    title={getSocialPlatformLabel(social.platform)}
+                    className="transition hover:opacity-75"
+                    style={{ color: primaryColor }}
+                  >
+                    <SocialPlatformIcon platform={social.platform} className="h-4 w-4" />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
-          {socialLinks.length > 0 && (
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              {socialLinks.map((social) => (
-                <a
-                  key={social.id}
-                  href={social.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={getSocialPlatformLabel(social.platform)}
-                  title={getSocialPlatformLabel(social.platform)}
-                  className="transition hover:opacity-75"
-                  style={{ color: primaryColor }}
-                >
-                  <SocialPlatformIcon platform={social.platform} className="h-4 w-4" />
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="h-full min-h-[260px] overflow-hidden rounded-xl border border-[#e6decb] bg-white/70 shadow-xs">
-          <iframe
-            title="Location Map"
-            src={
-              data.mapEmbedUrl ||
-              "https://www.google.com/maps?q=Lahore,Pakistan&output=embed"
-            }
-            className="h-full min-h-[260px] w-full border-0"
-            loading="lazy"
-          />
+          <div className="h-full min-h-[260px] overflow-hidden rounded-xl border border-[#e6decb] bg-white/70 shadow-xs">
+            <iframe
+              title="Location Map"
+              src={
+                data.mapEmbedUrl ||
+                "https://www.google.com/maps?q=Lahore,Pakistan&output=embed"
+              }
+              className="h-full min-h-[260px] w-full border-0"
+              loading="lazy"
+            />
+          </div>
         </div>
       </div>
     </section>
@@ -191,15 +216,41 @@ export function InquiryFormSection({
     }
   }
 
+  const resolvedBg = resolveSectionBackground(data.bgColor, "transparent");
+
   return (
-    <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <div className="rounded-2xl border border-[#e6decb] bg-white p-6 shadow-xs sm:p-8">
-        <h3
-          className="text-center text-xl font-bold"
-          style={{ color: primaryColor }}
-        >
-          {data.formHeading || "We Want To Hear From You"}
-        </h3>
+    <section
+      className="py-10"
+      style={resolvedBg !== "transparent" ? { backgroundColor: resolvedBg } : undefined}
+    >
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="rounded-2xl border border-[#e6decb] bg-white p-6 shadow-xs sm:p-8">
+          <h3
+            className={getTextFieldClasses(data.fieldStyles?.formHeading, {
+              size: "text-xl",
+              weight: "font-bold",
+              align: "text-center",
+            })}
+            style={{ color: primaryColor }}
+          >
+            {renderInlineFormattedText(data.formHeading || "We Want To Hear From You")}
+          </h3>
+          {data.extraLines && data.extraLines.length > 0 && (
+            <div className="mt-2 space-y-1">
+              {data.extraLines.map((line) => (
+                <p
+                  key={line.id}
+                  className={`text-slate-600 ${getTextFieldClasses(line.style, {
+                    size: "text-xs sm:text-sm",
+                    weight: "font-normal",
+                    align: "text-center",
+                  })}`}
+                >
+                  {renderInlineFormattedText(line.text)}
+                </p>
+              ))}
+            </div>
+          )}
 
         {sent && (
           <div className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-xs font-medium text-emerald-700">
@@ -273,6 +324,7 @@ export function InquiryFormSection({
             </button>
           </div>
         </form>
+        </div>
       </div>
     </section>
   );

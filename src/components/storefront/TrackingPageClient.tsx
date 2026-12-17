@@ -78,8 +78,8 @@ export function TrackingPageClient({
   }, [activeCode, result, fetchTracking]);
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
-      <div className="rounded-2xl border border-[#e6decb] bg-white p-6 shadow-xs sm:p-8">
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-[#e6decb] bg-white p-6 shadow-xs sm:p-8">
         <div className="text-center">
           <div
             className="mx-auto flex h-12 w-12 items-center justify-center rounded-full"

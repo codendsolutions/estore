@@ -80,7 +80,7 @@ export function ProductCard({
           {product.category}
         </span>
 
-        <div className="absolute right-2 top-2 flex max-w-[52%] flex-col items-end gap-1">
+        <div className="absolute right-2 top-2 flex max-w-[54%] flex-col items-end gap-1">
           {discountPct > 0 && (
             <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-rose-600 px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase text-white shadow-xs">
               <Tag className="h-2.5 w-2.5 shrink-0" />
@@ -99,6 +99,17 @@ export function ProductCard({
             </span>
           )}
         </div>
+        <span
+          className={`absolute bottom-2 left-2 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-medium shadow-2xs backdrop-blur ${
+            effectiveStock <= 0
+              ? "text-rose-600"
+              : effectiveStock <= 5
+                ? "text-amber-700"
+                : "text-emerald-700"
+          }`}
+        >
+          Available Stock: {effectiveStock}
+        </span>
       </Link>
 
       <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-3 text-center">
@@ -150,20 +161,6 @@ export function ProductCard({
               ))}
             </div>
           )}
-        </div>
-
-        <div className="mt-1.5 flex items-center justify-center text-[11px]">
-          <span
-            className={`font-medium ${
-              effectiveStock <= 0
-                ? "text-rose-600"
-                : effectiveStock <= 5
-                  ? "text-amber-700"
-                  : "text-emerald-700"
-            }`}
-          >
-            Available Stock: {effectiveStock}
-          </span>
         </div>
 
         <div className="mt-auto pt-3">

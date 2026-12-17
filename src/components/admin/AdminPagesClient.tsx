@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlignCenter,
@@ -19,6 +19,7 @@ import { compressAndUploadImage } from "@/lib/media-upload";
 import type {
   ContactFormBlockData,
   EditorialCardsBlockData,
+  ExtraTextLine,
   FaqBlockData,
   FeatureHighlightsBlockData,
   HeroBannerBlockData,
@@ -31,14 +32,30 @@ import type {
   TextFieldStyle,
 } from "@/types/store";
 
+function applyInlineBoldToggle(
+  text: string,
+  start: number,
+  end: number
+): string | null {
+  if (start >= end || start < 0 || end > text.length) return null;
+  const selected = text.slice(start, end);
+  if (!selected.trim()) return null;
+  if (selected.startsWith("**") && selected.endsWith("**") && selected.length > 4) {
+    return `${text.slice(0, start)}${selected.slice(2, -2)}${text.slice(end)}`;
+  }
+  return `${text.slice(0, start)}**${selected}**${text.slice(end)}`;
+}
+
 function FieldStyleBar({
   value,
   disabled,
   onChange,
+  onBoldAction,
 }: {
   value?: TextFieldStyle;
   disabled?: boolean;
   onChange: (next: TextFieldStyle) => void;
+  onBoldAction?: () => boolean;
 }) {
   const sizes: { key: NonNullable<TextFieldStyle["size"]>; label: string }[] = [
     { key: "sm", label: "S" },
@@ -48,6 +65,26 @@ function FieldStyleBar({
   ];
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
+      <select
+        value={value?.fontFamily || "default"}
+        disabled={disabled}
+        onChange={(e) =>
+          onChange({
+            ...value,
+            fontFamily:
+              e.target.value === "default"
+                ? undefined
+                : (e.target.value as TextFieldStyle["fontFamily"]),
+          })
+        }
+        className="h-6 rounded border border-slate-200 bg-slate-50 px-1 text-[10px] text-slate-700"
+        title="Font Style"
+      >
+        <option value="default">Font: Default</option>
+        <option value="sans">Sans</option>
+        <option value="serif">Serif / Editorial</option>
+        <option value="mono">Mono</option>
+      </select>
       <div className="inline-flex overflow-hidden rounded border border-slate-200 bg-slate-50">
         {sizes.map((s) => (
           <button
@@ -71,15 +108,31 @@ function FieldStyleBar({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => onChange({ ...value, bold: !value?.bold })}
+        onClick={() => {
+          if (onBoldAction && onBoldAction()) return;
+          onChange({ ...value, bold: !value?.bold });
+        }}
         className={`rounded border px-1.5 py-0.5 text-[10px] font-bold transition ${
           value?.bold
             ? "border-slate-800 bg-slate-800 text-white"
             : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-white"
         }`}
-        title="Toggle Bold"
+        title="Bold (highlight words inside box to bold only selected words, or click to bold all)"
       >
         B
+      </button>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onChange({ ...value, italic: !value?.italic })}
+        className={`rounded border px-1.5 py-0.5 text-[10px] italic transition ${
+          value?.italic
+            ? "border-slate-800 bg-slate-800 text-white"
+            : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-white"
+        }`}
+        title="Italic"
+      >
+        I
       </button>
       <div className="inline-flex overflow-hidden rounded border border-slate-200 bg-slate-50">
         <button
@@ -128,6 +181,150 @@ function FieldStyleBar({
           <AlignRight className="h-3 w-3" />
         </button>
       </div>
+    </div>
+  );
+}
+
+function SectionAppearanceControls({
+  bgColor,
+  extraLines,
+  locked,
+  onChangeBg,
+  onChangeExtraLines,
+}: {
+  bgColor?: string;
+  extraLines?: ExtraTextLine[];
+  locked: boolean;
+  onChangeBg: (next: string | undefined) => void;
+  onChangeExtraLines: (next: ExtraTextLine[]) => void;
+}) {
+  const lines = extraLines ?? [];
+  return (
+    <div className="mt-3 space-y-2.5 border-t border-slate-200 pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-medium text-slate-600">Section Background:</span>
+          <input
+            type="color"
+            disabled={locked}
+            value={bgColor && bgColor !== "transparent" && bgColor.startsWith("#") ? bgColor : "#f6f2ea"}
+            onChange={(e) => onChangeBg(e.target.value)}
+            className="h-6 w-8 cursor-pointer rounded border border-slate-200 bg-white p-0.5"
+            title="Pick section background color"
+          />
+          <button
+            type="button"
+            disabled={locked}
+            onClick={() => onChangeBg(bgColor === "transparent" ? undefined : "transparent")}
+            className={`rounded border px-2 py-0.5 text-[10px] font-medium transition ${
+              bgColor === "transparent"
+                ? "border-slate-800 bg-slate-800 text-white"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            Transparent
+          </button>
+          {bgColor && (
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() => onChangeBg(undefined)}
+              className="text-[10px] text-slate-500 underline hover:text-slate-800"
+            >
+              Theme Default
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          disabled={locked}
+          onClick={() =>
+            onChangeExtraLines([
+              ...lines,
+              { id: `line-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, text: "" },
+            ])
+          }
+          className="inline-flex h-6 cursor-pointer items-center gap-1 rounded border border-slate-200 bg-white px-2 text-[10px] font-medium text-slate-700 hover:bg-slate-100"
+        >
+          <Plus className="h-3 w-3" />
+          Add More Line
+        </button>
+      </div>
+
+      {lines.length > 0 && (
+        <div className="space-y-2 rounded-md border border-slate-200 bg-white p-2.5">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            Extra Text Lines (Highlight words &amp; click B to bold selected text)
+          </p>
+          {lines.map((line, lineIdx) => (
+            <ExtraLineRow
+              key={line.id}
+              line={line}
+              locked={locked}
+              onChange={(nextLine) =>
+                onChangeExtraLines(lines.map((it, i) => (i === lineIdx ? nextLine : it)))
+              }
+              onDelete={() => onChangeExtraLines(lines.filter((_, i) => i !== lineIdx))}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ExtraLineRow({
+  line,
+  locked,
+  onChange,
+  onDelete,
+}: {
+  line: ExtraTextLine;
+  locked: boolean;
+  onChange: (next: ExtraTextLine) => void;
+  onDelete: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  return (
+    <div className="space-y-1 rounded border border-slate-100 bg-slate-50/70 p-2">
+      <div className="flex items-center gap-1.5">
+        <input
+          ref={inputRef}
+          type="text"
+          value={line.text}
+          disabled={locked}
+          placeholder="Enter extra text line..."
+          onChange={(e) => onChange({ ...line, text: e.target.value })}
+          className="h-7 min-w-0 flex-1 rounded border border-slate-200 bg-white px-2 text-xs"
+        />
+        <button
+          type="button"
+          disabled={locked}
+          onClick={onDelete}
+          className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+          title="Remove line"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <FieldStyleBar
+        value={line.style}
+        disabled={locked}
+        onBoldAction={() => {
+          const el = inputRef.current;
+          if (!el) return false;
+          const nextText = applyInlineBoldToggle(
+            line.text,
+            el.selectionStart ?? 0,
+            el.selectionEnd ?? 0
+          );
+          if (!nextText) return false;
+          onChange({ ...line, text: nextText });
+          return true;
+        }}
+        onChange={(nextStyle) => onChange({ ...line, style: nextStyle })}
+      />
     </div>
   );
 }
@@ -1230,6 +1427,26 @@ export function AdminPagesClient({
                           </div>
                           <div>
                             <label className="block text-[11px] font-medium text-slate-600">
+                              Contact Icon Size
+                            </label>
+                            <select
+                              value={block.data.iconSize || "md"}
+                              disabled={locked}
+                              onChange={(e) =>
+                                updateBlockData<ContactFormBlockData>(idx, {
+                                  ...block.data,
+                                  iconSize: e.target.value as "sm" | "md" | "lg",
+                                })
+                              }
+                              className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
+                            >
+                              <option value="sm">Small (14px)</option>
+                              <option value="md">Medium (16px)</option>
+                              <option value="lg">Large (20px)</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-medium text-slate-600">
                               Google Map Embed URL
                             </label>
                             <input
@@ -1269,6 +1486,23 @@ export function AdminPagesClient({
                       )}
                     </div>
                   )}
+                  <SectionAppearanceControls
+                    bgColor={(block.data as { bgColor?: string }).bgColor}
+                    extraLines={(block.data as { extraLines?: ExtraTextLine[] }).extraLines}
+                    locked={locked}
+                    onChangeBg={(nextBg) =>
+                      updateBlockData(idx, {
+                        ...block.data,
+                        bgColor: nextBg,
+                      } as typeof block.data)
+                    }
+                    onChangeExtraLines={(nextLines) =>
+                      updateBlockData(idx, {
+                        ...block.data,
+                        extraLines: nextLines,
+                      } as typeof block.data)
+                    }
+                  />
                 </div>
               ))
             )}
@@ -1347,6 +1581,8 @@ function HeroBlockEditor({
   locked: boolean;
   onChange: (next: HeroBannerBlockData) => void;
 }) {
+  const headlineRef = useRef<HTMLInputElement | null>(null);
+  const descRef = useRef<HTMLTextAreaElement | null>(null);
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div>
@@ -1369,6 +1605,7 @@ function HeroBlockEditor({
       <div>
         <label className="block text-[11px] font-medium text-slate-600">Headline</label>
         <input
+          ref={headlineRef}
           type="text"
           value={data.headline}
           disabled={locked}
@@ -1378,6 +1615,18 @@ function HeroBlockEditor({
         <FieldStyleBar
           value={data.fieldStyles?.headline}
           disabled={locked}
+          onBoldAction={() => {
+            const el = headlineRef.current;
+            if (!el) return false;
+            const nextText = applyInlineBoldToggle(
+              data.headline,
+              el.selectionStart ?? 0,
+              el.selectionEnd ?? 0
+            );
+            if (!nextText) return false;
+            onChange({ ...data, headline: nextText });
+            return true;
+          }}
           onChange={(next) =>
             onChange({ ...data, fieldStyles: { ...data.fieldStyles, headline: next } })
           }
@@ -1424,6 +1673,7 @@ function HeroBlockEditor({
       <div className="sm:col-span-2">
         <label className="block text-[11px] font-medium text-slate-600">Description</label>
         <textarea
+          ref={descRef}
           rows={2}
           value={data.description || ""}
           disabled={locked}
@@ -1434,6 +1684,19 @@ function HeroBlockEditor({
         <FieldStyleBar
           value={data.fieldStyles?.description}
           disabled={locked}
+          onBoldAction={() => {
+            const el = descRef.current;
+            const current = data.description || "";
+            if (!el) return false;
+            const nextText = applyInlineBoldToggle(
+              current,
+              el.selectionStart ?? 0,
+              el.selectionEnd ?? 0
+            );
+            if (!nextText) return false;
+            onChange({ ...data, description: nextText });
+            return true;
+          }}
           onChange={(next) =>
             onChange({ ...data, fieldStyles: { ...data.fieldStyles, description: next } })
           }
@@ -1765,22 +2028,39 @@ function FeatureHighlightsEditor({
 }) {
   return (
     <div className="space-y-3">
-      <div>
-        <label className="block text-[11px] font-medium text-slate-600">Section Heading</label>
-        <input
-          type="text"
-          value={data.title}
-          disabled={locked}
-          onChange={(e) => onChange({ ...data, title: e.target.value })}
-          className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
-        />
-        <FieldStyleBar
-          value={data.fieldStyles?.title}
-          disabled={locked}
-          onChange={(next) =>
-            onChange({ ...data, fieldStyles: { ...data.fieldStyles, title: next } })
-          }
-        />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="block text-[11px] font-medium text-slate-600">Section Heading</label>
+          <input
+            type="text"
+            value={data.title}
+            disabled={locked}
+            onChange={(e) => onChange({ ...data, title: e.target.value })}
+            className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
+          />
+          <FieldStyleBar
+            value={data.fieldStyles?.title}
+            disabled={locked}
+            onChange={(next) =>
+              onChange({ ...data, fieldStyles: { ...data.fieldStyles, title: next } })
+            }
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] font-medium text-slate-600">Icon Size</label>
+          <select
+            value={data.iconSize || "md"}
+            disabled={locked}
+            onChange={(e) =>
+              onChange({ ...data, iconSize: e.target.value as "sm" | "md" | "lg" })
+            }
+            className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs"
+          >
+            <option value="sm">Small</option>
+            <option value="md">Medium (Default)</option>
+            <option value="lg">Large</option>
+          </select>
+        </div>
       </div>
       <div className="space-y-2">
         {data.items.map((item, i) => (
@@ -1893,11 +2173,14 @@ function RichTextEditor({
   locked: boolean;
   onChange: (next: RichTextBlockData) => void;
 }) {
+  const titleRef = useRef<HTMLInputElement | null>(null);
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
   return (
     <div className="space-y-2.5">
       <div>
         <label className="block text-[11px] font-medium text-slate-600">Heading</label>
         <input
+          ref={titleRef}
           type="text"
           value={data.title}
           disabled={locked}
@@ -1907,6 +2190,18 @@ function RichTextEditor({
         <FieldStyleBar
           value={data.fieldStyles?.title}
           disabled={locked}
+          onBoldAction={() => {
+            const el = titleRef.current;
+            if (!el) return false;
+            const nextText = applyInlineBoldToggle(
+              data.title,
+              el.selectionStart ?? 0,
+              el.selectionEnd ?? 0
+            );
+            if (!nextText) return false;
+            onChange({ ...data, title: nextText });
+            return true;
+          }}
           onChange={(next) =>
             onChange({ ...data, fieldStyles: { ...data.fieldStyles, title: next } })
           }
@@ -1915,6 +2210,7 @@ function RichTextEditor({
       <div>
         <label className="block text-[11px] font-medium text-slate-600">Body Copy</label>
         <textarea
+          ref={bodyRef}
           rows={4}
           value={data.body}
           disabled={locked}
@@ -1924,6 +2220,18 @@ function RichTextEditor({
         <FieldStyleBar
           value={data.fieldStyles?.body}
           disabled={locked}
+          onBoldAction={() => {
+            const el = bodyRef.current;
+            if (!el) return false;
+            const nextText = applyInlineBoldToggle(
+              data.body,
+              el.selectionStart ?? 0,
+              el.selectionEnd ?? 0
+            );
+            if (!nextText) return false;
+            onChange({ ...data, body: nextText });
+            return true;
+          }}
           onChange={(next) =>
             onChange({ ...data, fieldStyles: { ...data.fieldStyles, body: next } })
           }

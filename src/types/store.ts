@@ -125,6 +125,8 @@ export interface EditorialCardItem {
 export interface EditorialCardsBlockData {
   title?: string;
   items: EditorialCardItem[];
+  bgColor?: string;
+  extraLines?: ExtraTextLine[];
   fieldStyles?: Record<string, TextFieldStyle>;
 }
 
@@ -138,6 +140,8 @@ export interface HeroBannerBlockData {
   ctaHref: string;
   imageUrl: string;
   videoUrl?: string;
+  bgColor?: string;
+  extraLines?: ExtraTextLine[];
   fieldStyles?: Record<string, TextFieldStyle>;
 }
 
@@ -147,6 +151,8 @@ export interface ProductGridBlockData {
   limit: number;
   onlyFeatured?: boolean;
   categoryFilter?: string;
+  bgColor?: string;
+  extraLines?: ExtraTextLine[];
   fieldStyles?: Record<string, TextFieldStyle>;
 }
 
@@ -160,12 +166,17 @@ export interface FeatureHighlightItem {
 export interface FeatureHighlightsBlockData {
   title: string;
   items: FeatureHighlightItem[];
+  iconSize?: "sm" | "md" | "lg";
+  bgColor?: string;
+  extraLines?: ExtraTextLine[];
   fieldStyles?: Record<string, TextFieldStyle>;
 }
 
 export interface RichTextBlockData {
   title: string;
   body: string;
+  bgColor?: string;
+  extraLines?: ExtraTextLine[];
   fieldStyles?: Record<string, TextFieldStyle>;
 }
 
@@ -177,6 +188,8 @@ export interface FaqItem {
 export interface FaqBlockData {
   title: string;
   items: FaqItem[];
+  bgColor?: string;
+  extraLines?: ExtraTextLine[];
   fieldStyles?: Record<string, TextFieldStyle>;
 }
 
@@ -192,8 +205,11 @@ export interface ContactFormBlockData {
   phoneIconUrl?: string;
   email?: string;
   emailIconUrl?: string;
+  iconSize?: "sm" | "md" | "lg";
   mapEmbedUrl?: string;
   formHeading?: string;
+  bgColor?: string;
+  extraLines?: ExtraTextLine[];
   fieldStyles?: Record<string, TextFieldStyle>;
 }
 
@@ -204,6 +220,8 @@ export interface InquiryFormBlockData {
   subjectLabel?: string;
   messageLabel?: string;
   submitLabel?: string;
+  bgColor?: string;
+  extraLines?: ExtraTextLine[];
   fieldStyles?: Record<string, TextFieldStyle>;
 }
 
@@ -233,7 +251,15 @@ export interface StorePage {
 export interface TextFieldStyle {
   size?: "sm" | "base" | "lg" | "xl";
   bold?: boolean;
+  italic?: boolean;
+  fontFamily?: "default" | "sans" | "serif" | "mono";
   align?: "left" | "center" | "right";
+}
+
+export interface ExtraTextLine {
+  id: string;
+  text: string;
+  style?: TextFieldStyle;
 }
 
 export interface ProductVariant {
