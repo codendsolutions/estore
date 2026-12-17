@@ -429,7 +429,7 @@ export function StorefrontShell({
 
   return (
     <div
-      className="flex min-h-screen flex-col text-slate-900"
+      className="flex min-h-screen flex-col overflow-x-hidden text-slate-900"
       style={{ backgroundColor: pageBg }}
     >
       <div
@@ -561,7 +561,7 @@ export function StorefrontShell({
               <img
                 src={brandLogoUrl}
                 alt={tenant.name}
-                className="h-9 w-auto max-w-[160px] shrink-0 object-contain md:h-10"
+                className="h-8 w-auto max-w-[130px] shrink-0 object-contain sm:h-9 sm:max-w-[180px] md:h-10"
               />
             ) : (
               <>
@@ -838,9 +838,9 @@ export function StorefrontShell({
       <main className="flex-1">{children}</main>
 
       <footer className="mt-10 text-[#f6f2ea] max-md:sticky max-md:bottom-0 max-md:z-30 sm:mt-12" style={{ backgroundColor: primaryColor }}>
-        <div className="mx-auto w-full max-w-6xl px-4 py-4 text-[11px] font-light tracking-wide sm:px-6 sm:py-5 sm:text-xs">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex flex-1 items-center justify-start text-left">
+        <div className="mx-auto w-full max-w-6xl px-4 py-3 text-[11px] font-light tracking-wide sm:px-6 sm:py-5 sm:text-xs">
+          <div className="flex flex-col items-center justify-between gap-2 text-center sm:flex-row sm:gap-3 sm:text-left">
+            <div className="flex items-center justify-center sm:flex-1 sm:justify-start">
               <Link href={`${basePath}/pages/privacy`} className="font-light transition hover:opacity-75">
                 Privacy Policy
               </Link>
@@ -860,7 +860,7 @@ export function StorefrontShell({
               </span>
             </div>
 
-            <div className="flex flex-1 shrink-0 items-center justify-end gap-4">
+            <div className="flex shrink-0 items-center justify-center gap-4 sm:flex-1 sm:justify-end">
               {resolveThemeSocialLinks(theme).map((social) => (
                 <a
                   key={social.id}

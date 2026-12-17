@@ -114,7 +114,7 @@ export function PageBlockRenderer({
                 borderColor: "#dfd7c6",
               }}
             >
-              <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-8 sm:gap-8 sm:px-6 sm:py-10 md:grid-cols-12 md:py-14">
+              <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-10 md:grid-cols-12 md:py-14">
                 <div className={showMedia ? "md:col-span-6" : "md:col-span-12"}>
                   {block.data.badge && (
                     <p
@@ -468,7 +468,7 @@ export function PageBlockRenderer({
           return (
             <section key={block.id} className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
               <div
-                className="rounded-2xl border p-7 shadow-xs"
+                className="rounded-2xl border p-5 shadow-xs sm:p-7"
                 style={{
                   borderColor: accentColor,
                   backgroundColor: resolveSectionBackground(block.data.bgColor, cardSurfaceBg),

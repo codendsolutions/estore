@@ -82,7 +82,7 @@ export function ProductDetailClient({
   }
 
   return (
-    <div className="grid items-start gap-6 rounded-2xl border border-[#e6decb] bg-white p-4 shadow-xs sm:gap-8 sm:p-6 md:grid-cols-2 md:p-8">
+    <div className="grid items-start gap-5 rounded-2xl border border-[#e6decb] bg-white p-3.5 shadow-xs sm:gap-8 sm:p-6 md:grid-cols-2 md:p-8">
       <div className="space-y-3">
         <div className="relative aspect-square overflow-hidden rounded-xl bg-slate-50">
           <div
@@ -127,7 +127,7 @@ export function ProductDetailClient({
                 key={`${i}-${src.slice(0, 20)}`}
                 type="button"
                 onClick={() => selectSlide(i)}
-                className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition ${
+                className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 transition sm:h-16 sm:w-16 ${
                   i === safeIdx ? "border-slate-900" : "border-transparent opacity-70 hover:opacity-100"
                 }`}
               >
@@ -153,7 +153,7 @@ export function ProductDetailClient({
           ))}
         </div>
 
-        <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <h1 className="mt-2.5 text-xl font-bold tracking-tight text-slate-900 sm:mt-3 sm:text-3xl">
           {product.title}
         </h1>
 

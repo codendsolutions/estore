@@ -78,8 +78,8 @@ export function TrackingPageClient({
   }, [activeCode, result, fetchTracking]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <div className="mx-auto max-w-2xl rounded-2xl border border-[#e6decb] bg-white p-6 shadow-xs sm:p-8">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-[#e6decb] bg-white p-4 shadow-xs sm:p-8">
         <div className="text-center">
           <div
             className="mx-auto flex h-12 w-12 items-center justify-center rounded-full"
@@ -98,7 +98,7 @@ export function TrackingPageClient({
           </p>
         </div>
 
-        <form onSubmit={handleTrack} className="mt-6 flex gap-2">
+        <form onSubmit={handleTrack} className="mt-5 flex flex-col gap-2 sm:mt-6 sm:flex-row">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input

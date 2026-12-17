@@ -165,14 +165,14 @@ export function ContactFormSection({
             )}
           </div>
 
-          <div className="h-full min-h-[260px] overflow-hidden rounded-xl border border-[#e6decb] bg-white/70 shadow-xs">
+          <div className="h-full min-h-[220px] overflow-hidden rounded-xl border border-[#e6decb] bg-white/70 shadow-xs sm:min-h-[260px]">
             <iframe
               title="Location Map"
               src={
                 data.mapEmbedUrl ||
                 "https://www.google.com/maps?q=Lahore,Pakistan&output=embed"
               }
-              className="h-full min-h-[260px] w-full border-0"
+              className="h-full min-h-[220px] w-full border-0 sm:min-h-[260px]"
               loading="lazy"
             />
           </div>
@@ -224,7 +224,7 @@ export function InquiryFormSection({
       style={resolvedBg !== "transparent" ? { backgroundColor: resolvedBg } : undefined}
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="rounded-2xl border border-[#e6decb] bg-white p-6 shadow-xs sm:p-8">
+        <div className="rounded-2xl border border-[#e6decb] bg-white p-4 shadow-xs sm:p-8">
           <h3
             className={getTextFieldClasses(data.fieldStyles?.formHeading, {
               size: "text-xl",
