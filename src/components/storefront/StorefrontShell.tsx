@@ -185,11 +185,58 @@ export function StorefrontShell({
     };
   }, [searchOpen, searchQuery, tenant.id]);
 
+  const searchablePages: { title: string; keywords: string; href: string }[] = [
+    { title: "Home", keywords: "home main start", href: homeHref },
+    { title: "Products / All Products", keywords: "products shop catalog store all products", href: shopHref },
+    { title: "Featured Products", keywords: "featured products best sellers", href: `${shopHref}?featured=1` },
+    { title: "Tracking", keywords: "tracking track order status shipment", href: `${basePath}/track` },
+    { title: "Shopping Bag", keywords: "bag cart basket", href: `${basePath}/bag` },
+    { title: "Checkout", keywords: "checkout order pay", href: `${basePath}/checkout` },
+    { title: "Account", keywords: "account profile my orders", href: accountHref },
+    { title: "Privacy Policy", keywords: "privacy policy terms", href: `${basePath}/pages/privacy` },
+    ...(Array.isArray(navPages)
+      ? navPages
+          .filter((p) => p.slug !== "home")
+          .map((p) => ({
+            title: p.title,
+            keywords: `${p.title} ${p.slug}`.toLowerCase(),
+            href: `${basePath}/pages/${p.slug}`,
+          }))
+      : [
+          { title: "About", keywords: "about story", href: `${basePath}/pages/about` },
+          { title: "Contact", keywords: "contact reach us support", href: `${basePath}/pages/contact` },
+        ]),
+  ];
+
+  const qLower = searchQuery.trim().toLowerCase();
+  const matchedPages = qLower
+    ? searchablePages.filter(
+        (pg, idx, arr) =>
+          (pg.title.toLowerCase().includes(qLower) || pg.keywords.includes(qLower)) &&
+          arr.findIndex((x) => x.href === pg.href) === idx
+      )
+    : [];
+
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
     const q = searchQuery.trim();
     setSearchOpen(false);
-    router.push(q ? `${shopHref}?page=1&limit=12&q=${encodeURIComponent(q)}` : shopHref);
+    if (!q) {
+      router.push(shopHref);
+      return;
+    }
+    const exactPage = matchedPages.find(
+      (pg) => pg.title.toLowerCase() === qLower || pg.keywords.split(" ").includes(qLower)
+    );
+    if (exactPage || (searchResults.length === 0 && matchedPages.length > 0)) {
+      router.push((exactPage || matchedPages[0]).href);
+      return;
+    }
+    const targetListing =
+      pathname.startsWith(shopHref) || pathname.startsWith(`${basePath}/collections`)
+        ? pathname
+        : shopHref;
+    router.push(`${targetListing}?page=1&limit=12&q=${encodeURIComponent(q)}`);
   }
 
   function handleQuickAddFromSearch(product: Product) {
@@ -602,7 +649,7 @@ export function StorefrontShell({
                     autoFocus
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search..."
+                    placeholder="Search products or pages (e.g. About, Contact, Tracking)..."
                     className="w-full rounded-lg border bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-slate-700"
                     style={{ borderColor: accentColor }}
                   />
@@ -626,11 +673,31 @@ export function StorefrontShell({
 
               {searchQuery.trim().length > 0 && (
                 <div className="mt-3 overflow-hidden rounded-lg border border-[#e6decb] bg-white">
-                  {searchResults.length === 0 && !searching ? (
-                    <div className="px-4 py-5 text-center text-sm text-slate-500">
-                      No matching products found.
+                  {matchedPages.length > 0 && (
+                    <div className="border-b border-[#f2ece0] bg-[#faf7f2]/60 px-3 py-2">
+                      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Pages
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {matchedPages.map((pg) => (
+                          <Link
+                            key={pg.href}
+                            href={pg.href}
+                            onClick={() => setSearchOpen(false)}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#e6decb] bg-white px-2.5 py-1 text-xs font-medium text-slate-800 transition hover:bg-slate-50"
+                          >
+                            <span>{pg.title}</span>
+                            <ArrowRight className="h-3 w-3 opacity-60" />
+                          </Link>
+                        ))}
+                      </div>
                     </div>
-                  ) : (
+                  )}
+                  {searchResults.length === 0 && !searching && matchedPages.length === 0 ? (
+                    <div className="px-4 py-5 text-center text-sm text-slate-500">
+                      No matching products or pages found.
+                    </div>
+                  ) : searchResults.length > 0 ? (
                     <div className="divide-y divide-[#f2ece0]">
                       {searchResults.map((product) => (
                         <div
@@ -680,7 +747,7 @@ export function StorefrontShell({
                         </div>
                       ))}
                     </div>
-                  )}
+                  ) : null}
 
                   {searchTotal > 0 && (
                     <Link
