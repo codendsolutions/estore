@@ -81,15 +81,7 @@ export function ProductCard({
         </span>
 
         <div className="absolute right-2 top-2 flex max-w-[54%] flex-col items-end gap-1">
-          {discountPct > 0 && (
-            <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-rose-600 px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase text-white shadow-xs">
-              <Tag className="h-2.5 w-2.5 shrink-0" />
-              <span className="truncate">
-                Save {formatCurrency(savings, currency)} · {discountPct}% OFF
-              </span>
-            </span>
-          )}
-          {product.is_featured && (
+          {product.is_featured ? (
             <span
               className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-amber-300/60 px-2 py-0.5 text-[9px] font-semibold tracking-wider uppercase text-white shadow-xs"
               style={{ backgroundColor: primaryColor }}
@@ -97,19 +89,33 @@ export function ProductCard({
               <Sparkles className="h-2.5 w-2.5 shrink-0 text-amber-300" />
               <span className="truncate">Featured</span>
             </span>
+          ) : (
+            <span
+              className={`inline-flex max-w-full items-center truncate rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-medium shadow-2xs backdrop-blur ${
+                effectiveStock <= 0
+                  ? "text-rose-600"
+                  : effectiveStock <= 5
+                    ? "text-amber-700"
+                    : "text-emerald-700"
+              }`}
+            >
+              Available Qty: {effectiveStock}
+            </span>
           )}
         </div>
-        <span
-          className={`absolute bottom-2 left-2 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-medium shadow-2xs backdrop-blur ${
-            effectiveStock <= 0
-              ? "text-rose-600"
-              : effectiveStock <= 5
-                ? "text-amber-700"
-                : "text-emerald-700"
-          }`}
-        >
-          Available Stock: {effectiveStock}
-        </span>
+        {product.is_featured && (
+          <span
+            className={`absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-medium shadow-2xs backdrop-blur ${
+              effectiveStock <= 0
+                ? "text-rose-600"
+                : effectiveStock <= 5
+                  ? "text-amber-700"
+                  : "text-emerald-700"
+            }`}
+          >
+            Available Qty: {effectiveStock}
+          </span>
+        )}
       </Link>
 
       <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-3 text-center">
@@ -120,48 +126,50 @@ export function ProductCard({
         >
           {product.title}
         </Link>
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">
+        <p
+          className={`mt-1 text-xs leading-relaxed text-slate-600 ${
+            variantCount > 0 ? "line-clamp-2" : "line-clamp-3"
+          }`}
+        >
           {product.short_description ||
             product.description ||
             `${product.category} essential crafted for everyday results.`}
         </p>
 
         {/* Rich Offer & Availability Highlights */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
-          {variantCount > 0 && (
-            <div className="flex flex-wrap items-center justify-center gap-1">
+        {variantCount > 0 && (
+          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1">
+            <button
+              type="button"
+              onClick={() => setSelectedVariantId("")}
+              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
+                selectedVariantId === ""
+                  ? "border-transparent text-white"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+              style={selectedVariantId === "" ? { backgroundColor: primaryColor } : undefined}
+            >
+              Single
+            </button>
+            {variants.map((v) => (
               <button
+                key={v.id}
                 type="button"
-                onClick={() => setSelectedVariantId("")}
+                onClick={() => setSelectedVariantId(v.id)}
                 className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
-                  selectedVariantId === ""
+                  selectedVariantId === v.id
                     ? "border-transparent text-white"
                     : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
-                style={selectedVariantId === "" ? { backgroundColor: primaryColor } : undefined}
+                style={
+                  selectedVariantId === v.id ? { backgroundColor: primaryColor } : undefined
+                }
               >
-                Single
+                {v.name}
               </button>
-              {variants.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => setSelectedVariantId(v.id)}
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
-                    selectedVariantId === v.id
-                      ? "border-transparent text-white"
-                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                  }`}
-                  style={
-                    selectedVariantId === v.id ? { backgroundColor: primaryColor } : undefined
-                  }
-                >
-                  {v.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+            ))}
+          </div>
+        )}
 
         <div className="mt-auto pt-3">
           <div className="mb-2.5 flex flex-wrap items-baseline justify-center gap-1.5">
@@ -173,8 +181,9 @@ export function ProductCard({
                 <span className="text-xs text-slate-400 line-through">
                   {formatCurrency(compareAt, currency)}
                 </span>
-                <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
-                  -{discountPct}%
+                <span className="inline-flex items-center gap-1 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                  <Tag className="h-2.5 w-2.5 shrink-0" />
+                  Save {formatCurrency(savings, currency)} · -{discountPct}%
                 </span>
               </>
             )}
