@@ -837,7 +837,7 @@ export function StorefrontShell({
         </header>
       </div>
 
-      <main className="flex-1">{children}</main>
+      <main className="flex flex-1 flex-col">{children}</main>
 
       <footer className="text-[#f6f2ea]" style={{ backgroundColor: primaryColor }}>
         <div className="mx-auto w-full max-w-6xl px-4 py-4 text-[11px] font-light tracking-wide sm:px-6 sm:py-5 sm:text-xs">

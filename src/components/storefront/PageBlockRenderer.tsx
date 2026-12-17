@@ -96,7 +96,7 @@ export function PageBlockRenderer({
     : null;
 
   return (
-    <div>
+    <div className={isAboutPage ? "flex flex-1 flex-col" : undefined}>
       {blocks.map((block) => {
         if (block.type === "hero_banner") {
           const href = block.data.ctaHref?.startsWith("/")
@@ -108,7 +108,7 @@ export function PageBlockRenderer({
           return (
             <section
               key={block.id}
-              className="border-b"
+              className={isAboutPage ? "flex-1 border-b" : "border-b"}
               style={{
                 backgroundColor: resolveSectionBackground(block.data.bgColor, "#e9e3d8"),
                 borderColor: "#dfd7c6",

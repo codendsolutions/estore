@@ -86,7 +86,7 @@ export default async function StorefrontCmsPage({
   const hasProductGrid = Boolean(page?.blocks?.some((b) => b.type === "product_grid"));
 
   return (
-    <div>
+    <div className="flex flex-1 flex-col">
       <PageBlockRenderer
         blocks={page.blocks}
         products={hasProductGrid ? productsResult.items : []}
