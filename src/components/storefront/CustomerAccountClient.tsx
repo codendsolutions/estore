@@ -1042,7 +1042,7 @@ export function CustomerAccountClient({
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[240px_1fr] lg:items-stretch">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[240px_1fr] lg:items-stretch">
         {/* Customer Portal Left Sidebar (Desktop) */}
         <aside
           className="hidden flex-col justify-between rounded-2xl border bg-white p-4 shadow-xs lg:flex lg:h-[580px]"
@@ -1139,7 +1139,7 @@ export function CustomerAccountClient({
         </aside>
 
         {/* Main Content Panel (Fixed Height & Internal Scroll on Desktop) */}
-        <section className="no-scrollbar flex flex-col lg:h-[580px] lg:overflow-y-auto">
+        <section className="no-scrollbar flex w-full min-w-0 flex-col lg:h-[580px] lg:overflow-y-auto">
           {/* DASHBOARD TAB */}
           {activeTab === "dashboard" && (
             <div className="flex flex-1 flex-col gap-5">
@@ -1861,9 +1861,9 @@ export function CustomerAccountClient({
 
           {/* ADDRESS TAB (Multiple Saved Delivery Addresses) */}
           {activeTab === "address" && (
-            <div className="flex flex-1 flex-col gap-4">
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
               <div
-                className="rounded-2xl border bg-white p-5 shadow-xs"
+                className="w-full min-w-0 rounded-2xl border bg-white p-4 shadow-xs sm:p-5"
                 style={{ borderColor: "#e6decb" }}
               >
                 <h2 className="font-editorial text-lg font-semibold text-slate-900">
@@ -1873,7 +1873,7 @@ export function CustomerAccountClient({
                   Save multiple shipping addresses and choose one quickly at checkout.
                 </p>
 
-                <form onSubmit={handleAddSavedAddress} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <form onSubmit={handleAddSavedAddress} className="mt-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                   <input
                     type="text"
                     inputMode="text"
@@ -1964,7 +1964,7 @@ export function CustomerAccountClient({
               </div>
 
               <div
-                className="flex-1 rounded-2xl border bg-white p-5 shadow-xs"
+                className="w-full min-w-0 flex-1 rounded-2xl border bg-white p-4 shadow-xs sm:p-5"
                 style={{ borderColor: "#e6decb" }}
               >
                 <h3 className="text-sm font-semibold text-slate-900">
@@ -1975,7 +1975,7 @@ export function CustomerAccountClient({
                     No saved delivery addresses yet. Add your first address above.
                   </p>
                 ) : (
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                     {savedAddresses.map((addr) => (
                       <div
                         key={addr.id}
@@ -2034,7 +2034,7 @@ export function CustomerAccountClient({
           {/* SETTINGS TAB (Profile & Avatar) */}
           {activeTab === "settings" && (
             <div
-              className="flex flex-1 flex-col rounded-2xl border bg-white p-5 shadow-xs"
+              className="flex w-full min-w-0 flex-1 flex-col rounded-2xl border bg-white p-4 shadow-xs sm:p-5"
               style={{ borderColor: "#e6decb" }}
             >
               <h2 className="font-editorial text-lg font-semibold text-slate-900">
@@ -2044,7 +2044,7 @@ export function CustomerAccountClient({
                 Update your profile details, contact phone, and profile photo.
               </p>
 
-              <form onSubmit={handleSaveProfile} className="mt-4 grid gap-3.5 sm:grid-cols-2">
+              <form onSubmit={handleSaveProfile} className="mt-4 grid min-w-0 grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <input
                   type="text"
                   inputMode="text"
@@ -2096,7 +2096,7 @@ export function CustomerAccountClient({
                   placeholder="Country"
                   className="w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                 />
-                <div className="flex items-center gap-3 rounded-xl border border-[#e6decb] bg-[#faf7f2]/50 px-3 py-1.5">
+                <div className="flex min-w-0 flex-wrap items-center gap-2.5 rounded-xl border border-[#e6decb] bg-[#faf7f2]/50 px-3 py-1.5">
                   <div
                     className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white"
                     style={{ backgroundColor: primaryColor }}

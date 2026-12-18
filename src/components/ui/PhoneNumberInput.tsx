@@ -66,8 +66,8 @@ export function PhoneNumberInput({
       : `${activeCountry.minDigits}-${activeCountry.maxDigits} digits`;
 
   return (
-    <div className={className}>
-      <div className="flex items-stretch gap-2">
+    <div className={`min-w-0 w-full ${className}`}>
+      <div className="flex min-w-0 w-full items-stretch gap-2">
         <select
           aria-label="Country code"
           disabled={disabled}
