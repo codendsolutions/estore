@@ -91,7 +91,7 @@ export function AdminOrdersClient({
       if (document.visibilityState === "visible" && !busyId) {
         router.refresh();
       }
-    }, 15_000);
+    }, 90_000);
     return () => window.clearInterval(timer);
   }, [busyId, router]);
 

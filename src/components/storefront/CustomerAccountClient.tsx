@@ -297,7 +297,7 @@ export function CustomerAccountClient({
         lastSyncAt = Date.now();
         void syncPortal();
       }
-    }, 15_000);
+    }, 60_000);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;

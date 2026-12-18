@@ -277,9 +277,10 @@ export const DEFAULT_REWARDS_CONFIG: RewardsConfig = {
   ],
 };
 
-const SERVER_READ_CACHE_TTL_MS = 30_000;
+const SERVER_READ_CACHE_TTL_MS = 300_000;
 const themeCache = new Map<string, { value: TenantThemeSettings | null; expiresAt: number }>();
 const pagesCache = new Map<string, { value: StorePage[]; expiresAt: number }>();
+const systemJsonPageCache = new Map<string, { value: unknown; expiresAt: number }>();
 const navPagesCache = new Map<
   string,
   { value: { slug: string; title: string }[]; expiresAt: number }
@@ -315,6 +316,11 @@ export function invalidateTenantReadCaches(tenantId: string) {
   for (const key of productBySlugCache.keys()) {
     if (key.startsWith(`${tenantId}:`)) {
       productBySlugCache.delete(key);
+    }
+  }
+  for (const key of systemJsonPageCache.keys()) {
+    if (key.startsWith(`${tenantId}:`)) {
+      systemJsonPageCache.delete(key);
     }
   }
 }
@@ -363,6 +369,12 @@ async function readSystemJsonPage<T>(tenantId: string, slug: string): Promise<T 
     const record = getDemoStore().pages.find((p) => p.tenant_id === tenantId && p.slug === slug);
     return (record?.blocks as unknown as T) ?? null;
   }
+  const cacheKey = `${tenantId}:${slug}`;
+  const cached = systemJsonPageCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return (cached.value as T | null) ?? null;
+  }
+
   const supabase = getClient();
   const { data: tp } = await supabase
     .from("tenant_pages")
@@ -370,7 +382,13 @@ async function readSystemJsonPage<T>(tenantId: string, slug: string): Promise<T 
     .eq("tenant_id", tenantId)
     .eq("slug", slug)
     .maybeSingle();
-  if (tp?.blocks !== undefined) return tp.blocks as unknown as T;
+  if (tp?.blocks !== undefined) {
+    systemJsonPageCache.set(cacheKey, {
+      value: tp.blocks,
+      expiresAt: Date.now() + SERVER_READ_CACHE_TTL_MS,
+    });
+    return tp.blocks as unknown as T;
+  }
 
   const { data: legacy } = await supabase
     .from("pages")
@@ -378,7 +396,12 @@ async function readSystemJsonPage<T>(tenantId: string, slug: string): Promise<T 
     .eq("tenant_id", tenantId)
     .eq("slug", slug)
     .maybeSingle();
-  return (legacy?.blocks as unknown as T) ?? null;
+  const resolved = (legacy?.blocks as unknown as T) ?? null;
+  systemJsonPageCache.set(cacheKey, {
+    value: resolved,
+    expiresAt: Date.now() + SERVER_READ_CACHE_TTL_MS,
+  });
+  return resolved;
 }
 
 async function writeSystemJsonPage(
@@ -424,9 +447,11 @@ async function writeSystemJsonPage(
     .upsert(payload, { onConflict: "tenant_id,slug" });
   if (error) {
     await supabase.from("pages").upsert(payload, { onConflict: "tenant_id,slug" });
-  } else {
-    await supabase.from("pages").upsert(payload, { onConflict: "tenant_id,slug" });
   }
+  systemJsonPageCache.set(`${tenantId}:${slug}`, {
+    value: blocksPayload,
+    expiresAt: Date.now() + SERVER_READ_CACHE_TTL_MS,
+  });
 }
 
 async function getTenantProductMetaMap(

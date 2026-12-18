@@ -102,7 +102,7 @@ export function AdminProductsClient({
       if (document.visibilityState === "visible" && !modalMode && !saving) {
         router.refresh();
       }
-    }, 15_000);
+    }, 90_000);
     return () => window.clearInterval(timer);
   }, [modalMode, saving, router]);
 

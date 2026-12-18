@@ -2,12 +2,11 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApiAccess } from "@/lib/tenant-context";
 import { invalidateTenantReadCaches } from "@/lib/data-service";
+import { uploadTenantAsset } from "@/lib/storage";
 import { createSupabaseAdminClient, isServiceRoleConfigured } from "@/lib/supabase/server";
 
-const BUCKET = "store-media";
-
 async function uploadDataUrl(
-  supabase: ReturnType<typeof createSupabaseAdminClient>,
+  _supabase: ReturnType<typeof createSupabaseAdminClient>,
   tenantId: string,
   folder: string,
   dataUrl: string
@@ -17,16 +16,22 @@ async function uploadDataUrl(
   const contentType = match[1];
   const base64 = match[2];
   const ext = contentType.split("/")[1]?.replace("jpeg", "jpg") || "png";
-  const path = `${tenantId}/${folder}/migrated-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
   const buffer = Buffer.from(base64, "base64");
 
-  const { error } = await supabase.storage.from(BUCKET).upload(path, buffer, {
-    contentType,
-    cacheControl: "31536000",
-    upsert: true,
-  });
-  if (error) return dataUrl;
-  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  try {
+    const result = await uploadTenantAsset({
+      tenantId,
+      folder,
+      buffer,
+      contentType,
+      ext,
+      prefix: "migrated-",
+      optimizeImage: true,
+    });
+    return result.url;
+  } catch {
+    return dataUrl;
+  }
 }
 
 export async function POST() {
@@ -39,7 +44,6 @@ export async function POST() {
   }
 
   const supabase = createSupabaseAdminClient();
-  await supabase.storage.createBucket(BUCKET, { public: true }).catch(() => {});
 
   let migratedCount = 0;
   let nextLogoUrl: string | undefined;
