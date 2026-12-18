@@ -478,12 +478,21 @@ export function StorefrontShell({
               style={{ backgroundColor: primaryColor }}
             />
           </div>
-          <div
-            className="fixed left-1/2 top-20 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-white/95 px-3.5 py-1.5 text-xs font-semibold shadow-md backdrop-blur"
-            style={{ borderColor: accentColor, color: primaryColor }}
-          >
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            <span>Loading...</span>
+          <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-[1px]">
+            <div
+              className="flex flex-col items-center gap-2 rounded-2xl border bg-white/95 px-6 py-4 shadow-lg backdrop-blur"
+              style={{ borderColor: accentColor, color: primaryColor }}
+            >
+              <img
+                src={brandLogoUrl || "/codend-logo.svg"}
+                alt={tenant.name}
+                className="h-9 w-auto max-w-[110px] object-contain"
+              />
+              <div className="flex items-center gap-1.5 text-xs font-medium tracking-wide">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>please wait...</span>
+              </div>
+            </div>
           </div>
         </>
       )}
