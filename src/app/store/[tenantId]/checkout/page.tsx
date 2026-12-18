@@ -30,7 +30,7 @@ export default async function StorefrontCheckoutPage({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <CheckoutClient
         tenantId={tenant.id}
         tenantName={tenant.name}

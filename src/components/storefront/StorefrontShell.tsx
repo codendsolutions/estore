@@ -85,6 +85,7 @@ export function StorefrontShell({
   const [loggedInCustomer, setLoggedInCustomer] = useState<{
     fullName: string;
     email: string;
+    avatarUrl?: string | null;
   } | null>(null);
   const [loggedInAdmin, setLoggedInAdmin] = useState<{
     email: string;
@@ -306,17 +307,26 @@ export function StorefrontShell({
     const syncAuth = () => {
       fetch(`/api/store/${tenant.id}/auth?quiet=1`, { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
-        .then((json: { authenticated?: boolean; session?: { fullName: string; email: string } } | null) => {
-          if (!active) return;
-          if (json?.authenticated && json.session) {
-            setLoggedInCustomer({
-              fullName: json.session.fullName,
-              email: json.session.email,
-            });
-          } else {
-            setLoggedInCustomer(null);
+        .then(
+          (
+            json: {
+              authenticated?: boolean;
+              session?: { fullName: string; email: string };
+              profile?: { full_name?: string; avatar_url?: string | null } | null;
+            } | null
+          ) => {
+            if (!active) return;
+            if (json?.authenticated && json.session) {
+              setLoggedInCustomer({
+                fullName: json.profile?.full_name || json.session.fullName,
+                email: json.session.email,
+                avatarUrl: json.profile?.avatar_url ?? null,
+              });
+            } else {
+              setLoggedInCustomer(null);
+            }
           }
-        })
+        )
         .catch(() => undefined);
 
       fetch("/api/admin/auth", { cache: "no-store" })
@@ -661,11 +671,33 @@ export function StorefrontShell({
             {loggedInCustomer ? (
               <Link
                 href={accountHref}
-                className={navItemClass(pathname === accountHref)}
-                style={{ color: pathname === accountHref ? primaryColor : undefined }}
+                className="inline-flex items-center gap-2 rounded-full border px-1.5 py-1 pr-2.5 text-xs font-semibold transition hover:bg-black/5"
+                style={{
+                  borderColor: pathname === accountHref ? primaryColor : accentColor,
+                  color: primaryColor,
+                }}
                 title={`Signed in as ${loggedInCustomer.email}`}
+                aria-label={`Customer profile: ${loggedInCustomer.fullName}`}
               >
-                ACCOUNT
+                <span
+                  className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[10px] font-bold text-white"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  {loggedInCustomer.avatarUrl ? (
+                    <img
+                      src={loggedInCustomer.avatarUrl}
+                      alt={loggedInCustomer.fullName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    (loggedInCustomer.fullName || loggedInCustomer.email)
+                      .slice(0, 2)
+                      .toUpperCase()
+                  )}
+                </span>
+                <span className="hidden max-w-[96px] truncate sm:inline">
+                  {loggedInCustomer.fullName.split(" ")[0] || "Profile"}
+                </span>
               </Link>
             ) : (
               <button

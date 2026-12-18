@@ -19,7 +19,7 @@ export default async function StorefrontBagPage({
   const lock = getTenantLockState(tenant);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <BagPageClient
         currency={tenant.currency}
         basePath={basePath}

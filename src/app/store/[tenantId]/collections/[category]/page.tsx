@@ -79,7 +79,7 @@ export default async function CollectionPage({
   const collectionPath = `${basePath}/collections/${category}`;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex items-end justify-between border-b border-[#dfd7c6] pb-4">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.16em]" style={{ color: accentColor }}>

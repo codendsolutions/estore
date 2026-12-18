@@ -101,7 +101,7 @@ export default async function StorefrontShopPage({
     : null;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-row items-start justify-between gap-3 border-b border-[#dfd7c6] pb-5">
         <div className="min-w-0 flex-1">
           <h1

@@ -402,6 +402,9 @@ export function CustomerAccountClient({
       }
       setProfile(json.profile);
       setProfileMsg({ type: "ok", text: "Profile settings saved." });
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("estore-auth-changed"));
+      }
       router.refresh();
     } catch {
       setProfileMsg({ type: "err", text: "Network error saving profile." });
@@ -629,7 +632,7 @@ export function CustomerAccountClient({
 
   if (!authenticated || !profile) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         <div
           className="grid overflow-hidden rounded-2xl border bg-white shadow-xl md:grid-cols-12"
           style={{ borderColor: accentColor }}
@@ -840,7 +843,7 @@ export function CustomerAccountClient({
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-4 py-5 sm:px-6">
+    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-5 sm:px-6">
       {loggingOut && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-white/85 backdrop-blur-xs">
           <img
