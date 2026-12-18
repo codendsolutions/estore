@@ -10,9 +10,9 @@ export default function StorefrontLoading() {
         <div className="flex flex-col items-center gap-1.5 rounded-xl bg-white/95 px-4 py-2.5 text-[#1d4332] shadow-sm backdrop-blur">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/codend-logo.svg"
+            src="/codend-icon.png"
             alt="Loading"
-            className="h-6 w-auto max-w-[72px] object-contain"
+            className="h-7 w-7 object-contain"
           />
           <div className="flex items-center gap-1 text-[11px] font-medium tracking-wide">
             <Loader2 className="h-3 w-3 animate-spin" />

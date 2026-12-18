@@ -484,9 +484,9 @@ export function StorefrontShell({
               style={{ color: primaryColor }}
             >
               <img
-                src={brandLogoUrl || "/codend-logo.svg"}
+                src="/codend-icon.png"
                 alt={tenant.name}
-                className="h-6 w-auto max-w-[72px] object-contain"
+                className="h-7 w-7 object-contain"
               />
               <div className="flex items-center gap-1 text-[11px] font-medium tracking-wide">
                 <Loader2 className="h-3 w-3 animate-spin" />
