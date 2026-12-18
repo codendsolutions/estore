@@ -37,6 +37,7 @@ loadEnvLocal();
 const args = new Set(process.argv.slice(2));
 const APPLY = args.has("--apply");
 const OPTIMIZE_LOGOS = args.has("--optimize-logos");
+const SKIP_DB = args.has("--skip-db");
 const tenantArg = [...args].find((a) => a.startsWith("--tenant="))?.split("=")[1]?.trim() || "";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -146,17 +147,19 @@ async function main() {
     let contentType = blob.type || "application/octet-stream";
 
     if (sharp && key.includes("/branding/") && buf.length > 120 * 1024) {
-      const opt = await sharp(buf)
+      const isPng = key.toLowerCase().endsWith(".png") || contentType.toLowerCase().includes("png");
+      const pipeline = sharp(buf)
         .rotate()
-        .resize({ width: 512, withoutEnlargement: true })
-        .webp({ quality: 82 })
-        .toBuffer();
+        .resize({ width: 512, withoutEnlargement: true });
+      const opt = isPng
+        ? await pipeline.png({ compressionLevel: 9, palette: true, quality: 85 }).toBuffer()
+        : await pipeline.webp({ quality: 82 }).toBuffer();
       if (opt.length < buf.length) {
         console.log(
           `Optimized logo ${key}: ${Math.round(buf.length / 1024)}KB -> ${Math.round(opt.length / 1024)}KB`
         );
         buf = opt;
-        contentType = "image/webp";
+        contentType = isPng ? "image/png" : "image/webp";
       }
     }
 
@@ -174,6 +177,11 @@ async function main() {
   }
 
   console.log(`Storage sync done: copied=${copied}, skipped=${skipped}`);
+
+  if (SKIP_DB) {
+    console.log("Skipping DB URL rewrite (--skip-db).");
+    return;
+  }
 
   // Update DB URLs from SUPABASE_PUBLIC_PREFIX -> STORAGE_PUBLIC_BASE_URL + "/"
   const replacementPrefix = `${STORAGE_PUBLIC_BASE_URL}/`;
