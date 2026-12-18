@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -88,6 +88,25 @@ export function StorefrontShell({
     avatarUrl?: string | null;
   } | null>(null);
   const [headerProfileOpen, setHeaderProfileOpen] = useState(false);
+  const headerProfileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!headerProfileOpen) return;
+    function handleOutside(e: MouseEvent | TouchEvent) {
+      if (
+        headerProfileRef.current &&
+        !headerProfileRef.current.contains(e.target as Node)
+      ) {
+        setHeaderProfileOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("touchstart", handleOutside, { passive: true });
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("touchstart", handleOutside);
+    };
+  }, [headerProfileOpen]);
   const [loggedInAdmin, setLoggedInAdmin] = useState<{
     email: string;
     fullName: string;
@@ -483,7 +502,7 @@ export function StorefrontShell({
     >
       {navigating && (
         <>
-          <div className="fixed inset-x-0 top-0 z-50 h-1 overflow-hidden bg-black/10">
+          <div className="pointer-events-none fixed inset-x-0 top-0 z-50 h-1 overflow-hidden bg-black/10">
             <div
               className="h-full w-2/5 animate-[marquee-scroll_0.75s_linear_infinite]"
               style={{ backgroundColor: primaryColor }}
@@ -507,7 +526,7 @@ export function StorefrontShell({
           </div>
         </>
       )}
-      <div className="sticky top-0 z-30">
+      <div className="sticky top-0 z-40 w-full">
         <div
           className="overflow-hidden py-2 text-xs font-normal tracking-wider uppercase text-[#faf7f2]"
           style={{
@@ -547,21 +566,25 @@ export function StorefrontShell({
         )}
 
         <header
-          className="border-b backdrop-blur"
+          className="relative z-40 border-b"
           style={{
-            backgroundColor: "rgba(250, 247, 242, 0.96)",
+            backgroundColor: "rgba(250, 247, 242, 0.98)",
             borderColor: "#e6decb",
           }}
         >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3.5">
           {/* Mobile Hamburger Trigger */}
           <div className="flex shrink-0 items-center md:hidden">
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              onClick={() => {
+                setMobileMenuOpen((prev) => !prev);
+                setSearchOpen(false);
+                setHeaderProfileOpen(false);
+              }}
               aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileMenuOpen}
-              className="inline-flex items-center justify-center rounded-lg p-1.5 transition hover:bg-black/5"
+              className="inline-flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-lg transition hover:bg-black/5 active:bg-black/10"
               style={{ color: primaryColor }}
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -630,14 +653,14 @@ export function StorefrontShell({
           <Link
             href={homeHref}
             aria-label={tenant.name}
-            className={`mr-auto flex shrink-0 items-center text-left md:mr-0 md:flex-col md:justify-center md:text-center ${headerStyle === "centered" ? "md:flex-none" : ""
+            className={`mr-auto flex min-w-0 max-w-[125px] shrink items-center touch-manipulation text-left sm:max-w-[180px] md:mr-0 md:max-w-none md:shrink-0 md:flex-col md:justify-center md:text-center ${headerStyle === "centered" ? "md:flex-none" : ""
               }`}
           >
             {brandLogoUrl ? (
               <img
                 src={brandLogoUrl}
                 alt={tenant.name}
-                className="h-8 w-auto max-w-[130px] shrink-0 object-contain sm:h-9 sm:max-w-[180px] md:h-10"
+                className="h-8 w-auto max-w-full object-contain sm:h-9 md:h-10"
               />
             ) : (
               <>
@@ -662,19 +685,27 @@ export function StorefrontShell({
           >
             <button
               type="button"
-              onClick={() => setSearchOpen((prev) => !prev)}
+              onClick={() => {
+                setSearchOpen((prev) => !prev);
+                setMobileMenuOpen(false);
+                setHeaderProfileOpen(false);
+              }}
               aria-label="Toggle search"
-              className="inline-flex items-center justify-center rounded-md p-1.5 transition hover:bg-black/5"
+              className="inline-flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-md transition hover:bg-black/5 active:bg-black/10 md:h-9 md:w-9"
               style={{ color: primaryColor }}
             >
               <Search className="h-4.5 w-4.5" />
             </button>
             {loggedInCustomer ? (
-              <div className="relative">
+              <div ref={headerProfileRef} className="relative">
                 <button
                   type="button"
-                  onClick={() => setHeaderProfileOpen((prev) => !prev)}
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 text-xs font-bold text-white shadow-xs transition hover:opacity-90"
+                  onClick={() => {
+                    setHeaderProfileOpen((prev) => !prev);
+                    setMobileMenuOpen(false);
+                    setSearchOpen(false);
+                  }}
+                  className="flex h-9 w-9 cursor-pointer touch-manipulation items-center justify-center overflow-hidden rounded-full border-2 text-xs font-bold text-white shadow-xs transition hover:opacity-90 active:scale-95"
                   style={{
                     backgroundColor: primaryColor,
                     borderColor: pathname === accountHref ? primaryColor : accentColor,
@@ -696,15 +727,10 @@ export function StorefrontShell({
                   )}
                 </button>
                 {headerProfileOpen && (
-                  <>
-                    <div
-                      className="fixed inset-0 z-40"
-                      onClick={() => setHeaderProfileOpen(false)}
-                    />
-                    <div
-                      className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border bg-white text-slate-900 shadow-2xl"
-                      style={{ borderColor: accentColor }}
-                    >
+                  <div
+                    className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border bg-white text-slate-900 shadow-2xl"
+                    style={{ borderColor: accentColor }}
+                  >
                       <div
                         className="px-4 py-3 text-[#faf7f2]"
                         style={{ backgroundColor: primaryColor }}
@@ -746,7 +772,6 @@ export function StorefrontShell({
                         </div>
                       </div>
                     </div>
-                  </>
                 )}
               </div>
             ) : (
@@ -764,9 +789,14 @@ export function StorefrontShell({
             )}
             <button
               type="button"
-              onClick={() => setDrawerOpen(true)}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setSearchOpen(false);
+                setHeaderProfileOpen(false);
+                setDrawerOpen(true);
+              }}
               aria-label={`Shopping cart with ${totalCount} items`}
-              className="relative inline-flex items-center justify-center rounded-md p-1.5 transition hover:bg-black/5"
+              className="relative inline-flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-md transition hover:bg-black/5 active:bg-black/10 md:h-9 md:w-9"
               style={{ color: primaryColor }}
             >
               <ShoppingBag className="h-5 w-5" />
@@ -983,7 +1013,7 @@ export function StorefrontShell({
         </header>
       </div>
 
-      <main className="flex flex-1 flex-col">{children}</main>
+      <main className="relative z-0 flex flex-1 flex-col">{children}</main>
 
       <footer className="text-[#f6f2ea]" style={{ backgroundColor: primaryColor }}>
         <div className="mx-auto w-full max-w-6xl px-4 py-4 text-[11px] font-light tracking-wide sm:px-6 sm:py-5 sm:text-xs">
