@@ -174,16 +174,16 @@ export function CustomerAccountClient({
   const [savedAddresses, setSavedAddresses] = useState<CustomerSavedAddress[]>(
     initialProfile?.saved_addresses || []
   );
+  const [editingAddrId, setEditingAddrId] = useState<string | null>(null);
   const [addrLabel, setAddrLabel] = useState("");
-  const [addrRecipient, setAddrRecipient] = useState(initialProfile?.full_name || "");
-  const [addrPhone, setAddrPhone] = useState(initialProfile?.phone || "");
+  const [addrRecipient, setAddrRecipient] = useState("");
+  const [addrPhone, setAddrPhone] = useState("");
   const [addrCity, setAddrCity] = useState("");
   const [addrStreet, setAddrStreet] = useState("");
   const [addrDefault, setAddrDefault] = useState(false);
   const [addrSaving, setAddrSaving] = useState(false);
   const [addrMsg, setAddrMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   // Unauthenticated Customer Login/Register state
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
@@ -478,30 +478,72 @@ export function CustomerAccountClient({
     }
   }
 
+  function resetAddressForm() {
+    setEditingAddrId(null);
+    setAddrLabel("");
+    setAddrRecipient("");
+    setAddrPhone("");
+    setAddrCity("");
+    setAddrStreet("");
+    setAddrDefault(false);
+  }
+
+  function handleEditSavedAddress(addr: CustomerSavedAddress) {
+    setEditingAddrId(addr.id);
+    setAddrLabel(addr.label || "");
+    setAddrRecipient(addr.recipient_name || "");
+    setAddrPhone(addr.phone || "");
+    setAddrCity(addr.city || "");
+    setAddrStreet(addr.address || "");
+    setAddrDefault(Boolean(addr.is_default));
+    setAddrMsg(null);
+  }
+
   async function handleAddSavedAddress(e: React.FormEvent) {
     e.preventDefault();
     if (!addrStreet.trim() || !addrCity.trim()) return;
-    const isFirst = savedAddresses.length === 0;
-    const makeDefault = isFirst || addrDefault;
-    const newEntry: CustomerSavedAddress = {
-      id: `addr-${Date.now()}`,
-      label: addrLabel.trim() || `Address ${savedAddresses.length + 1}`,
-      recipient_name: addrRecipient.trim() || fullName || profile?.full_name || "",
-      phone: addrPhone.trim() || phone || profile?.phone || "",
-      city: addrCity.trim(),
-      country: country || (tenant.currency === "PKR" ? "Pakistan" : "Global"),
-      address: addrStreet.trim(),
-      is_default: makeDefault,
-    };
-    const next = makeDefault
-      ? [...savedAddresses.map((a) => ({ ...a, is_default: false })), newEntry]
-      : [...savedAddresses, newEntry];
+
+    let next: CustomerSavedAddress[];
+    if (editingAddrId) {
+      const makeDefault = addrDefault;
+      next = savedAddresses.map((a) => {
+        if (a.id === editingAddrId) {
+          return {
+            ...a,
+            label: addrLabel.trim() || a.label || "Saved Address",
+            recipient_name: addrRecipient.trim() || fullName || profile?.full_name || "",
+            phone: addrPhone.trim() || phone || profile?.phone || "",
+            city: addrCity.trim(),
+            address: addrStreet.trim(),
+            is_default: makeDefault,
+          };
+        }
+        return makeDefault ? { ...a, is_default: false } : a;
+      });
+      if (next.length > 0 && !next.some((a) => a.is_default)) {
+        next[0] = { ...next[0], is_default: true };
+      }
+    } else {
+      const isFirst = savedAddresses.length === 0;
+      const makeDefault = isFirst || addrDefault;
+      const newEntry: CustomerSavedAddress = {
+        id: `addr-${Date.now()}`,
+        label: addrLabel.trim() || `Address ${savedAddresses.length + 1}`,
+        recipient_name: addrRecipient.trim() || fullName || profile?.full_name || "",
+        phone: addrPhone.trim() || phone || profile?.phone || "",
+        city: addrCity.trim(),
+        country: country || (tenant.currency === "PKR" ? "Pakistan" : "Global"),
+        address: addrStreet.trim(),
+        is_default: makeDefault,
+      };
+      next = makeDefault
+        ? [...savedAddresses.map((a) => ({ ...a, is_default: false })), newEntry]
+        : [...savedAddresses, newEntry];
+    }
+
     const ok = await persistSavedAddresses(next);
     if (ok) {
-      setAddrLabel("");
-      setAddrCity("");
-      setAddrStreet("");
-      setAddrDefault(false);
+      resetAddressForm();
     }
   }
 
@@ -509,6 +551,9 @@ export function CustomerAccountClient({
     const filtered = savedAddresses.filter((a) => a.id !== id);
     if (filtered.length > 0 && !filtered.some((a) => a.is_default)) {
       filtered[0] = { ...filtered[0], is_default: true };
+    }
+    if (editingAddrId === id) {
+      resetAddressForm();
     }
     await persistSavedAddresses(filtered);
   }
@@ -887,10 +932,7 @@ export function CustomerAccountClient({
           <div className="relative">
             <button
               type="button"
-              onClick={() => {
-                setAlertsOpen((prev) => !prev);
-                setProfileMenuOpen(false);
-              }}
+              onClick={() => setAlertsOpen((prev) => !prev)}
               aria-label="Customer alerts"
               className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
             >
@@ -941,90 +983,6 @@ export function CustomerAccountClient({
               </>
             )}
           </div>
-
-          {/* Profile Avatar */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setProfileMenuOpen((prev) => !prev);
-                setAlertsOpen(false);
-              }}
-              aria-label="Customer profile details"
-              aria-expanded={profileMenuOpen}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 bg-white/15 text-xs font-bold text-white shadow-xs transition hover:bg-white/25"
-              style={{ borderColor: accentColor }}
-            >
-              {avatarUrl || profile.avatar_url ? (
-                <img
-                  src={avatarUrl || profile.avatar_url || ""}
-                  alt={profile.full_name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span>{profile.full_name.slice(0, 2).toUpperCase()}</span>
-              )}
-            </button>
-
-            {profileMenuOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setProfileMenuOpen(false)}
-                />
-                <div
-                  className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border bg-white text-slate-900 shadow-2xl"
-                  style={{ borderColor: accentColor }}
-                >
-                  <div
-                    className="flex items-start gap-3 px-4 py-3.5 text-[#faf7f2]"
-                    style={{ backgroundColor: primaryColor }}
-                  >
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/30 bg-white/15 text-sm font-bold text-white">
-                      {avatarUrl || profile.avatar_url ? (
-                        <img
-                          src={avatarUrl || profile.avatar_url || ""}
-                          alt={profile.full_name}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <span>{profile.full_name.slice(0, 2).toUpperCase()}</span>
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold">{profile.full_name}</p>
-                      <p className="mt-0.5 truncate text-xs opacity-85">
-                        {profile.city || "City"} &nbsp;|&nbsp;{" "}
-                        {profile.country || (tenant.currency === "PKR" ? "Pakistan" : "Global")}
-                      </p>
-                    </div>
-                  </div>
-
-                <div className="space-y-2.5 p-4 text-xs">
-                  <div className="flex items-center gap-2 text-slate-600">
-                    <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                    <span className="truncate">{profile.phone || "No phone saved"}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-slate-600">
-                    <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                    <span className="truncate">{profile.email}</span>
-                  </div>
-
-                  <div className="border-t border-[#f0e9da] pt-3">
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      Sign Out
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
         </div>
       </div>
 
@@ -1966,14 +1924,31 @@ export function CustomerAccountClient({
                       />
                       Set as default delivery address
                     </label>
-                    <button
-                      type="submit"
-                      disabled={addrSaving}
-                      style={{ backgroundColor: primaryColor }}
-                      className="cursor-pointer rounded-xl px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 disabled:opacity-60"
-                    >
-                      {addrSaving ? "Saving..." : "Add Address"}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {editingAddrId && (
+                        <button
+                          type="button"
+                          onClick={resetAddressForm}
+                          className="cursor-pointer rounded-xl border border-[#e6decb] bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={addrSaving}
+                        style={{ backgroundColor: primaryColor }}
+                        className="cursor-pointer rounded-xl px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 disabled:opacity-60"
+                      >
+                        {addrSaving
+                          ? editingAddrId
+                            ? "Updating..."
+                            : "Saving..."
+                          : editingAddrId
+                          ? "Update"
+                          : "Add Address"}
+                      </button>
+                    </div>
                   </div>
                 </form>
 
@@ -2011,27 +1986,35 @@ export function CustomerAccountClient({
                             <span className="text-sm font-semibold text-slate-900">
                               {addr.label}
                             </span>
-                            {addr.is_default && (
-                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-                                Default
-                              </span>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!addr.is_default) void handleSetDefaultAddress(addr.id);
+                              }}
+                              title={addr.is_default ? "Default delivery address" : "Set as default delivery address"}
+                              className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition ${
+                                addr.is_default
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : "border border-[#e6decb] bg-white text-slate-500 hover:border-emerald-300 hover:text-emerald-700"
+                              }`}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              {addr.is_default ? "Default" : "Default"}
+                            </button>
                           </div>
                           <p className="mt-1 text-xs text-slate-700">{addr.address}</p>
                           <p className="mt-0.5 text-xs text-slate-500">
                             {addr.city} · {addr.recipient_name} · {addr.phone}
                           </p>
                         </div>
-                        <div className="mt-3 flex items-center justify-end gap-2 border-t border-[#e6decb] pt-2">
-                          {!addr.is_default && (
-                            <button
-                              type="button"
-                              onClick={() => void handleSetDefaultAddress(addr.id)}
-                              className="cursor-pointer text-xs font-semibold text-slate-700 hover:underline"
-                            >
-                              Set Default
-                            </button>
-                          )}
+                        <div className="mt-3 flex items-center justify-end gap-3 border-t border-[#e6decb] pt-2">
+                          <button
+                            type="button"
+                            onClick={() => handleEditSavedAddress(addr)}
+                            className="cursor-pointer text-xs font-semibold text-slate-700 hover:underline"
+                          >
+                            Edit
+                          </button>
                           <button
                             type="button"
                             onClick={() => void handleDeleteSavedAddress(addr.id)}

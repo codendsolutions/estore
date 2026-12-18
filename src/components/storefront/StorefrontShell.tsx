@@ -87,6 +87,7 @@ export function StorefrontShell({
     email: string;
     avatarUrl?: string | null;
   } | null>(null);
+  const [headerProfileOpen, setHeaderProfileOpen] = useState(false);
   const [loggedInAdmin, setLoggedInAdmin] = useState<{
     email: string;
     fullName: string;
@@ -669,19 +670,18 @@ export function StorefrontShell({
               <Search className="h-4.5 w-4.5" />
             </button>
             {loggedInCustomer ? (
-              <Link
-                href={accountHref}
-                className="inline-flex items-center gap-2 rounded-full border px-1.5 py-1 pr-2.5 text-xs font-semibold transition hover:bg-black/5"
-                style={{
-                  borderColor: pathname === accountHref ? primaryColor : accentColor,
-                  color: primaryColor,
-                }}
-                title={`Signed in as ${loggedInCustomer.email}`}
-                aria-label={`Customer profile: ${loggedInCustomer.fullName}`}
-              >
-                <span
-                  className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[10px] font-bold text-white"
-                  style={{ backgroundColor: primaryColor }}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setHeaderProfileOpen((prev) => !prev)}
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 text-xs font-bold text-white shadow-xs transition hover:opacity-90"
+                  style={{
+                    backgroundColor: primaryColor,
+                    borderColor: pathname === accountHref ? primaryColor : accentColor,
+                  }}
+                  title={`Signed in as ${loggedInCustomer.email}`}
+                  aria-label="Customer profile menu"
+                  aria-expanded={headerProfileOpen}
                 >
                   {loggedInCustomer.avatarUrl ? (
                     <img
@@ -694,11 +694,61 @@ export function StorefrontShell({
                       .slice(0, 2)
                       .toUpperCase()
                   )}
-                </span>
-                <span className="hidden max-w-[96px] truncate sm:inline">
-                  {loggedInCustomer.fullName.split(" ")[0] || "Profile"}
-                </span>
-              </Link>
+                </button>
+                {headerProfileOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setHeaderProfileOpen(false)}
+                    />
+                    <div
+                      className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border bg-white text-slate-900 shadow-2xl"
+                      style={{ borderColor: accentColor }}
+                    >
+                      <div
+                        className="px-4 py-3 text-[#faf7f2]"
+                        style={{ backgroundColor: primaryColor }}
+                      >
+                        <p className="truncate text-sm font-bold">{loggedInCustomer.fullName}</p>
+                        <p className="truncate text-xs opacity-85">{loggedInCustomer.email}</p>
+                      </div>
+                      <div className="space-y-1 p-2 text-xs">
+                        <Link
+                          href={accountHref}
+                          onClick={() => setHeaderProfileOpen(false)}
+                          className="block w-full rounded-xl px-3 py-2 font-semibold text-slate-700 transition hover:bg-slate-100"
+                        >
+                          My Account
+                        </Link>
+                        <Link
+                          href={`${accountHref}?tab=settings`}
+                          onClick={() => setHeaderProfileOpen(false)}
+                          className="block w-full rounded-xl px-3 py-2 font-semibold text-slate-700 transition hover:bg-slate-100"
+                        >
+                          Settings
+                        </Link>
+                        <div className="border-t border-slate-100 pt-1">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setHeaderProfileOpen(false);
+                              await fetch(`/api/store/${tenant.id}/auth`, { method: "DELETE" }).catch(
+                                () => undefined
+                              );
+                              window.dispatchEvent(new Event("estore-customer-logout"));
+                              setLoggedInCustomer(null);
+                              window.location.assign(basePath || "/");
+                            }}
+                            className="block w-full cursor-pointer rounded-xl px-3 py-2 text-left font-semibold text-rose-600 transition hover:bg-rose-50"
+                          >
+                            Sign Out
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
             ) : (
               <button
                 type="button"
