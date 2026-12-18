@@ -83,6 +83,9 @@ export function AdminSettingsClient({
   const [headerStyle, setHeaderStyle] = useState<"clean" | "centered" | "minimal">(
     theme?.header_style || "centered"
   );
+  const [productCardStyle, setProductCardStyle] = useState<
+    "classic" | "rounded" | "minimal" | "elevated"
+  >(theme?.product_card_style || "classic");
   const [announcementBar, setAnnouncementBar] = useState(theme?.announcement_bar || "");
   const [logoUrl, setLogoUrl] = useState(theme?.logo_url || tenant.logo_url || "");
   const [iconUrl, setIconUrl] = useState(theme?.logo_url || tenant.logo_url || "");
@@ -176,6 +179,7 @@ export function AdminSettingsClient({
           accent_color: accentColor,
           background_color: backgroundColor,
           header_style: headerStyle,
+          product_card_style: productCardStyle,
           announcement_bar: announcementBar,
           logo_url: logoUrl || null,
           footer_text: footerText,
@@ -473,6 +477,24 @@ export function AdminSettingsClient({
                     <option value="centered">Centered Editorial (Split Nav)</option>
                     <option value="clean">Clean Left-Aligned</option>
                     <option value="minimal">Minimal</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Product Card Style</label>
+                  <select
+                    value={productCardStyle}
+                    disabled={locked}
+                    onChange={(e) =>
+                      setProductCardStyle(
+                        e.target.value as "classic" | "rounded" | "minimal" | "elevated"
+                      )
+                    }
+                    className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50"
+                  >
+                    <option value="classic">Classic (Current)</option>
+                    <option value="rounded">Rounded Soft</option>
+                    <option value="minimal">Minimal Flat</option>
+                    <option value="elevated">Elevated Shadow</option>
                   </select>
                 </div>
               </div>

@@ -31,14 +31,20 @@ import type {
   AdminRole,
   Customer,
   CustomerAccount,
+  CustomerAlertItem,
   CustomerPointsSummary,
+  CustomerSavedAddress,
   Order,
   OrderItem,
   OrderStatus,
   PaginatedResult,
   PaymentMethod,
   Product,
+  ProductCardStyle,
   PublicOrderTracking,
+  RefundRequest,
+  RefundStatus,
+  RewardsConfig,
   RoiSummary,
   SocialLinkItem,
   SocialPlatform,
@@ -216,11 +222,60 @@ export async function resolveTenantByHost(rawHost: string | null): Promise<Tenan
 const TESTIMONIALS_PAGE_SLUG = "system-testimonials";
 const SYSTEM_SOCIAL_LINKS_SLUG = "system-social-links";
 const SYSTEM_PRODUCT_META_SLUG = "system-product-meta";
+const SYSTEM_REWARDS_CONFIG_SLUG = "system-rewards-config";
+const SYSTEM_STOREFRONT_PREFS_SLUG = "system-storefront-prefs";
+const SYSTEM_CUSTOMER_META_SLUG = "system-customer-meta";
+const SYSTEM_REFUND_REQUESTS_SLUG = "system-refund-requests";
 const SYSTEM_HIDDEN_SLUGS = new Set([
   TESTIMONIALS_PAGE_SLUG,
   SYSTEM_SOCIAL_LINKS_SLUG,
   SYSTEM_PRODUCT_META_SLUG,
+  SYSTEM_REWARDS_CONFIG_SLUG,
+  SYSTEM_STOREFRONT_PREFS_SLUG,
+  SYSTEM_CUSTOMER_META_SLUG,
+  SYSTEM_REFUND_REQUESTS_SLUG,
 ]);
+
+export const DEFAULT_REWARDS_CONFIG: RewardsConfig = {
+  is_active: true,
+  points_per_100: 1,
+  welcome_bonus: 50,
+  point_value: 2,
+  policies: [
+    {
+      id: "pol-earn",
+      title: "Earn Points on Every Order",
+      description: "Earn loyalty points automatically on every completed order.",
+      is_active: true,
+    },
+    {
+      id: "pol-redeem",
+      title: "Instant Checkout Redemption",
+      description: "Redeem available points directly at checkout for instant discounts.",
+      is_active: true,
+    },
+  ],
+  tiers: [
+    {
+      tier: "Silver",
+      min_orders: 1,
+      points_multiplier: 1,
+      perk: "Standard points earning & member alerts",
+    },
+    {
+      tier: "Gold",
+      min_orders: 5,
+      points_multiplier: 1.5,
+      perk: "1.5x points multiplier & priority order support",
+    },
+    {
+      tier: "Platinum",
+      min_orders: 12,
+      points_multiplier: 2,
+      perk: "2x points multiplier & VIP early access",
+    },
+  ],
+};
 
 const SERVER_READ_CACHE_TTL_MS = 30_000;
 const themeCache = new Map<string, { value: TenantThemeSettings | null; expiresAt: number }>();
@@ -477,9 +532,20 @@ export async function getTenantThemeSettings(tenantId: string): Promise<TenantTh
       const storedSocials = await readSystemJsonPage<unknown>(tenantId, SYSTEM_SOCIAL_LINKS_SLUG);
       resolvedSocials = normalizeSocialLinksList(storedSocials);
     }
+    const [storedPrefs, storedRewards] = await Promise.all([
+      readSystemJsonPage<{ product_card_style?: ProductCardStyle }>(
+        tenantId,
+        SYSTEM_STOREFRONT_PREFS_SLUG
+      ),
+      readSystemJsonPage<RewardsConfig>(tenantId, SYSTEM_REWARDS_CONFIG_SLUG),
+    ]);
     baseTheme = {
       ...baseTheme,
       ...(resolvedSocials.length > 0 ? { social_links: resolvedSocials } : {}),
+      product_card_style: storedPrefs?.product_card_style || baseTheme.product_card_style || "classic",
+      rewards_config: storedRewards
+        ? { ...DEFAULT_REWARDS_CONFIG, ...storedRewards }
+        : DEFAULT_REWARDS_CONFIG,
     };
   }
 
@@ -523,6 +589,7 @@ export async function updateTenantAndTheme(
         | "social_links"
         | "shipping_rules"
         | "promo_codes"
+        | "product_card_style"
       >
     >
 ): Promise<Tenant> {
@@ -585,7 +652,15 @@ export async function updateTenantAndTheme(
           ? { shipping_rules: updates.shipping_rules }
           : {}),
         ...(updates.promo_codes !== undefined ? { promo_codes: updates.promo_codes } : {}),
+        ...(updates.product_card_style !== undefined
+          ? { product_card_style: updates.product_card_style }
+          : {}),
         updated_at: now,
+      });
+    }
+    if (updates.product_card_style !== undefined) {
+      await writeSystemJsonPage(tenantId, SYSTEM_STOREFRONT_PREFS_SLUG, "Storefront Preferences", {
+        product_card_style: updates.product_card_style,
       });
     }
     invalidateTenantReadCaches(tenantId);
@@ -662,6 +737,12 @@ export async function updateTenantAndTheme(
     await writeSystemJsonPage(tenantId, SYSTEM_SOCIAL_LINKS_SLUG, "Social Links Config", normalizedSocials);
   } else {
     await supabase.from("tenant_theme_settings").upsert(themePayload, { onConflict: "tenant_id" });
+  }
+
+  if (updates.product_card_style !== undefined) {
+    await writeSystemJsonPage(tenantId, SYSTEM_STOREFRONT_PREFS_SLUG, "Storefront Preferences", {
+      product_card_style: updates.product_card_style,
+    });
   }
 
   invalidateTenantReadCaches(tenantId);
@@ -3843,6 +3924,9 @@ export async function getCustomerPortalData(
   profile: CustomerAccount | null;
   orders: Order[];
   pointsSummary: CustomerPointsSummary;
+  refundRequests: RefundRequest[];
+  alerts: CustomerAlertItem[];
+  rewardsConfig: RewardsConfig;
 }> {
   const cleanEmail = email.trim().toLowerCase();
   let profile: CustomerAccount | null = null;
@@ -3884,26 +3968,101 @@ export async function getCustomerPortalData(
     orders = (dbOrders ?? []) as Order[];
   }
 
+  const [metaMap, allRefunds, rewardsConfig] = await Promise.all([
+    readSystemJsonPage<Record<string, CustomerMetaEntry>>(tenantId, SYSTEM_CUSTOMER_META_SLUG),
+    listTenantRefundRequests(tenantId),
+    getRewardsConfig(tenantId),
+  ]);
+  const meta = metaMap?.[cleanEmail] || {};
+  if (profile) {
+    profile = {
+      ...profile,
+      avatar_url: meta.avatar_url ?? profile.avatar_url ?? null,
+      saved_addresses: Array.isArray(meta.saved_addresses)
+        ? meta.saved_addresses
+        : profile.saved_addresses ||
+          (profile.address
+            ? [
+                {
+                  id: "addr-default",
+                  label: "Primary",
+                  recipient_name: profile.full_name,
+                  phone: profile.phone,
+                  city: profile.city,
+                  country: profile.country || "Pakistan",
+                  address: profile.address,
+                  is_default: true,
+                },
+              ]
+            : []),
+      read_alert_ids: Array.isArray(meta.read_alert_ids) ? meta.read_alert_ids : [],
+    };
+  }
+
+  const customerRefunds = allRefunds.filter(
+    (r) => r.customer_email.toLowerCase() === cleanEmail
+  );
+
+  const readIds = new Set(profile?.read_alert_ids || []);
+  const alerts: CustomerAlertItem[] = [];
+  for (const order of orders) {
+    if (order.status !== "Pending") {
+      const alertId = `order-${order.order_number}-${order.status}`;
+      if (!readIds.has(alertId)) {
+        alerts.push({
+          id: alertId,
+          title: `Order #${order.order_number} ${order.status}`,
+          message: `Your order #${order.order_number} status is now ${order.status}.`,
+          created_at: order.updated_at || order.created_at,
+          type: "order",
+          order_number: order.order_number,
+        });
+      }
+    }
+  }
+  for (const ref of customerRefunds) {
+    const alertId = `refund-${ref.id}-${ref.status}`;
+    if (!readIds.has(alertId)) {
+      alerts.push({
+        id: alertId,
+        title: `Refund ${ref.status} (#${ref.order_number})`,
+        message: `Refund request for order #${ref.order_number} is ${ref.status}.`,
+        created_at: ref.updated_at || ref.created_at,
+        type: "refund",
+        order_number: ref.order_number,
+      });
+    }
+  }
+  alerts.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+
+  const pointsRate = rewardsConfig.is_active ? Math.max(0, rewardsConfig.points_per_100 || 1) : 0;
   const earnedPoints = orders
     .filter((o) => o.status !== "Cancelled")
-    .reduce((sum, o) => sum + Math.floor(Number(o.total_amount || 0) / 100), 0);
-  const bonusPoints = Number(profile?.bonus_points || 0);
+    .reduce((sum, o) => sum + Math.floor((Number(o.total_amount || 0) / 100) * pointsRate), 0);
+  const bonusPoints = rewardsConfig.is_active
+    ? Number(profile?.bonus_points ?? rewardsConfig.welcome_bonus ?? 0)
+    : 0;
   const redeemedFromOrders = orders.reduce(
     (sum, o) => sum + Number(o.rewards_points_redeemed || 0),
     0
   );
   const redeemedPoints = Math.max(Number(profile?.redeemed_points || 0), redeemedFromOrders);
-  const availablePoints = Math.max(0, earnedPoints + bonusPoints - redeemedPoints);
+  const availablePoints = rewardsConfig.is_active
+    ? Math.max(0, earnedPoints + bonusPoints - redeemedPoints)
+    : 0;
 
   return {
     profile,
     orders,
+    refundRequests: customerRefunds,
+    alerts,
+    rewardsConfig,
     pointsSummary: {
       earnedPoints,
       bonusPoints,
       redeemedPoints,
       availablePoints,
-      pointValue: getRewardPointValue(currency),
+      pointValue: rewardsConfig.point_value || getRewardPointValue(currency),
     },
   };
 }
@@ -3918,9 +4077,17 @@ export async function updateCustomerPortalProfile(
     country?: string;
     address?: string;
     avatar_url?: string | null;
+    saved_addresses?: CustomerSavedAddress[];
   }
 ): Promise<CustomerAccount> {
   const cleanEmail = email.trim().toLowerCase();
+
+  if (patch.avatar_url !== undefined || patch.saved_addresses !== undefined) {
+    await updateCustomerMeta(tenantId, cleanEmail, {
+      ...(patch.avatar_url !== undefined ? { avatar_url: patch.avatar_url } : {}),
+      ...(patch.saved_addresses !== undefined ? { saved_addresses: patch.saved_addresses } : {}),
+    });
+  }
 
   if (hasLiveSupabase()) {
     const supabase = getClient();
@@ -3955,7 +4122,18 @@ export async function updateCustomerPortalProfile(
     if (error || !saved) {
       throw new Error(error?.message || "Failed to update customer profile.");
     }
-    return mapDbCustomerToAccount(saved as Record<string, unknown>);
+    const mapped = mapDbCustomerToAccount(saved as Record<string, unknown>);
+    const metaMap = await readSystemJsonPage<Record<string, CustomerMetaEntry>>(
+      tenantId,
+      SYSTEM_CUSTOMER_META_SLUG
+    );
+    const meta = metaMap?.[cleanEmail] || {};
+    return {
+      ...mapped,
+      avatar_url: meta.avatar_url ?? mapped.avatar_url ?? null,
+      saved_addresses: meta.saved_addresses ?? mapped.saved_addresses ?? [],
+      read_alert_ids: meta.read_alert_ids ?? [],
+    };
   }
 
   const store = ensureCustomerMap();
@@ -3973,6 +4151,7 @@ export async function updateCustomerPortalProfile(
   if (patch.country !== undefined) cred.country = patch.country.trim();
   if (patch.address !== undefined) cred.address = patch.address.trim();
   if (patch.avatar_url !== undefined) cred.avatar_url = patch.avatar_url?.trim() || null;
+  if (patch.saved_addresses !== undefined) cred.saved_addresses = patch.saved_addresses;
 
   const custSummary = store.customers.find(
     (c) => c.tenant_id === tenantId && c.email.toLowerCase() === cleanEmail
@@ -4076,4 +4255,164 @@ export async function listTenantCustomers(opts: {
     totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
     stats,
   };
+}
+
+// ============================================================================
+// Customer Meta (Avatar, Saved Addresses, Read Alerts), Rewards & Refunds
+// ============================================================================
+interface CustomerMetaEntry {
+  avatar_url?: string | null;
+  saved_addresses?: CustomerSavedAddress[];
+  read_alert_ids?: string[];
+}
+
+async function updateCustomerMeta(
+  tenantId: string,
+  email: string,
+  patch: Partial<CustomerMetaEntry>
+): Promise<CustomerMetaEntry> {
+  const cleanEmail = email.trim().toLowerCase();
+  const existingMap =
+    (await readSystemJsonPage<Record<string, CustomerMetaEntry>>(
+      tenantId,
+      SYSTEM_CUSTOMER_META_SLUG
+    )) || {};
+  const current = existingMap[cleanEmail] || {};
+  const next: CustomerMetaEntry = {
+    ...current,
+    ...patch,
+  };
+  existingMap[cleanEmail] = next;
+  await writeSystemJsonPage(tenantId, SYSTEM_CUSTOMER_META_SLUG, "Customer Meta", existingMap);
+  return next;
+}
+
+export async function markCustomerAlertsRead(
+  tenantId: string,
+  email: string,
+  alertIds: string[]
+): Promise<string[]> {
+  const cleanEmail = email.trim().toLowerCase();
+  const existingMap =
+    (await readSystemJsonPage<Record<string, CustomerMetaEntry>>(
+      tenantId,
+      SYSTEM_CUSTOMER_META_SLUG
+    )) || {};
+  const current = existingMap[cleanEmail] || {};
+  const merged = Array.from(new Set([...(current.read_alert_ids || []), ...alertIds]));
+  existingMap[cleanEmail] = { ...current, read_alert_ids: merged };
+  await writeSystemJsonPage(tenantId, SYSTEM_CUSTOMER_META_SLUG, "Customer Meta", existingMap);
+  return merged;
+}
+
+export async function getRewardsConfig(tenantId: string): Promise<RewardsConfig> {
+  const stored = await readSystemJsonPage<RewardsConfig>(tenantId, SYSTEM_REWARDS_CONFIG_SLUG);
+  if (!stored) return DEFAULT_REWARDS_CONFIG;
+  return {
+    ...DEFAULT_REWARDS_CONFIG,
+    ...stored,
+    policies: Array.isArray(stored.policies) ? stored.policies : DEFAULT_REWARDS_CONFIG.policies,
+    tiers: Array.isArray(stored.tiers) && stored.tiers.length > 0 ? stored.tiers : DEFAULT_REWARDS_CONFIG.tiers,
+  };
+}
+
+export async function updateRewardsConfig(
+  tenantId: string,
+  config: RewardsConfig
+): Promise<RewardsConfig> {
+  await writeSystemJsonPage(tenantId, SYSTEM_REWARDS_CONFIG_SLUG, "Rewards Configuration", config);
+  invalidateTenantReadCaches(tenantId);
+  return config;
+}
+
+export async function listTenantRefundRequests(tenantId: string): Promise<RefundRequest[]> {
+  const stored = await readSystemJsonPage<RefundRequest[]>(tenantId, SYSTEM_REFUND_REQUESTS_SLUG);
+  if (Array.isArray(stored)) {
+    return stored;
+  }
+  return [];
+}
+
+export async function createOrUpdateTenantRefundRequest(
+  tenantId: string,
+  payload:
+    | { action: "create"; data: Omit<RefundRequest, "id" | "tenant_id" | "created_at" | "updated_at"> }
+    | { action: "update"; id: string; status: RefundStatus; notes?: string | null }
+): Promise<RefundRequest> {
+  const list = await listTenantRefundRequests(tenantId);
+  const now = new Date().toISOString();
+
+  if (payload.action === "create") {
+    const created: RefundRequest = {
+      id: `ref-${Date.now()}`,
+      tenant_id: tenantId,
+      ...payload.data,
+      created_at: now,
+      updated_at: now,
+    };
+    const next = [created, ...list];
+    await writeSystemJsonPage(tenantId, SYSTEM_REFUND_REQUESTS_SLUG, "Refund Requests", next);
+    return created;
+  }
+
+  const idx = list.findIndex((r) => r.id === payload.id);
+  if (idx === -1) {
+    throw new Error("Refund request not found.");
+  }
+  const updated: RefundRequest = {
+    ...list[idx],
+    status: payload.status,
+    notes: payload.notes !== undefined ? payload.notes : list[idx].notes,
+    updated_at: now,
+  };
+  const next = [...list];
+  next[idx] = updated;
+  await writeSystemJsonPage(tenantId, SYSTEM_REFUND_REQUESTS_SLUG, "Refund Requests", next);
+  return updated;
+}
+
+export async function deleteTenantRefundRequest(tenantId: string, id: string): Promise<void> {
+  const list = await listTenantRefundRequests(tenantId);
+  const next = list.filter((r) => r.id !== id);
+  await writeSystemJsonPage(tenantId, SYSTEM_REFUND_REQUESTS_SLUG, "Refund Requests", next);
+}
+
+export async function submitCustomerRefundRequest(
+  tenantId: string,
+  email: string,
+  input: { order_number: string; reason: string }
+): Promise<RefundRequest> {
+  const portal = await getCustomerPortalData(tenantId, email);
+  const cleanOrderNum = input.order_number.trim();
+  const order = portal.orders.find(
+    (o) => o.order_number.toLowerCase() === cleanOrderNum.toLowerCase()
+  );
+  if (!order) {
+    throw new Error("Order not found in your account.");
+  }
+  if (order.status === "Pending") {
+    throw new Error(
+      "Refund requests are only available after the store updates your order status."
+    );
+  }
+  const existing = portal.refundRequests.find(
+    (r) => r.order_number.toLowerCase() === order.order_number.toLowerCase() && r.status !== "Rejected"
+  );
+  if (existing) {
+    throw new Error(`A refund request for order #${order.order_number} is already ${existing.status}.`);
+  }
+
+  return createOrUpdateTenantRefundRequest(tenantId, {
+    action: "create",
+    data: {
+      order_number: order.order_number,
+      customer_name: portal.profile?.full_name || order.customer_name,
+      customer_email: email.trim().toLowerCase(),
+      customer_phone: portal.profile?.phone || order.customer_phone || "",
+      reason: input.reason.trim() || "Customer requested refund",
+      amount: Number(order.total_amount || 0),
+      status: "Pending",
+      notes: `Submitted by customer for ${order.status} order`,
+    },
+  });
 }

@@ -7,9 +7,11 @@ import {
 import {
   authenticateCustomerAccount,
   getCustomerPortalData,
+  markCustomerAlertsRead,
   registerCustomerAccount,
   updateCustomerPortalProfile,
 } from "@/lib/data-service";
+import type { CustomerSavedAddress } from "@/types/store";
 import { resolveApiStoreTenant } from "@/lib/tenant-context";
 
 export async function GET(
@@ -37,6 +39,9 @@ export async function GET(
     profile: portal.profile,
     orders: portal.orders,
     pointsSummary: portal.pointsSummary,
+    refundRequests: portal.refundRequests,
+    alerts: portal.alerts,
+    rewardsConfig: portal.rewardsConfig,
   });
 }
 
@@ -120,7 +125,17 @@ export async function PATCH(
       country?: string;
       address?: string;
       avatar_url?: string | null;
+      saved_addresses?: CustomerSavedAddress[];
+      mark_alerts_read?: string[];
     };
+    if (Array.isArray(body.mark_alerts_read) && body.mark_alerts_read.length > 0) {
+      const readAlertIds = await markCustomerAlertsRead(
+        tenant.id,
+        session.email,
+        body.mark_alerts_read
+      );
+      return NextResponse.json({ ok: true, read_alert_ids: readAlertIds });
+    }
     const updated = await updateCustomerPortalProfile(tenant.id, session.email, body);
     await createCustomerCookie({
       customerId: updated.id,

@@ -182,6 +182,7 @@ export default async function StorefrontShopPage({
               primaryColor={primaryColor}
               accentColor={accentColor}
               promoHint={promoHint}
+              cardStyle={theme?.product_card_style}
             />
           ))}
         </div>

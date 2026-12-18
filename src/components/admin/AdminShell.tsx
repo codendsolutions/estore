@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  Award,
   BarChart3,
   Bell,
   ExternalLink,
@@ -48,6 +49,7 @@ const PERMISSION_ICONS: Record<AdminPermission, typeof LayoutDashboard> = {
   analytics: BarChart3,
   marketing: Megaphone,
   users: Users,
+  rewards: Award,
   settings: Settings,
   recycle_bin: Trash2,
 };
@@ -55,7 +57,7 @@ const PERMISSION_ICONS: Record<AdminPermission, typeof LayoutDashboard> = {
 const NAV_GROUPS: { title: string; permissions: AdminPermission[] }[] = [
   { title: "Operations", permissions: ["overview", "orders", "refunds", "customers", "products", "contact"] },
   { title: "Growth & Brand", permissions: ["testimonials", "analytics", "marketing"] },
-  { title: "Administration", permissions: ["pages", "users", "settings"] },
+  { title: "Administration", permissions: ["pages", "users", "rewards", "settings"] },
 ];
 
 export function AdminShell({
@@ -82,6 +84,17 @@ export function AdminShell({
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [navLoading, setNavLoading] = useState(false);
+
+  useEffect(() => {
+    setNavLoading(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!navLoading) return;
+    const t = setTimeout(() => setNavLoading(false), 6000);
+    return () => clearTimeout(t);
+  }, [navLoading]);
 
   const alertsRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -252,7 +265,10 @@ export function AdminShell({
                     key={item.href}
                     href={href}
                     prefetch={true}
-                    onClick={() => setMobileSidebarOpen(false)}
+                    onClick={() => {
+                      setMobileSidebarOpen(false);
+                      if (!active) setNavLoading(true);
+                    }}
                     className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium transition-colors ${
                       active
                         ? "bg-blue-600 text-white shadow-xs"
@@ -275,7 +291,10 @@ export function AdminShell({
           <Link
             href={toAdminHref("/admin/recycle-bin")}
             prefetch={true}
-            onClick={() => setMobileSidebarOpen(false)}
+            onClick={() => {
+              setMobileSidebarOpen(false);
+              if (!isModuleActive("/admin/recycle-bin")) setNavLoading(true);
+            }}
             className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium transition-colors ${
               isModuleActive("/admin/recycle-bin")
                 ? "bg-blue-600 text-white shadow-xs"
@@ -351,6 +370,18 @@ export function AdminShell({
 
       {/* Main Content Column: Fixed Header -> Scrollable Feature Area */}
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+        {navLoading && (
+          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 pointer-events-none">
+            <img
+              src="/codend-icon.png"
+              alt="Loading"
+              className="h-12 w-12 animate-pulse object-contain drop-shadow-md"
+            />
+            <span className="text-xs font-medium tracking-wide text-slate-700">
+              please wait...
+            </span>
+          </div>
+        )}
         {/* DMS Fixed Top Bar (h-14) */}
         <header className="no-print z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs">
           <div className="flex min-w-0 items-center gap-2.5">

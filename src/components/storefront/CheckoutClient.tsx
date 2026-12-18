@@ -62,6 +62,13 @@ export function CheckoutClient({
   const [pointsSummary, setPointsSummary] = useState<CustomerPointsSummary | null>(
     initialPointsSummary
   );
+  const initialDefaultAddr =
+    initialCustomer?.saved_addresses?.find((a) => a.is_default) ||
+    initialCustomer?.saved_addresses?.[0] ||
+    null;
+  const [selectedAddressId, setSelectedAddressId] = useState<string>(
+    initialDefaultAddr?.id || ""
+  );
 
   // Guest 1st-time account creation vs Returning customer login
   const [guestMode, setGuestMode] = useState<"signup" | "login">("signup");
@@ -71,11 +78,19 @@ export function CheckoutClient({
   const [loginError, setLoginError] = useState("");
   const [loginBusy, setLoginBusy] = useState(false);
 
-  const [customerName, setCustomerName] = useState(initialCustomer?.full_name || "");
+  const [customerName, setCustomerName] = useState(
+    initialDefaultAddr?.recipient_name || initialCustomer?.full_name || ""
+  );
   const [customerEmail, setCustomerEmail] = useState(initialCustomer?.email || "");
-  const [customerPhone, setCustomerPhone] = useState(initialCustomer?.phone || "");
-  const [shippingAddress, setShippingAddress] = useState(initialCustomer?.address || "");
-  const [city, setCity] = useState(initialCustomer?.city || "");
+  const [customerPhone, setCustomerPhone] = useState(
+    initialDefaultAddr?.phone || initialCustomer?.phone || ""
+  );
+  const [shippingAddress, setShippingAddress] = useState(
+    initialDefaultAddr?.address || initialCustomer?.address || ""
+  );
+  const [city, setCity] = useState(
+    initialDefaultAddr?.city || initialCustomer?.city || ""
+  );
   const [postalCode, setPostalCode] = useState("");
   const [selectedCourierId, setSelectedCourierId] = useState<string>("");
 
@@ -175,13 +190,17 @@ export function CheckoutClient({
         pointsSummary?: CustomerPointsSummary;
       };
       if (portalJson.authenticated && portalJson.profile) {
+        const defAddr =
+          portalJson.profile.saved_addresses?.find((a) => a.is_default) ||
+          portalJson.profile.saved_addresses?.[0];
         setActiveCustomer(portalJson.profile);
         setPointsSummary(portalJson.pointsSummary ?? null);
-        setCustomerName(portalJson.profile.full_name || "");
+        setSelectedAddressId(defAddr?.id || "");
+        setCustomerName(defAddr?.recipient_name || portalJson.profile.full_name || "");
         setCustomerEmail(portalJson.profile.email || "");
-        setCustomerPhone(portalJson.profile.phone || "");
-        setCity(portalJson.profile.city || "");
-        setShippingAddress(portalJson.profile.address || "");
+        setCustomerPhone(defAddr?.phone || portalJson.profile.phone || "");
+        setCity(defAddr?.city || portalJson.profile.city || "");
+        setShippingAddress(defAddr?.address || portalJson.profile.address || "");
         setLoginPassword("");
         router.refresh();
       }
@@ -544,6 +563,54 @@ export function CheckoutClient({
               Enter your city to calculate courier company delivery charges automatically.
             </p>
           </div>
+
+          {activeCustomer?.saved_addresses && activeCustomer.saved_addresses.length > 0 && (
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+              <p className="text-xs font-semibold text-slate-700">
+                Select Saved Delivery Address
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {activeCustomer.saved_addresses.map((addr) => {
+                  const isSel = selectedAddressId === addr.id;
+                  return (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedAddressId(addr.id);
+                        setCustomerName(addr.recipient_name || activeCustomer.full_name);
+                        setCustomerPhone(addr.phone || activeCustomer.phone);
+                        setCity(addr.city);
+                        setShippingAddress(addr.address);
+                      }}
+                      className={`cursor-pointer rounded-lg border p-2.5 text-left transition ${
+                        isSel
+                          ? "border-emerald-600 bg-white ring-1 ring-emerald-600"
+                          : "border-slate-200 bg-white hover:border-slate-300"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-900">
+                          {addr.label || "Saved Address"}
+                        </span>
+                        {addr.is_default && (
+                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                            Default
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 truncate text-[11px] text-slate-600">
+                        {addr.address}, {addr.city}
+                      </p>
+                      <p className="truncate text-[11px] text-slate-500">
+                        {addr.recipient_name} • {addr.phone}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>

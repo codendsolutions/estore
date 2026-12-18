@@ -75,6 +75,12 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     shortDesc: "Team accounts & role permissions",
   },
   {
+    permission: "rewards",
+    href: "/admin/rewards",
+    label: "Rewards",
+    shortDesc: "Loyalty policies & Silver/Gold/Platinum streaks",
+  },
+  {
     permission: "settings",
     href: "/admin/settings",
     label: "Settings",
@@ -107,6 +113,7 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     "analytics",
     "marketing",
     "users",
+    "rewards",
     "settings",
     "recycle_bin",
   ],
@@ -121,6 +128,7 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     "testimonials",
     "analytics",
     "marketing",
+    "rewards",
   ],
   staff: ["overview", "orders", "refunds", "products", "contact"],
 };

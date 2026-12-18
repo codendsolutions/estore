@@ -116,6 +116,7 @@ export default async function CollectionPage({
               disabled={lock.locked}
               primaryColor={primaryColor}
               accentColor={accentColor}
+              cardStyle={theme?.product_card_style}
             />
           ))}
         </div>

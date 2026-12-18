@@ -456,6 +456,7 @@ export function PageBlockRenderer({
                     primaryColor={primaryColor}
                     accentColor={accentColor}
                     promoHint={promoHint}
+                    cardStyle={theme?.product_card_style}
                   />
                 ))}
               </div>

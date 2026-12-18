@@ -27,6 +27,7 @@ export default async function CustomerAccountPage({
     "refunds",
     "tracking",
     "address",
+    "settings",
     "rewards",
     "shop",
     "checkout",
@@ -38,6 +39,7 @@ export default async function CustomerAccountPage({
         | "refunds"
         | "tracking"
         | "address"
+        | "settings"
         | "rewards"
         | "shop"
         | "checkout")
@@ -63,7 +65,14 @@ export default async function CustomerAccountPage({
 
   const portal = customerSession
     ? await getCustomerPortalData(tenant.id, customerSession.email, tenant.currency)
-    : { profile: null, orders: [], pointsSummary: null };
+    : {
+        profile: null,
+        orders: [],
+        pointsSummary: null,
+        refundRequests: [],
+        alerts: [],
+        rewardsConfig: theme?.rewards_config || null,
+      };
 
   return (
     <CustomerAccountClient
@@ -74,6 +83,9 @@ export default async function CustomerAccountPage({
       initialProfile={portal.profile}
       initialOrders={portal.orders}
       initialPointsSummary={portal.pointsSummary}
+      initialRefundRequests={portal.refundRequests}
+      initialAlerts={portal.alerts}
+      initialRewardsConfig={portal.rewardsConfig ?? theme?.rewards_config ?? null}
       initialTab={initialTab}
       storeProducts={productsPage.items}
       shippingRules={theme?.shipping_rules ?? []}

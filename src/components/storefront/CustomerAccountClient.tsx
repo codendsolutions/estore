@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Award,
+  Bell,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -19,10 +20,10 @@ import {
   MapPin,
   Minus,
   Package,
-  Pencil,
   Phone,
   Plus,
   RotateCcw,
+  Settings,
   ShoppingBag,
   Trash2,
   Truck,
@@ -37,12 +38,16 @@ import { formatCurrency, formatShortDate } from "@/lib/utils";
 import type {
   CourierShippingRule,
   CustomerAccount,
+  CustomerAlertItem,
   CustomerPointsSummary,
+  CustomerSavedAddress,
   Order,
   OrderStatus,
   Product,
   PromoCodeRule,
   PublicOrderTracking,
+  RefundRequest,
+  RewardsConfig,
   Tenant,
   TenantThemeSettings,
 } from "@/types/store";
@@ -79,6 +84,9 @@ export function CustomerAccountClient({
   initialProfile,
   initialOrders,
   initialPointsSummary = null,
+  initialRefundRequests = [],
+  initialAlerts = [],
+  initialRewardsConfig = null,
   initialTab = "dashboard",
   storeProducts = [],
   shippingRules = [],
@@ -92,12 +100,16 @@ export function CustomerAccountClient({
   initialProfile: CustomerAccount | null;
   initialOrders: Order[];
   initialPointsSummary?: CustomerPointsSummary | null;
+  initialRefundRequests?: RefundRequest[];
+  initialAlerts?: CustomerAlertItem[];
+  initialRewardsConfig?: RewardsConfig | null;
   initialTab?:
     | "dashboard"
     | "orders"
     | "refunds"
     | "tracking"
     | "address"
+    | "settings"
     | "rewards"
     | "shop"
     | "checkout";
@@ -128,7 +140,15 @@ export function CustomerAccountClient({
     initialPointsSummary
   );
   const [activeTab, setActiveTab] = useState<
-    "dashboard" | "orders" | "refunds" | "tracking" | "address" | "rewards" | "shop" | "checkout"
+    | "dashboard"
+    | "orders"
+    | "refunds"
+    | "tracking"
+    | "address"
+    | "settings"
+    | "rewards"
+    | "shop"
+    | "checkout"
   >(initialTab);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [quickViewVariantId, setQuickViewVariantId] = useState<string | null>(null);
@@ -145,9 +165,24 @@ export function CustomerAccountClient({
   const [copiedTracking, setCopiedTracking] = useState<string | null>(null);
   const [refundOrderNumber, setRefundOrderNumber] = useState("");
   const [refundReason, setRefundReason] = useState("");
-  const [refundRequests, setRefundRequests] = useState<
-    { id: string; orderNumber: string; reason: string; status: string; date: string }[]
-  >([]);
+  const [refundRequests, setRefundRequests] = useState<RefundRequest[]>(initialRefundRequests);
+  const [refundSubmitting, setRefundSubmitting] = useState(false);
+  const [refundMsg, setRefundMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [alerts, setAlerts] = useState<CustomerAlertItem[]>(initialAlerts);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [rewardsConfig, setRewardsConfig] = useState<RewardsConfig | null>(initialRewardsConfig);
+  const [savedAddresses, setSavedAddresses] = useState<CustomerSavedAddress[]>(
+    initialProfile?.saved_addresses || []
+  );
+  const [addrLabel, setAddrLabel] = useState("");
+  const [addrRecipient, setAddrRecipient] = useState(initialProfile?.full_name || "");
+  const [addrPhone, setAddrPhone] = useState(initialProfile?.phone || "");
+  const [addrCity, setAddrCity] = useState("");
+  const [addrStreet, setAddrStreet] = useState("");
+  const [addrDefault, setAddrDefault] = useState(false);
+  const [addrSaving, setAddrSaving] = useState(false);
+  const [addrMsg, setAddrMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   // Unauthenticated Customer Login/Register state
@@ -205,10 +240,19 @@ export function CustomerAccountClient({
           profile?: CustomerAccount | null;
           orders?: Order[];
           pointsSummary?: CustomerPointsSummary;
+          refundRequests?: RefundRequest[];
+          alerts?: CustomerAlertItem[];
+          rewardsConfig?: RewardsConfig | null;
         };
         if (!active || !json.authenticated || !json.profile) return;
         setProfile(json.profile);
         setPointsSummary(json.pointsSummary ?? null);
+        if (Array.isArray(json.refundRequests)) setRefundRequests(json.refundRequests);
+        if (Array.isArray(json.alerts)) setAlerts(json.alerts);
+        if (json.rewardsConfig !== undefined) setRewardsConfig(json.rewardsConfig);
+        if (Array.isArray(json.profile.saved_addresses)) {
+          setSavedAddresses(json.profile.saved_addresses);
+        }
         if (Array.isArray(json.orders)) {
           setOrders((prev) => {
             const prevById = new Map(prev.map((o) => [o.id, o.status]));
@@ -357,7 +401,7 @@ export function CustomerAccountClient({
         return;
       }
       setProfile(json.profile);
-      setProfileMsg({ type: "ok", text: "Saved address & profile details." });
+      setProfileMsg({ type: "ok", text: "Profile settings saved." });
       router.refresh();
     } catch {
       setProfileMsg({ type: "err", text: "Network error saving profile." });
@@ -367,14 +411,108 @@ export function CustomerAccountClient({
   }
 
   async function handleLogout() {
-    await fetch(`/api/store/${tenant.id}/auth`, { method: "DELETE" });
+    setLoggingOut(true);
+    await fetch(`/api/store/${tenant.id}/auth`, { method: "DELETE" }).catch(() => undefined);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("estore-customer-logout"));
     }
-    setAuthenticated(false);
-    setProfile(null);
-    setOrders([]);
-    window.location.assign(basePath || "/");
+    setTimeout(() => {
+      setAuthenticated(false);
+      setProfile(null);
+      setOrders([]);
+      window.location.assign(basePath || "/");
+    }, 600);
+  }
+
+  async function handleMarkAlertRead(alertId: string) {
+    setAlerts((prev) => prev.filter((a) => a.id !== alertId));
+    try {
+      await fetch(`/api/store/${tenant.id}/auth`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mark_alerts_read: [alertId] }),
+      });
+    } catch {
+      // ignore transient error
+    }
+  }
+
+  async function persistSavedAddresses(nextAddresses: CustomerSavedAddress[]) {
+    setAddrSaving(true);
+    setAddrMsg(null);
+    try {
+      const defaultAddr = nextAddresses.find((a) => a.is_default) || nextAddresses[0];
+      const res = await fetch(`/api/store/${tenant.id}/auth`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          saved_addresses: nextAddresses,
+          ...(defaultAddr
+            ? {
+                city: defaultAddr.city,
+                country: defaultAddr.country || country,
+                address: defaultAddr.address,
+                phone: defaultAddr.phone || phone,
+              }
+            : {}),
+        }),
+      });
+      const json = (await res.json()) as { profile?: CustomerAccount; error?: string };
+      if (!res.ok || !json.profile) {
+        setAddrMsg({ type: "err", text: json.error || "Failed to save delivery addresses." });
+        return false;
+      }
+      setProfile(json.profile);
+      setSavedAddresses(json.profile.saved_addresses || nextAddresses);
+      setAddrMsg({ type: "ok", text: "Delivery addresses updated." });
+      router.refresh();
+      return true;
+    } catch {
+      setAddrMsg({ type: "err", text: "Network error saving delivery addresses." });
+      return false;
+    } finally {
+      setAddrSaving(false);
+    }
+  }
+
+  async function handleAddSavedAddress(e: React.FormEvent) {
+    e.preventDefault();
+    if (!addrStreet.trim() || !addrCity.trim()) return;
+    const isFirst = savedAddresses.length === 0;
+    const makeDefault = isFirst || addrDefault;
+    const newEntry: CustomerSavedAddress = {
+      id: `addr-${Date.now()}`,
+      label: addrLabel.trim() || `Address ${savedAddresses.length + 1}`,
+      recipient_name: addrRecipient.trim() || fullName || profile?.full_name || "",
+      phone: addrPhone.trim() || phone || profile?.phone || "",
+      city: addrCity.trim(),
+      country: country || (tenant.currency === "PKR" ? "Pakistan" : "Global"),
+      address: addrStreet.trim(),
+      is_default: makeDefault,
+    };
+    const next = makeDefault
+      ? [...savedAddresses.map((a) => ({ ...a, is_default: false })), newEntry]
+      : [...savedAddresses, newEntry];
+    const ok = await persistSavedAddresses(next);
+    if (ok) {
+      setAddrLabel("");
+      setAddrCity("");
+      setAddrStreet("");
+      setAddrDefault(false);
+    }
+  }
+
+  async function handleDeleteSavedAddress(id: string) {
+    const filtered = savedAddresses.filter((a) => a.id !== id);
+    if (filtered.length > 0 && !filtered.some((a) => a.is_default)) {
+      filtered[0] = { ...filtered[0], is_default: true };
+    }
+    await persistSavedAddresses(filtered);
+  }
+
+  async function handleSetDefaultAddress(id: string) {
+    const next = savedAddresses.map((a) => ({ ...a, is_default: a.id === id }));
+    await persistSavedAddresses(next);
   }
 
   function handleAvatarFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -425,21 +563,39 @@ export function CustomerAccountClient({
     setTimeout(() => setCopiedTracking((prev) => (prev === code ? null : prev)), 1800);
   }
 
-  function handleSubmitRefundRequest(e: React.FormEvent) {
+  async function handleSubmitRefundRequest(e: React.FormEvent) {
     e.preventDefault();
     if (!refundOrderNumber.trim() || !refundReason.trim()) return;
-    setRefundRequests((prev) => [
-      {
-        id: `ref-${Date.now()}`,
-        orderNumber: refundOrderNumber.trim(),
-        reason: refundReason.trim(),
-        status: "Under Review",
-        date: new Date().toISOString(),
-      },
-      ...prev,
-    ]);
-    setRefundOrderNumber("");
-    setRefundReason("");
+    setRefundSubmitting(true);
+    setRefundMsg(null);
+    try {
+      const res = await fetch(`/api/store/${tenant.id}/refunds`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_number: refundOrderNumber.trim(),
+          reason: refundReason.trim(),
+        }),
+      });
+      const json = (await res.json()) as {
+        items?: RefundRequest[];
+        alerts?: CustomerAlertItem[];
+        error?: string;
+      };
+      if (!res.ok) {
+        setRefundMsg({ type: "err", text: json.error || "Failed to submit refund request." });
+        return;
+      }
+      if (Array.isArray(json.items)) setRefundRequests(json.items);
+      if (Array.isArray(json.alerts)) setAlerts(json.alerts);
+      setRefundOrderNumber("");
+      setRefundReason("");
+      setRefundMsg({ type: "ok", text: "Refund request submitted." });
+    } catch {
+      setRefundMsg({ type: "err", text: "Network error submitting refund request." });
+    } finally {
+      setRefundSubmitting(false);
+    }
   }
 
   async function lookupTracking(codeToCheck?: string) {
@@ -509,93 +665,62 @@ export function CustomerAccountClient({
             <form onSubmit={handleCustomerAuth} className="w-full max-w-md space-y-4">
               {authMode === "register" ? (
                 <>
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                      Full Name
-                    </label>
-                    <input
-                      type="text"
-                      inputMode="text"
-                      required
-                      value={authName}
-                      onChange={(e) => setAuthName(e.target.value)}
-                      placeholder="Enter your full name"
-                      className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                      Email Address
-                    </label>
-                    <input
-                      type="email"
-                      inputMode="email"
-                      required
-                      value={authEmail}
-                      onChange={(e) => setAuthEmail(e.target.value)}
-                      placeholder="Enter your email"
-                      className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                      Phone Number
-                    </label>
-                    <PhoneNumberInput
-                      required
-                      value={authPhone}
-                      onChange={setAuthPhone}
-                      className="mt-1"
-                      selectClassName="shrink-0 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-2.5 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-slate-700"
-                      inputClassName="min-w-0 flex-1 rounded-xl border border-[#e6decb] bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-700"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                      Password
-                    </label>
-                    <input
-                      type="password"
-                      inputMode="text"
-                      required
-                      minLength={6}
-                      value={authPassword}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                      placeholder="Create a password (min 6 chars)"
-                      className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    inputMode="text"
+                    required
+                    value={authName}
+                    onChange={(e) => setAuthName(e.target.value)}
+                    placeholder="Full Name"
+                    className="w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                  />
+                  <input
+                    type="email"
+                    inputMode="email"
+                    required
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder="Email Address"
+                    className="w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                  />
+                  <PhoneNumberInput
+                    required
+                    value={authPhone}
+                    onChange={setAuthPhone}
+                    selectClassName="shrink-0 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-2.5 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-slate-700"
+                    inputClassName="min-w-0 flex-1 rounded-xl border border-[#e6decb] bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-700"
+                  />
+                  <input
+                    type="password"
+                    inputMode="text"
+                    required
+                    minLength={6}
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    placeholder="Password (min 6 characters)"
+                    className="w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                  />
                 </>
               ) : (
                 <>
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                      Email Address
-                    </label>
-                    <input
-                      type="email"
-                      inputMode="email"
-                      required
-                      value={authEmail}
-                      onChange={(e) => setAuthEmail(e.target.value)}
-                      placeholder="Enter your email"
-                      className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                      Password
-                    </label>
-                    <input
-                      type="password"
-                      inputMode="text"
-                      required
-                      value={authPassword}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
-                    />
-                  </div>
+                  <input
+                    type="email"
+                    inputMode="email"
+                    required
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder="Email Address"
+                    className="w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                  />
+                  <input
+                    type="password"
+                    inputMode="text"
+                    required
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    placeholder="Password"
+                    className="w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                  />
                 </>
               )}
 
@@ -670,8 +795,21 @@ export function CustomerAccountClient({
   const fallbackEarned = Math.floor(totalSpent / 100);
   const pointValue = pointsSummary?.pointValue ?? getRewardPointValue(tenant.currency);
   const rewardPoints = pointsSummary?.availablePoints ?? fallbackEarned;
-  const rewardTier =
-    rewardPoints >= 500 ? "Platinum Member" : rewardPoints >= 150 ? "Gold Member" : "Silver Member";
+  const eligibleRefundOrders = orders.filter((o) => o.status !== "Pending");
+  const sortedTiers = [...(rewardsConfig?.tiers || [])].sort(
+    (a, b) => b.min_orders - a.min_orders
+  );
+  const currentTierRule =
+    sortedTiers.find((t) => orders.length >= t.min_orders) ||
+    sortedTiers[sortedTiers.length - 1] ||
+    null;
+  const rewardTier = currentTierRule
+    ? `${currentTierRule.tier} Member`
+    : rewardPoints >= 500
+    ? "Platinum Member"
+    : rewardPoints >= 150
+    ? "Gold Member"
+    : "Silver Member";
 
   const filteredOrders = orders.filter((order) => {
     if (orderFilter === "active") {
@@ -687,7 +825,7 @@ export function CustomerAccountClient({
   });
 
   const navItems: {
-    id: "dashboard" | "orders" | "refunds" | "tracking" | "address" | "rewards";
+    id: "dashboard" | "orders" | "refunds" | "tracking" | "address" | "settings" | "rewards";
     label: string;
     icon: typeof LayoutDashboard;
     badge?: string;
@@ -697,11 +835,35 @@ export function CustomerAccountClient({
     { id: "refunds", label: "Refunds", icon: RotateCcw },
     { id: "tracking", label: "Tracking", icon: Truck },
     { id: "address", label: "Address", icon: MapPin },
+    { id: "settings", label: "Settings", icon: Settings },
     { id: "rewards", label: "Rewards", icon: Gift },
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-4 px-4 py-5 sm:px-6">
+      {loggingOut && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-white/85 backdrop-blur-xs">
+          <img
+            src="/codend-icon.png"
+            alt="Thank you"
+            className="h-12 w-12 animate-pulse object-contain"
+          />
+          <p className="text-base font-semibold text-slate-900">Thank you for visiting...</p>
+          <p className="text-xs text-slate-500">Returning to {tenant.name}</p>
+        </div>
+      )}
+      {!loggingOut && (trackingLoading || savingProfile || addrSaving || refundSubmitting) && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 pointer-events-none">
+          <img
+            src="/codend-icon.png"
+            alt="Loading"
+            className="h-12 w-12 animate-pulse object-contain drop-shadow-md"
+          />
+          <span className="text-xs font-medium tracking-wide text-slate-700">
+            please wait...
+          </span>
+        </div>
+      )}
       {/* Compact Welcome Banner with Customer Profile Icon */}
       <div
         className="flex items-center justify-between rounded-2xl border px-5 py-3 text-[#faf7f2] shadow-sm sm:px-6 sm:py-3.5"
@@ -717,45 +879,108 @@ export function CustomerAccountClient({
           </span>
         </div>
 
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setProfileMenuOpen((prev) => !prev)}
-            aria-label="Customer profile details"
-            aria-expanded={profileMenuOpen}
-            className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 bg-white/15 text-xs font-bold text-white shadow-xs transition hover:bg-white/25"
-            style={{ borderColor: accentColor }}
-          >
-            {profile.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt={profile.full_name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <span>{profile.full_name.slice(0, 2).toUpperCase()}</span>
-            )}
-          </button>
+        <div className="flex items-center gap-2.5">
+          {/* Customer Alert Bell */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setAlertsOpen((prev) => !prev);
+                setProfileMenuOpen(false);
+              }}
+              aria-label="Customer alerts"
+              className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
+            >
+              <Bell className="h-4 w-4" />
+              {alerts.length > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                  {alerts.length}
+                </span>
+              )}
+            </button>
 
-          {profileMenuOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-40"
-                onClick={() => setProfileMenuOpen(false)}
-              />
-              <div
-                className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border bg-white text-slate-900 shadow-2xl"
-                style={{ borderColor: accentColor }}
-              >
+            {alertsOpen && (
+              <>
                 <div
-                  className="flex items-start justify-between gap-3 px-4 py-3.5 text-[#faf7f2]"
-                  style={{ backgroundColor: primaryColor }}
+                  className="fixed inset-0 z-40"
+                  onClick={() => setAlertsOpen(false)}
+                />
+                <div
+                  className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border bg-white text-slate-900 shadow-2xl"
+                  style={{ borderColor: accentColor }}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
+                    <span className="text-xs font-bold text-slate-900">
+                      Alerts ({alerts.length})
+                    </span>
+                    <span className="text-[11px] text-slate-500">Click to mark read</span>
+                  </div>
+                  <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                    {alerts.length === 0 ? (
+                      <p className="px-4 py-5 text-center text-xs text-slate-500">
+                        No unread alerts.
+                      </p>
+                    ) : (
+                      alerts.map((al) => (
+                        <button
+                          key={al.id}
+                          type="button"
+                          onClick={() => void handleMarkAlertRead(al.id)}
+                          className="block w-full cursor-pointer px-4 py-3 text-left transition hover:bg-slate-50"
+                        >
+                          <p className="text-xs font-semibold text-slate-900">{al.title}</p>
+                          <p className="mt-0.5 text-xs text-slate-600">{al.message}</p>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Profile Avatar */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setProfileMenuOpen((prev) => !prev);
+                setAlertsOpen(false);
+              }}
+              aria-label="Customer profile details"
+              aria-expanded={profileMenuOpen}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 bg-white/15 text-xs font-bold text-white shadow-xs transition hover:bg-white/25"
+              style={{ borderColor: accentColor }}
+            >
+              {avatarUrl || profile.avatar_url ? (
+                <img
+                  src={avatarUrl || profile.avatar_url || ""}
+                  alt={profile.full_name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span>{profile.full_name.slice(0, 2).toUpperCase()}</span>
+              )}
+            </button>
+
+            {profileMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setProfileMenuOpen(false)}
+                />
+                <div
+                  className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border bg-white text-slate-900 shadow-2xl"
+                  style={{ borderColor: accentColor }}
+                >
+                  <div
+                    className="flex items-start gap-3 px-4 py-3.5 text-[#faf7f2]"
+                    style={{ backgroundColor: primaryColor }}
+                  >
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/30 bg-white/15 text-sm font-bold text-white">
-                      {profile.avatar_url ? (
+                      {avatarUrl || profile.avatar_url ? (
                         <img
-                          src={profile.avatar_url}
+                          src={avatarUrl || profile.avatar_url || ""}
                           alt={profile.full_name}
                           className="h-full w-full object-cover"
                         />
@@ -765,25 +990,12 @@ export function CustomerAccountClient({
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold">{profile.full_name}</p>
-                      <p className="mt-0.5 truncate text-[11px] opacity-85">
+                      <p className="mt-0.5 truncate text-xs opacity-85">
                         {profile.city || "City"} &nbsp;|&nbsp;{" "}
                         {profile.country || (tenant.currency === "PKR" ? "Pakistan" : "Global")}
                       </p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileMenuOpen(false);
-                      setActiveTab("address");
-                    }}
-                    title="Edit Profile"
-                    aria-label="Edit Profile"
-                    className="shrink-0 rounded-lg p-1.5 text-white/85 transition hover:bg-white/15 hover:text-white"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                </div>
 
                 <div className="space-y-2.5 p-4 text-xs">
                   <div className="flex items-center gap-2 text-slate-600">
@@ -809,6 +1021,7 @@ export function CustomerAccountClient({
               </div>
             </>
           )}
+        </div>
         </div>
       </div>
 
@@ -871,34 +1084,28 @@ export function CustomerAccountClient({
       <div className="grid gap-6 lg:grid-cols-[240px_1fr] lg:items-stretch">
         {/* Customer Portal Left Sidebar (Desktop) */}
         <aside
-          className="hidden flex-col justify-between rounded-2xl border bg-white p-4 shadow-xs lg:flex lg:h-[520px]"
+          className="hidden flex-col justify-between rounded-2xl border bg-white p-4 shadow-xs lg:flex lg:h-[580px]"
           style={{ borderColor: "#e6decb" }}
         >
           <div className="space-y-4">
-            {/* Centered Website Brand Logo (Keeps navigation inside Customer Portal) */}
+            {/* Centered Website Brand Logo Only */}
             <button
               type="button"
               onClick={() => setActiveTab("dashboard")}
-              className="flex w-full flex-col items-center justify-center border-b border-[#f0e9da] pb-4 text-center transition hover:opacity-85"
+              className="flex w-full items-center justify-center border-b border-[#f0e9da] pb-4 text-center transition hover:opacity-85"
             >
               {brandLogoUrl ? (
                 <img
                   src={brandLogoUrl}
                   alt={tenant.name}
-                  className="h-10 w-10 rounded-xl border border-[#e6decb] bg-[#faf7f2] object-contain p-1"
+                  className="h-11 w-auto max-w-[160px] object-contain"
                 />
               ) : (
-                <svg viewBox="0 0 40 22" className="h-5 w-9" aria-hidden="true">
+                <svg viewBox="0 0 40 22" className="h-6 w-10" aria-hidden="true">
                   <path d="M20 19C16 11 9 6 2 7c3 7 10 12 18 12Z" fill={primaryColor} />
                   <path d="M20 19C24 11 31 6 38 7c-3 7-10 12-18 12Z" fill={accentColor} />
                 </svg>
               )}
-              <span
-                className="font-editorial mt-1.5 text-base font-normal tracking-tight"
-                style={{ color: primaryColor }}
-              >
-                {tenant.name}
-              </span>
             </button>
 
             <nav aria-label="Customer account sidebar" className="space-y-1">
@@ -970,8 +1177,8 @@ export function CustomerAccountClient({
           </div>
         </aside>
 
-        {/* Main Content Panel (Matched to Sidebar Height on Desktop) */}
-        <section className="no-scrollbar flex flex-col lg:h-[520px] lg:overflow-y-auto">
+        {/* Main Content Panel (Fixed Height & Internal Scroll on Desktop) */}
+        <section className="no-scrollbar flex flex-col lg:h-[580px] lg:overflow-y-auto">
           {/* DASHBOARD TAB */}
           {activeTab === "dashboard" && (
             <div className="flex flex-1 flex-col gap-5">
@@ -1160,15 +1367,17 @@ export function CustomerAccountClient({
                       </button>
                     ))}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("shop")}
-                    style={{ backgroundColor: primaryColor }}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
-                  >
-                    <ShoppingBag className="h-3.5 w-3.5" />
-                    Shop Now
-                  </button>
+                  {orders.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("shop")}
+                      style={{ backgroundColor: primaryColor }}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
+                    >
+                      <ShoppingBag className="h-3.5 w-3.5" />
+                      Shop Now
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1178,14 +1387,16 @@ export function CustomerAccountClient({
                   <p className="mt-2 text-sm font-medium text-slate-700">
                     No matching orders found.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("shop")}
-                    style={{ backgroundColor: primaryColor }}
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
-                  >
-                    Browse Products
-                  </button>
+                  {orders.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("shop")}
+                      style={{ backgroundColor: primaryColor }}
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
+                    >
+                      Browse Products
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="mt-4 space-y-3">
@@ -1354,52 +1565,80 @@ export function CustomerAccountClient({
 
           {/* REFUNDS TAB */}
           {activeTab === "refunds" && (
-            <div className="flex flex-1 flex-col gap-5">
+            <div className="flex flex-1 flex-col gap-4">
               <div
-                className="rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                className="rounded-2xl border bg-white p-5 shadow-xs"
                 style={{ borderColor: "#e6decb" }}
               >
-                <h2 className="font-editorial text-2xl text-slate-900">
+                <h2 className="font-editorial text-lg font-semibold text-slate-900">
                   Refunds &amp; Return Requests
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Submit a refund or return inquiry for an eligible order, or review cancelled orders.
+                  Refund requests are available once the store updates your order status from Pending.
                 </p>
 
-                <form onSubmit={handleSubmitRefundRequest} className="mt-4 grid gap-3 sm:grid-cols-3">
-                  <input
-                    type="text"
-                    inputMode="text"
+                <form
+                  onSubmit={handleSubmitRefundRequest}
+                  className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center"
+                >
+                  <select
                     required
                     value={refundOrderNumber}
-                    onChange={(e) => setRefundOrderNumber(e.target.value)}
-                    placeholder="Order # (e.g. ORD-2026-1001)"
-                    className="rounded-xl border border-[#e6decb] px-3 py-2 text-xs outline-none focus:border-slate-700"
-                  />
+                    onChange={(e) => {
+                      setRefundOrderNumber(e.target.value);
+                      setRefundMsg(null);
+                    }}
+                    className="rounded-xl border border-[#e6decb] bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-700 sm:w-56"
+                  >
+                    <option value="">
+                      {eligibleRefundOrders.length === 0
+                        ? "No eligible orders yet"
+                        : "Select eligible order..."}
+                    </option>
+                    {eligibleRefundOrders.map((o) => (
+                      <option key={o.id} value={o.order_number}>
+                        #{o.order_number} ({o.status})
+                      </option>
+                    ))}
+                  </select>
                   <input
                     type="text"
                     inputMode="text"
                     required
                     value={refundReason}
-                    onChange={(e) => setRefundReason(e.target.value)}
-                    placeholder="Reason for refund / return"
-                    className="rounded-xl border border-[#e6decb] px-3 py-2 text-xs outline-none focus:border-slate-700 sm:col-span-2"
+                    onChange={(e) => {
+                      setRefundReason(e.target.value);
+                      setRefundMsg(null);
+                    }}
+                    placeholder="Reason for refund or return"
+                    className="flex-1 rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                   />
                   <button
                     type="submit"
+                    disabled={refundSubmitting || eligibleRefundOrders.length === 0}
                     style={{ backgroundColor: primaryColor }}
-                    className="rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 sm:w-fit"
+                    className="shrink-0 cursor-pointer rounded-xl px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 disabled:opacity-50"
                   >
-                    Submit Refund Request
+                    {refundSubmitting ? "Submitting..." : "Submit"}
                   </button>
                 </form>
+
+                {refundMsg && (
+                  <p
+                    className={`mt-2.5 text-xs font-medium ${
+                      refundMsg.type === "ok" ? "text-emerald-700" : "text-rose-600"
+                    }`}
+                  >
+                    {refundMsg.text}
+                  </p>
+                )}
               </div>
 
               <div
-                className="flex-1 rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                className="flex-1 rounded-2xl border bg-white p-5 shadow-xs"
                 style={{ borderColor: "#e6decb" }}
               >
-                <h3 className="text-sm font-bold text-slate-900">Refund Activity</h3>
+                <h3 className="text-sm font-semibold text-slate-900">Refund Activity</h3>
                 {refundRequests.length === 0 && cancelledOrders.length === 0 ? (
                   <p className="mt-3 text-xs text-slate-500">
                     No active refund requests or cancelled orders right now.
@@ -1412,10 +1651,12 @@ export function CustomerAccountClient({
                         className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e6decb] bg-[#faf7f2]/60 px-4 py-3 text-xs"
                       >
                         <div>
-                          <p className="font-bold text-slate-900">{req.orderNumber}</p>
-                          <p className="text-slate-600">{req.reason}</p>
+                          <p className="text-sm font-semibold text-slate-900">
+                            #{req.order_number}
+                          </p>
+                          <p className="text-xs text-slate-600">{req.reason}</p>
                         </div>
-                        <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                        <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
                           {req.status}
                         </span>
                       </div>
@@ -1426,14 +1667,14 @@ export function CustomerAccountClient({
                         className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50/50 px-4 py-3 text-xs"
                       >
                         <div>
-                          <p className="font-bold text-slate-900">{ord.order_number}</p>
-                          <p className="text-slate-500">
+                          <p className="text-sm font-semibold text-slate-900">{ord.order_number}</p>
+                          <p className="text-xs text-slate-500">
                             {formatShortDate(ord.created_at)} ·{" "}
                             {formatCurrency(ord.total_amount, tenant.currency)}
                           </p>
                         </div>
-                        <span className="rounded-full border border-red-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
-                          Cancelled / Refunded
+                        <span className="rounded-full border border-red-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                          Cancelled
                         </span>
                       </div>
                     ))}
@@ -1657,153 +1898,255 @@ export function CustomerAccountClient({
             </div>
           )}
 
-          {/* ADDRESS TAB */}
+          {/* ADDRESS TAB (Multiple Saved Delivery Addresses) */}
           {activeTab === "address" && (
-            <div
-              className="flex flex-1 flex-col rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
-              style={{ borderColor: "#e6decb" }}
-            >
-              <h2 className="font-editorial text-2xl text-slate-900">
-                Address &amp; Profile Details
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Update your delivery address, contact number, and profile photo.
-              </p>
+            <div className="flex flex-1 flex-col gap-4">
+              <div
+                className="rounded-2xl border bg-white p-5 shadow-xs"
+                style={{ borderColor: "#e6decb" }}
+              >
+                <h2 className="font-editorial text-lg font-semibold text-slate-900">
+                  Saved Delivery Addresses
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Save multiple shipping addresses and choose one quickly at checkout.
+                </p>
 
-              <form onSubmit={handleSaveProfile} className="mt-5 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Full Name
-                  </label>
+                <form onSubmit={handleAddSavedAddress} className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    inputMode="text"
+                    value={addrLabel}
+                    onChange={(e) => setAddrLabel(e.target.value)}
+                    placeholder="Address Label (e.g. Home, Office)"
+                    className="w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                  />
+                  <input
+                    type="text"
+                    inputMode="text"
+                    value={addrRecipient}
+                    onChange={(e) => setAddrRecipient(e.target.value)}
+                    placeholder="Recipient Full Name"
+                    className="w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                  />
+                  <PhoneNumberInput
+                    value={addrPhone}
+                    onChange={setAddrPhone}
+                    selectClassName="shrink-0 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-2.5 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-slate-700"
+                    inputClassName="min-w-0 flex-1 rounded-xl border border-[#e6decb] bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-700"
+                  />
                   <input
                     type="text"
                     inputMode="text"
                     required
-                    value={fullName}
-                    onChange={(e) => {
-                      setFullName(e.target.value);
-                      setProfileMsg(null);
-                    }}
-                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                    value={addrCity}
+                    onChange={(e) => setAddrCity(e.target.value)}
+                    placeholder="City (e.g. Lahore)"
+                    className="w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
                   />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    inputMode="email"
-                    disabled
-                    value={profile.email}
-                    className="mt-1 w-full rounded-xl border border-[#e6decb] bg-[#faf7f2] px-3 py-2.5 text-sm text-slate-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Phone Number
-                  </label>
-                  <PhoneNumberInput
-                    value={phone}
-                    onChange={(nextVal) => {
-                      setPhone(nextVal);
-                      setProfileMsg(null);
-                    }}
-                    className="mt-1"
-                    selectClassName="shrink-0 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-2.5 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-slate-700"
-                    inputClassName="min-w-0 flex-1 rounded-xl border border-[#e6decb] bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    City
-                  </label>
                   <input
                     type="text"
                     inputMode="text"
-                    value={city}
-                    onChange={(e) => {
-                      setCity(e.target.value);
-                      setProfileMsg(null);
-                    }}
-                    placeholder="Lahore"
-                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                    required
+                    value={addrStreet}
+                    onChange={(e) => setAddrStreet(e.target.value)}
+                    placeholder="Complete Street Delivery Address"
+                    className="w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700 sm:col-span-2"
                   />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Country
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="text"
-                    value={country}
-                    onChange={(e) => {
-                      setCountry(e.target.value);
-                      setProfileMsg(null);
-                    }}
-                    placeholder="Pakistan"
-                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Profile Photo
-                  </label>
-                  <div className="mt-1 flex items-center gap-3 rounded-xl border border-[#e6decb] bg-[#faf7f2]/50 px-3 py-1.5">
-                    <div
-                      className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-bold text-white"
-                      style={{ backgroundColor: primaryColor }}
-                    >
-                      {avatarUrl ? (
-                        <img
-                          src={avatarUrl}
-                          alt={fullName || profile.full_name}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <span>{(fullName || profile.full_name).slice(0, 2).toUpperCase()}</span>
-                      )}
-                    </div>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#e6decb] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-[#faf7f2]">
-                      <Upload className="h-3.5 w-3.5" />
-                      {avatarUrl ? "Change Photo" : "Upload Photo"}
+                  <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
                       <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleAvatarFileChange}
-                        className="hidden"
+                        type="checkbox"
+                        checked={addrDefault}
+                        onChange={(e) => setAddrDefault(e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300"
                       />
+                      Set as default delivery address
                     </label>
-                    {avatarUrl && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAvatarUrl("");
-                          setProfileMsg(null);
-                        }}
-                        className="ml-auto text-[11px] font-semibold text-red-600 hover:underline"
+                    <button
+                      type="submit"
+                      disabled={addrSaving}
+                      style={{ backgroundColor: primaryColor }}
+                      className="cursor-pointer rounded-xl px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 disabled:opacity-60"
+                    >
+                      {addrSaving ? "Saving..." : "Add Address"}
+                    </button>
+                  </div>
+                </form>
+
+                {addrMsg && (
+                  <p
+                    className={`mt-2.5 text-xs font-medium ${
+                      addrMsg.type === "ok" ? "text-emerald-700" : "text-rose-600"
+                    }`}
+                  >
+                    {addrMsg.text}
+                  </p>
+                )}
+              </div>
+
+              <div
+                className="flex-1 rounded-2xl border bg-white p-5 shadow-xs"
+                style={{ borderColor: "#e6decb" }}
+              >
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Your Addresses ({savedAddresses.length})
+                </h3>
+                {savedAddresses.length === 0 ? (
+                  <p className="mt-3 text-xs text-slate-500">
+                    No saved delivery addresses yet. Add your first address above.
+                  </p>
+                ) : (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {savedAddresses.map((addr) => (
+                      <div
+                        key={addr.id}
+                        className="flex flex-col justify-between rounded-xl border border-[#e6decb] bg-[#faf7f2]/50 p-3.5 text-xs"
                       >
-                        Remove
-                      </button>
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-semibold text-slate-900">
+                              {addr.label}
+                            </span>
+                            {addr.is_default && (
+                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                                Default
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-xs text-slate-700">{addr.address}</p>
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            {addr.city} · {addr.recipient_name} · {addr.phone}
+                          </p>
+                        </div>
+                        <div className="mt-3 flex items-center justify-end gap-2 border-t border-[#e6decb] pt-2">
+                          {!addr.is_default && (
+                            <button
+                              type="button"
+                              onClick={() => void handleSetDefaultAddress(addr.id)}
+                              className="cursor-pointer text-xs font-semibold text-slate-700 hover:underline"
+                            >
+                              Set Default
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteSavedAddress(addr.id)}
+                            className="cursor-pointer text-xs font-semibold text-rose-600 hover:underline"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* SETTINGS TAB (Profile & Avatar) */}
+          {activeTab === "settings" && (
+            <div
+              className="flex flex-1 flex-col rounded-2xl border bg-white p-5 shadow-xs"
+              style={{ borderColor: "#e6decb" }}
+            >
+              <h2 className="font-editorial text-lg font-semibold text-slate-900">
+                Account Settings
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Update your profile details, contact phone, and profile photo.
+              </p>
+
+              <form onSubmit={handleSaveProfile} className="mt-4 grid gap-3.5 sm:grid-cols-2">
+                <input
+                  type="text"
+                  inputMode="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    setProfileMsg(null);
+                  }}
+                  placeholder="Full Name"
+                  className="w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                />
+                <input
+                  type="email"
+                  inputMode="email"
+                  disabled
+                  value={profile.email}
+                  placeholder="Email Address"
+                  className="w-full rounded-xl border border-[#e6decb] bg-[#faf7f2] px-3 py-2.5 text-sm text-slate-500"
+                />
+                <PhoneNumberInput
+                  value={phone}
+                  onChange={(nextVal) => {
+                    setPhone(nextVal);
+                    setProfileMsg(null);
+                  }}
+                  selectClassName="shrink-0 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-2.5 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-slate-700"
+                  inputClassName="min-w-0 flex-1 rounded-xl border border-[#e6decb] bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-700"
+                />
+                <input
+                  type="text"
+                  inputMode="text"
+                  value={city}
+                  onChange={(e) => {
+                    setCity(e.target.value);
+                    setProfileMsg(null);
+                  }}
+                  placeholder="City"
+                  className="w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                />
+                <input
+                  type="text"
+                  inputMode="text"
+                  value={country}
+                  onChange={(e) => {
+                    setCountry(e.target.value);
+                    setProfileMsg(null);
+                  }}
+                  placeholder="Country"
+                  className="w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
+                />
+                <div className="flex items-center gap-3 rounded-xl border border-[#e6decb] bg-[#faf7f2]/50 px-3 py-1.5">
+                  <div
+                    className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white"
+                    style={{ backgroundColor: primaryColor }}
+                  >
+                    {avatarUrl ? (
+                      <img
+                        src={avatarUrl}
+                        alt={fullName || profile.full_name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span>{(fullName || profile.full_name).slice(0, 2).toUpperCase()}</span>
                     )}
                   </div>
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Street Delivery Address
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#e6decb] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-[#faf7f2]">
+                    <Upload className="h-3.5 w-3.5" />
+                    {avatarUrl ? "Change Photo" : "Upload Profile Photo"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarFileChange}
+                      className="hidden"
+                    />
                   </label>
-                  <input
-                    type="text"
-                    inputMode="text"
-                    value={address}
-                    onChange={(e) => {
-                      setAddress(e.target.value);
-                      setProfileMsg(null);
-                    }}
-                    placeholder="House / Apt, Street, Sector"
-                    className="mt-1 w-full rounded-xl border border-[#e6decb] px-3 py-2.5 text-sm outline-none focus:border-slate-700"
-                  />
+                  {avatarUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAvatarUrl("");
+                        setProfileMsg(null);
+                      }}
+                      className="ml-auto cursor-pointer text-xs font-semibold text-red-600 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  )}
                 </div>
 
                 {profileMsg && (
@@ -1823,9 +2166,9 @@ export function CustomerAccountClient({
                     type="submit"
                     disabled={savingProfile}
                     style={{ backgroundColor: primaryColor }}
-                    className="rounded-xl px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-white transition hover:opacity-90 disabled:opacity-60"
+                    className="cursor-pointer rounded-xl px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 disabled:opacity-60"
                   >
-                    {savingProfile ? "Saving..." : "Save Address"}
+                    {savingProfile ? "Saving..." : "Save Settings"}
                   </button>
                 </div>
               </form>
@@ -1834,84 +2177,121 @@ export function CustomerAccountClient({
 
           {/* REWARDS TAB */}
           {activeTab === "rewards" && (
-            <div className="flex flex-1 flex-col gap-5">
+            <div className="flex flex-1 flex-col gap-4">
               <div
-                className="flex flex-1 flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                className="flex flex-1 flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs"
                 style={{ borderColor: "#e6decb" }}
               >
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-900">
-                      <Award className="h-3.5 w-3.5" />
-                      {rewardTier}
-                    </span>
-                    <h2 className="font-editorial mt-2 text-2xl text-slate-900">
-                      Member Rewards &amp; Points
+                {rewardsConfig && !rewardsConfig.is_active ? (
+                  <div className="py-10 text-center">
+                    <Gift className="mx-auto h-8 w-8 text-slate-300" />
+                    <h2 className="mt-2 text-base font-semibold text-slate-900">
+                      Rewards Program Paused
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Earn 1 reward point for every {formatCurrency(100, tenant.currency)} spent at{" "}
-                      {tenant.name}.
+                    <p className="mt-1 text-xs text-slate-500">
+                      Rewards are currently disabled by {tenant.name}. Check back soon for new loyalty perks.
                     </p>
                   </div>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
+                          <Award className="h-3.5 w-3.5" />
+                          {rewardTier} · {orders.length} Orders
+                        </span>
+                        <h2 className="font-editorial mt-2 text-lg font-semibold text-slate-900">
+                          Member Rewards &amp; Streak Tiers
+                        </h2>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          Earn {rewardsConfig?.points_per_100 ?? 1} point(s) for every{" "}
+                          {formatCurrency(100, tenant.currency)} spent at {tenant.name}.
+                        </p>
+                      </div>
 
-                  <div
-                    className="rounded-2xl border px-5 py-3 text-center"
-                    style={{ borderColor: accentColor, backgroundColor: "#faf7f2" }}
-                  >
-                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      Available Points
-                    </span>
-                    <span
-                      className="text-2xl font-bold"
-                      style={{ color: primaryColor }}
-                    >
-                      {rewardPoints}
-                    </span>
-                    <span className="block text-[10px] text-slate-500">
-                      Worth {formatCurrency(rewardPoints * pointValue, tenant.currency)}
-                    </span>
-                  </div>
-                </div>
-
-                {pointsSummary && (
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-4 py-3 text-xs">
-                    <div className="flex flex-wrap gap-4 text-slate-600">
-                      <span>Earned: <strong>{pointsSummary.earnedPoints}</strong></span>
-                      <span>Bonus: <strong>{pointsSummary.bonusPoints}</strong></span>
-                      <span>Redeemed: <strong>{pointsSummary.redeemedPoints}</strong></span>
-                      <span>Rate: <strong>1 pt = {formatCurrency(pointValue, tenant.currency)}</strong></span>
+                      <div
+                        className="rounded-2xl border px-5 py-3 text-center"
+                        style={{ borderColor: accentColor, backgroundColor: "#faf7f2" }}
+                      >
+                        <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                          Available Points
+                        </span>
+                        <span
+                          className="text-xl font-bold"
+                          style={{ color: primaryColor }}
+                        >
+                          {rewardPoints}
+                        </span>
+                        <span className="block text-xs text-slate-500">
+                          Worth {formatCurrency(rewardPoints * pointValue, tenant.currency)}
+                        </span>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab(cartItems.length > 0 ? "checkout" : "shop")}
-                      style={{ backgroundColor: primaryColor }}
-                      className="rounded-xl px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
-                    >
-                      {cartItems.length > 0 ? "Redeem at Checkout" : "Shop & Earn"}
-                    </button>
-                  </div>
-                )}
 
-                <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-[#e6decb] bg-[#faf7f2]/60 p-4">
-                    <p className="text-xs font-bold text-slate-900">Birthday Gift</p>
-                    <p className="mt-1 text-[11px] text-slate-500">
-                      Exclusive seasonal sample box for active members.
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-[#e6decb] bg-[#faf7f2]/60 p-4">
-                    <p className="text-xs font-bold text-slate-900">Priority Dispatch</p>
-                    <p className="mt-1 text-[11px] text-slate-500">
-                      Fast same-day dispatch on orders above {formatCurrency(4500, tenant.currency)}.
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-[#e6decb] bg-[#faf7f2]/60 p-4">
-                    <p className="text-xs font-bold text-slate-900">Member Promo</p>
-                    <p className="mt-1 text-[11px] text-slate-500">
-                      Ask support or apply store promo codes directly at checkout.
-                    </p>
-                  </div>
-                </div>
+                    {pointsSummary && (
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e6decb] bg-[#faf7f2] px-4 py-3 text-xs">
+                        <div className="flex flex-wrap gap-4 text-slate-600">
+                          <span>Earned: <strong>{pointsSummary.earnedPoints}</strong></span>
+                          <span>Bonus: <strong>{pointsSummary.bonusPoints}</strong></span>
+                          <span>Redeemed: <strong>{pointsSummary.redeemedPoints}</strong></span>
+                          <span>Rate: <strong>1 pt = {formatCurrency(pointValue, tenant.currency)}</strong></span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab(cartItems.length > 0 ? "checkout" : "shop")}
+                          style={{ backgroundColor: primaryColor }}
+                          className="cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90"
+                        >
+                          {cartItems.length > 0 ? "Redeem at Checkout" : "Shop & Earn"}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Member Streak Tiers */}
+                    {rewardsConfig?.tiers && rewardsConfig.tiers.length > 0 && (
+                      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                        {rewardsConfig.tiers.map((tier) => {
+                          const unlocked = orders.length >= tier.min_orders;
+                          return (
+                            <div
+                              key={tier.tier}
+                              className={`rounded-xl border p-3.5 ${
+                                unlocked
+                                  ? "border-amber-300 bg-amber-50/40"
+                                  : "border-[#e6decb] bg-[#faf7f2]/50"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold text-slate-900">
+                                  {tier.tier}
+                                </span>
+                                <span className="text-xs font-medium text-slate-600">
+                                  {tier.min_orders}+ orders ({tier.points_multiplier}x)
+                                </span>
+                              </div>
+                              <p className="mt-1 text-xs text-slate-600">{tier.perk}</p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Active Reward Policies from Admin */}
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      {(rewardsConfig?.policies || [])
+                        .filter((p) => p.is_active)
+                        .map((pol) => (
+                          <div
+                            key={pol.id}
+                            className="rounded-xl border border-[#e6decb] bg-[#faf7f2]/60 p-3.5"
+                          >
+                            <p className="text-xs font-bold text-slate-900">{pol.title}</p>
+                            <p className="mt-1 text-xs text-slate-600">{pol.description}</p>
+                          </div>
+                        ))}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           )}

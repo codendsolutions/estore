@@ -100,8 +100,55 @@ export interface TenantThemeSettings {
   social_links?: SocialLinkItem[];
   shipping_rules?: CourierShippingRule[];
   promo_codes?: PromoCodeRule[];
+  product_card_style?: ProductCardStyle;
+  rewards_config?: RewardsConfig;
   created_at: string;
   updated_at: string;
+}
+
+export type ProductCardStyle = "classic" | "rounded" | "minimal" | "elevated";
+
+export interface RewardsPolicyItem {
+  id: string;
+  title: string;
+  description: string;
+  is_active: boolean;
+}
+
+export interface RewardsTierRule {
+  tier: "Silver" | "Gold" | "Platinum";
+  min_orders: number;
+  points_multiplier: number;
+  perk: string;
+}
+
+export interface RewardsConfig {
+  is_active: boolean;
+  points_per_100: number;
+  welcome_bonus: number;
+  point_value: number;
+  policies: RewardsPolicyItem[];
+  tiers: RewardsTierRule[];
+}
+
+export interface CustomerSavedAddress {
+  id: string;
+  label: string;
+  recipient_name: string;
+  phone: string;
+  city: string;
+  country?: string;
+  address: string;
+  is_default?: boolean;
+}
+
+export interface CustomerAlertItem {
+  id: string;
+  title: string;
+  message: string;
+  created_at: string;
+  type: "order" | "refund" | "reward";
+  order_number?: string;
 }
 
 export type PageBlockType =
@@ -490,6 +537,7 @@ export type AdminPermission =
   | "analytics"
   | "marketing"
   | "users"
+  | "rewards"
   | "settings"
   | "recycle_bin";
 
@@ -569,6 +617,8 @@ export interface CustomerAccount {
   country?: string;
   address: string;
   avatar_url?: string | null;
+  saved_addresses?: CustomerSavedAddress[];
+  read_alert_ids?: string[];
   bonus_points?: number;
   redeemed_points?: number;
   created_at: string;

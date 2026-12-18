@@ -6,7 +6,7 @@ import { ShoppingBag, Sparkles, Tag } from "lucide-react";
 import { useCart } from "@/components/storefront/CartProvider";
 import { resolveVariantOfferPricing } from "@/lib/offer-utils";
 import { formatCurrency } from "@/lib/utils";
-import type { Product } from "@/types/store";
+import type { Product, ProductCardStyle } from "@/types/store";
 
 export function ProductCard({
   product,
@@ -16,6 +16,7 @@ export function ProductCard({
   primaryColor = "#1d4332",
   accentColor = "#c5a869",
   promoHint,
+  cardStyle = "classic",
 }: {
   product: Product;
   currency: string;
@@ -24,6 +25,7 @@ export function ProductCard({
   primaryColor?: string;
   accentColor?: string;
   promoHint?: string | null;
+  cardStyle?: ProductCardStyle;
 }) {
   const { addItem } = useCart();
   const variants = product.variants ?? [];
@@ -59,15 +61,35 @@ export function ProductCard({
     });
   }
 
+  const cardContainerClass =
+    cardStyle === "rounded"
+      ? "group flex flex-col overflow-hidden rounded-3xl border bg-white p-3.5 shadow-sm transition hover:shadow-md"
+      : cardStyle === "minimal"
+      ? "group flex flex-col overflow-hidden rounded-lg border border-slate-200/80 bg-white/80 p-2.5 transition hover:border-slate-300"
+      : cardStyle === "elevated"
+      ? "group flex flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white p-3.5 shadow-md transition hover:-translate-y-0.5 hover:shadow-xl"
+      : "group flex flex-col overflow-hidden rounded-2xl border bg-white p-3 shadow-xs transition hover:shadow-md";
+
+  const imageRadiusClass =
+    cardStyle === "rounded"
+      ? "rounded-2xl"
+      : cardStyle === "minimal"
+      ? "rounded-md"
+      : "rounded-xl";
+
   return (
     <div
-      className="group flex flex-col overflow-hidden rounded-2xl border bg-white p-3 shadow-xs transition hover:shadow-md"
-      style={{ borderColor: accentColor }}
+      className={cardContainerClass}
+      style={
+        cardStyle === "minimal" || cardStyle === "elevated"
+          ? undefined
+          : { borderColor: accentColor }
+      }
     >
       <Link
         href={`${basePath}/products/${product.slug}`}
         prefetch={false}
-        className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#f2ece0]"
+        className={`relative aspect-[4/3] overflow-hidden bg-[#f2ece0] ${imageRadiusClass}`}
       >
         <img
           src={product.image_url}
