@@ -921,13 +921,25 @@ export function CustomerAccountClient({
           <h1 className="font-editorial text-lg font-normal tracking-tight sm:text-xl">
             Welcome back, {profile.full_name}
           </h1>
-          <span className="hidden items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase text-emerald-200 sm:inline-flex">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
-            Live Panel
-          </span>
         </div>
 
         <div className="flex items-center gap-2.5">
+          {/* Customer Bag Icon */}
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label={`Shopping bag with ${cartCount} items`}
+            title="Open Shopping Bag"
+            className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
+          >
+            <ShoppingBag className="h-4 w-4" />
+            {cartCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-bold text-white">
+                {cartCount}
+              </span>
+            )}
+          </button>
+
           {/* Customer Alert Bell */}
           <div className="relative">
             <button
@@ -2503,8 +2515,11 @@ export function CustomerAccountClient({
 
           {/* IN-PORTAL CHECKOUT TAB (Rewards Points Redemption + Stay Inside Portal) */}
           {activeTab === "checkout" && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-1 flex-col gap-5">
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-white p-5 shadow-xs sm:p-6"
+                style={{ borderColor: "#e6decb" }}
+              >
                 <div>
                   <h2 className="font-editorial text-2xl text-slate-900">Checkout</h2>
                   <p className="text-xs text-slate-500">
@@ -2514,7 +2529,7 @@ export function CustomerAccountClient({
                 <button
                   type="button"
                   onClick={() => setActiveTab("shop")}
-                  className="rounded-xl border border-[#e6decb] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-[#faf7f2]"
+                  className="rounded-xl border border-[#e6decb] bg-[#faf7f2] px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-[#f2ece0]"
                 >
                   Back to Cart &amp; Products
                 </button>

@@ -787,26 +787,28 @@ export function StorefrontShell({
                 LOGIN
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setSearchOpen(false);
-                setHeaderProfileOpen(false);
-                setDrawerOpen(true);
-              }}
-              aria-label={`Shopping cart with ${totalCount} items`}
-              className="relative inline-flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-md transition hover:bg-black/5 active:bg-black/10 md:h-9 md:w-9"
-              style={{ color: primaryColor }}
-            >
-              <ShoppingBag className="h-5 w-5" />
-              <span
-                className="absolute -right-1 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-xs font-bold leading-none text-white"
-                style={{ backgroundColor: primaryColor }}
+            {!loggedInCustomer && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setSearchOpen(false);
+                  setHeaderProfileOpen(false);
+                  setDrawerOpen(true);
+                }}
+                aria-label={`Shopping cart with ${totalCount} items`}
+                className="relative inline-flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-md transition hover:bg-black/5 active:bg-black/10 md:h-9 md:w-9"
+                style={{ color: primaryColor }}
               >
-                {totalCount}
-              </span>
-            </button>
+                <ShoppingBag className="h-5 w-5" />
+                <span
+                  className="absolute -right-1 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-xs font-bold leading-none text-white"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  {totalCount}
+                </span>
+              </button>
+            )}
           </div>
         </div>
 
