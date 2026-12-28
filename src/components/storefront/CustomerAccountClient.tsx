@@ -888,7 +888,7 @@ export function CustomerAccountClient({
   ];
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-3.5 px-3 py-4 sm:px-5">
+    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-5 sm:px-6">
       {loggingOut && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-white/85 backdrop-blur-xs">
           <img
@@ -1042,7 +1042,7 @@ export function CustomerAccountClient({
         </div>
       )}
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[215px_1fr] lg:items-stretch">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[240px_1fr] lg:items-stretch">
         {/* Customer Portal Left Sidebar (Desktop) */}
         <aside
           className="hidden flex-col justify-between rounded-2xl border bg-white p-4 shadow-xs lg:flex lg:h-[580px]"
@@ -1201,7 +1201,7 @@ export function CustomerAccountClient({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0e9da] pb-4">
                   <div>
-                    <h2 className="font-editorial text-xl text-slate-900">
+                    <h2 className="font-editorial text-lg font-semibold text-slate-900">
                       Latest Order &amp; Shipment Status
                     </h2>
                     <p className="text-xs text-slate-500">
@@ -1305,7 +1305,7 @@ export function CustomerAccountClient({
             >
               <div className="flex flex-col justify-between gap-3 border-b border-[#f0e9da] pb-4 sm:flex-row sm:items-center">
                 <div>
-                  <h2 className="font-editorial text-2xl text-slate-900">My Orders</h2>
+                  <h2 className="font-editorial text-lg font-semibold text-slate-900">My Orders</h2>
                   <p className="text-xs text-slate-500">
                     Orders placed using {profile.email}.
                   </p>
@@ -1677,7 +1677,7 @@ export function CustomerAccountClient({
                   />
                 </div>
                 <div>
-                  <h2 className="font-editorial text-2xl text-slate-900">Track Your Order</h2>
+                  <h2 className="font-editorial text-lg font-semibold text-slate-900">Track Your Order</h2>
                   <p className="text-xs text-slate-500">
                     Live Dispatch &amp; Shipment Status — {tenant.name}
                   </p>
@@ -2304,7 +2304,7 @@ export function CustomerAccountClient({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0e9da] pb-4">
                   <div>
-                    <h2 className="font-editorial text-2xl text-slate-900">
+                    <h2 className="font-editorial text-lg font-semibold text-slate-900">
                       Your Cart ({cartCount})
                     </h2>
                     <p className="text-xs text-slate-500">
@@ -2404,7 +2404,7 @@ export function CustomerAccountClient({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0e9da] pb-4">
                   <div>
-                    <h2 className="font-editorial text-2xl text-slate-900">
+                    <h2 className="font-editorial text-lg font-semibold text-slate-900">
                       Store Products
                     </h2>
                     <p className="text-xs text-slate-500">
@@ -2521,7 +2521,7 @@ export function CustomerAccountClient({
                 style={{ borderColor: "#e6decb" }}
               >
                 <div>
-                  <h2 className="font-editorial text-2xl text-slate-900">Checkout</h2>
+                  <h2 className="font-editorial text-lg font-semibold text-slate-900">Checkout</h2>
                   <p className="text-xs text-slate-500">
                     Complete your order and redeem your Rewards points inside your portal.
                   </p>
