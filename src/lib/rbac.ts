@@ -29,7 +29,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
   {
     permission: "customers",
     href: "/admin/customers",
-    label: "Signups",
+    label: "Trafic",
     shortDesc: "Customer signups, checkout leads & contact",
   },
   {

@@ -57,8 +57,8 @@ const PERMISSION_ICONS: Record<AdminPermission, typeof LayoutDashboard> = {
 
 const NAV_GROUPS: { title: string; permissions: AdminPermission[] }[] = [
   { title: "", permissions: ["overview", "orders", "refunds"] },
-  { title: "Brand & Growth", permissions: ["products", "testimonials", "analytics", "marketing", "rewards"] },
-  { title: "Support", permissions: ["contact", "customers"] },
+  { title: "Brand & Growth", permissions: ["products", "testimonials", "rewards", "marketing", "analytics"] },
+  { title: "Supports", permissions: ["contact", "customers"] },
   { title: "Administration", permissions: ["pages", "users", "settings"] },
 ];
 
@@ -311,7 +311,13 @@ export function AdminShell({
         className="no-scrollbar flex-1 space-y-4 overflow-y-auto px-2.5 py-3"
       >
         {NAV_GROUPS.map((group) => {
-          const items = allowedModules.filter((m) => group.permissions.includes(m.permission));
+          const items = allowedModules
+            .filter((m) => group.permissions.includes(m.permission))
+            .sort(
+              (a, b) =>
+                group.permissions.indexOf(a.permission) -
+                group.permissions.indexOf(b.permission)
+            );
           if (items.length === 0) return null;
           return (
             <div key={group.title || "primary"} className="space-y-0.5">
