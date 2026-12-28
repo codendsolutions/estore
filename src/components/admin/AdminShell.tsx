@@ -8,9 +8,9 @@ import {
   Award,
   BarChart3,
   Bell,
+  Camera,
   ExternalLink,
   FileText,
-  Globe,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -18,6 +18,7 @@ import {
   Menu,
   MessageSquareQuote,
   Package,
+  Pencil,
   RotateCcw,
   Settings,
   ShieldCheck,
@@ -126,7 +127,67 @@ export function AdminShell({
   const activeModule =
     allowedModules.find((m) => isModuleActive(m.href)) ?? allowedModules[0];
   const roleLabel = ROLE_LABELS[role] || "Admin";
-  const initials = (fullName || email || tenant.name).slice(0, 2).toUpperCase();
+  const profileStorageKey = `store_admin_profile_${tenant.id}_${email}`;
+  const [profileName, setProfileName] = useState(fullName || "");
+  const [profileAvatar, setProfileAvatar] = useState<string>("");
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [editNameInput, setEditNameInput] = useState(fullName || "");
+  const [editAvatarInput, setEditAvatarInput] = useState<string>("");
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(profileStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.name) setProfileName(parsed.name);
+        if (parsed?.avatarUrl) setProfileAvatar(parsed.avatarUrl);
+      }
+    } catch (_) {}
+  }, [profileStorageKey]);
+
+  const displayName = profileName || fullName || email || tenant.name;
+  const initials = displayName.slice(0, 2).toUpperCase();
+
+  function handleAvatarFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawDataUrl = String(reader.result || "");
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 256;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          setEditAvatarInput(canvas.toDataURL("image/jpeg", 0.85));
+        } else {
+          setEditAvatarInput(rawDataUrl);
+        }
+      };
+      img.onerror = () => setEditAvatarInput(rawDataUrl);
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanName = editNameInput.trim() || fullName || "";
+    setProfileName(cleanName);
+    setProfileAvatar(editAvatarInput);
+    try {
+      localStorage.setItem(
+        profileStorageKey,
+        JSON.stringify({ name: cleanName, avatarUrl: editAvatarInput })
+      );
+    } catch (_) {}
+    setEditProfileOpen(false);
+  }
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -409,15 +470,8 @@ export function AdminShell({
             </div>
           </div>
 
-          {/* Right Header Controls: Live Indicator, Storefront Link, Alerts Bell, Profile Pill */}
+          {/* Right Header Controls: Storefront Link, Alerts Bell, Profile Pill */}
           <div className="flex items-center gap-2">
-            <span
-              title="Auto-syncing live panel updates"
-              className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 md:inline-flex"
-            >
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-              Live
-            </span>
             <Link
               href={storeHref}
               target="_blank"
@@ -494,12 +548,20 @@ export function AdminShell({
                     : "border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50"
                 }`}
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-[11px] font-bold text-white">
-                  {initials}
-                </span>
+                {profileAvatar ? (
+                  <img
+                    src={profileAvatar}
+                    alt={displayName}
+                    className="h-8 w-8 rounded-full object-cover border border-slate-200"
+                  />
+                ) : (
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-[11px] font-bold text-white">
+                    {initials}
+                  </span>
+                )}
                 <div className="hidden max-w-[130px] sm:block">
                   <p className="truncate text-xs font-semibold leading-tight text-slate-900">
-                    {fullName || roleLabel}
+                    {profileName || fullName || roleLabel}
                   </p>
                   <p className="truncate text-[10px] leading-tight text-slate-500">{roleLabel}</p>
                 </div>
@@ -507,20 +569,43 @@ export function AdminShell({
 
               {profileOpen && (
                 <div className="fixed inset-x-3 top-14 z-50 overflow-hidden rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80">
-                  <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
-                      {initials}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-900">
-                        {fullName || tenant.name}
-                      </p>
-                      <p className="truncate text-[11px] text-slate-500">{email}</p>
-                      <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
-                        <ShieldCheck className="h-3 w-3" />
-                        {roleLabel} · {effectivePermissions.length}/{ADMIN_MODULES.length} Rights
-                      </span>
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      {profileAvatar ? (
+                        <img
+                          src={profileAvatar}
+                          alt={displayName}
+                          className="h-10 w-10 shrink-0 rounded-full object-cover border border-slate-200"
+                        />
+                      ) : (
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                          {initials}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-slate-900">
+                          {profileName || fullName || tenant.name}
+                        </p>
+                        <p className="truncate text-[11px] text-slate-500">{email}</p>
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                          <ShieldCheck className="h-3 w-3" />
+                          {roleLabel} · {effectivePermissions.length}/{ADMIN_MODULES.length} Rights
+                        </span>
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      title="Edit Profile"
+                      onClick={() => {
+                        setEditNameInput(profileName || fullName || "");
+                        setEditAvatarInput(profileAvatar || "");
+                        setEditProfileOpen(true);
+                        setProfileOpen(false);
+                      }}
+                      className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-slate-200 text-slate-500 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
                   </div>
 
                   {/* DMS Subscription Strip */}
@@ -538,33 +623,7 @@ export function AdminShell({
                     </div>
                   </div>
 
-                  <div className="mt-3 space-y-1">
-                    <div className="flex items-center gap-1.5 rounded-md bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-600">
-                      <Globe className="h-3.5 w-3.5 text-slate-400" />
-                      <span className="truncate font-mono">
-                        {tenant.custom_domain || `/store/${tenant.slug}`}
-                      </span>
-                    </div>
-                    {hasAdminPermission({ role, permissions: effectivePermissions }, "settings") && (
-                      <Link
-                        href={toAdminHref("/admin/settings")}
-                        onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                      >
-                        <Settings className="h-3.5 w-3.5 text-slate-500" />
-                        Store &amp; Theme Settings
-                      </Link>
-                    )}
-                    {hasAdminPermission({ role, permissions: effectivePermissions }, "users") && (
-                      <Link
-                        href={toAdminHref("/admin/users")}
-                        onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                      >
-                        <Users className="h-3.5 w-3.5 text-slate-500" />
-                        Team &amp; Permissions
-                      </Link>
-                    )}
+                  <div className="mt-3">
                     <button
                       type="button"
                       onClick={handleLogout}
@@ -579,6 +638,85 @@ export function AdminShell({
             </div>
           </div>
         </header>
+
+        {editProfileOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+            <form
+              onSubmit={handleSaveProfile}
+              className="w-full max-w-sm space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xl"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 className="text-sm font-bold text-slate-900">Edit User Profile</h3>
+                <button
+                  type="button"
+                  onClick={() => setEditProfileOpen(false)}
+                  className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="flex items-center gap-4">
+                {editAvatarInput ? (
+                  <img
+                    src={editAvatarInput}
+                    alt="Profile"
+                    className="h-14 w-14 rounded-full object-cover border border-slate-200"
+                  />
+                ) : (
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
+                    {initials}
+                  </span>
+                )}
+                <div className="flex flex-col gap-1.5">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                    <Camera className="h-3.5 w-3.5" />
+                    Upload Photo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                  {editAvatarInput && (
+                    <button
+                      type="button"
+                      onClick={() => setEditAvatarInput("")}
+                      className="text-left text-[11px] font-medium text-rose-600 hover:underline"
+                    >
+                      Remove Photo
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Display Name</label>
+                <input
+                  type="text"
+                  value={editNameInput}
+                  onChange={(e) => setEditNameInput(e.target.value)}
+                  placeholder="Enter your name"
+                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-500"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditProfileOpen(false)}
+                  className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-md bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                >
+                  Save Profile
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
 
         {lockedMessage && (
           <div className="no-print shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-center text-xs font-medium text-rose-800">

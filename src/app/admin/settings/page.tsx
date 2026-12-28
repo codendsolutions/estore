@@ -14,9 +14,9 @@ export default async function AdminSettingsPage({
   const { tenant, session, isCustomDomain } = await requireAdminPageAccess("settings");
   const sp = await searchParams;
   const rawTab = typeof sp.tab === "string" ? sp.tab : "brand";
-  const allowedTabs = new Set(["brand", "contact", "shipping", "promos", "domain"]);
+  const allowedTabs = new Set(["brand", "contact", "shipping", "promos"]);
   const initialTab = allowedTabs.has(rawTab)
-    ? (rawTab as "brand" | "contact" | "shipping" | "promos" | "domain")
+    ? (rawTab as "brand" | "contact" | "shipping" | "promos")
     : "brand";
 
   const [theme, lock] = await Promise.all([

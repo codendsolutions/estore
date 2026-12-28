@@ -32,7 +32,7 @@ import type {
   TenantThemeSettings,
 } from "@/types/store";
 
-type SettingsTab = "brand" | "contact" | "shipping" | "promos" | "domain";
+type SettingsTab = "brand" | "contact" | "shipping" | "promos";
 
 const TABS: { key: SettingsTab; label: string; icon: React.ComponentType<{ className?: string }> }[] =
   [
@@ -40,7 +40,6 @@ const TABS: { key: SettingsTab; label: string; icon: React.ComponentType<{ class
     { key: "contact", label: "Contact & Socials", icon: Phone },
     { key: "shipping", label: "Shipping Couriers", icon: Truck },
     { key: "promos", label: "Promo Codes", icon: Tag },
-    { key: "domain", label: "Domain & Plan", icon: Globe },
   ];
 
 export function AdminSettingsClient({
@@ -206,10 +205,10 @@ export function AdminSettingsClient({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="w-full">
       <form
         onSubmit={handleSave}
-        className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] lg:col-span-2"
+        className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
       >
         <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-100/80 p-1">
@@ -937,44 +936,6 @@ export function AdminSettingsClient({
             </div>
           )}
 
-          {activeTab === "domain" && (
-            <div className="space-y-4">
-              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                  Tenant Domain &amp; Subscription Info
-                </h3>
-                <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
-                  <div className="rounded-md border border-slate-200 bg-white p-3">
-                    <dt className="text-slate-500">Store Slug / Path</dt>
-                    <dd className="mt-1 font-mono font-semibold text-slate-900">/{tenant.slug}</dd>
-                  </div>
-                  <div className="rounded-md border border-slate-200 bg-white p-3">
-                    <dt className="text-slate-500">Custom Domain</dt>
-                    <dd className="mt-1 font-mono font-semibold text-slate-900">
-                      {tenant.custom_domain || "Not assigned (managed by Super Admin)"}
-                    </dd>
-                  </div>
-                  <div className="rounded-md border border-slate-200 bg-white p-3">
-                    <dt className="text-slate-500">SSL &amp; DNS Status</dt>
-                    <dd className="mt-1 font-semibold text-slate-900">
-                      {tenant.custom_domain_verified ? "Verified & Active" : "Pending / Platform URL"}
-                    </dd>
-                  </div>
-                  <div className="rounded-md border border-slate-200 bg-white p-3">
-                    <dt className="text-slate-500">Current Plan</dt>
-                    <dd className="mt-1 font-semibold text-slate-900 tabular-nums">
-                      {tenant.subscription_plan} (${tenant.monthly_fee}/mo)
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-              <p className="text-xs text-slate-500">
-                Custom domains and billing plans are provisioned and renewed directly via the Super Admin
-                Control Panel.
-              </p>
-            </div>
-          )}
-
           {error && (
             <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
               {error}
@@ -1002,81 +963,6 @@ export function AdminSettingsClient({
           </div>
         </div>
       </form>
-
-      <div className="space-y-3.5">
-        <div className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-          <div className="border-b border-slate-100 px-4 py-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
-              Live Theme Preview
-            </h2>
-          </div>
-          <div style={{ backgroundColor }} className="p-4">
-            {announcementBar && (
-              <div
-                style={{ backgroundColor: themeColor }}
-                className="mb-2 rounded px-2 py-1 text-center text-[10px] font-medium text-white"
-              >
-                {announcementBar}
-              </div>
-            )}
-            <div
-              style={{ borderColor: accentColor }}
-              className={`rounded-md border bg-white/95 px-3 py-2.5 shadow-xs ${
-                headerStyle === "centered" ? "text-center" : "text-left"
-              }`}
-            >
-              <p style={{ color: themeColor }} className="text-xs font-bold">
-                {name || tenant.name}
-              </p>
-              <p className="mt-0.5 text-[10px] text-slate-500">
-                {tagline || "Your store tagline preview"}
-              </p>
-              <div
-                style={{ backgroundColor: themeColor }}
-                className="mt-2 inline-block rounded px-2.5 py-1 text-[10px] font-semibold text-white"
-              >
-                Shop Collection
-              </div>
-            </div>
-            <p className="mt-2.5 text-center text-[10px] text-slate-500">
-              {footerText || name} · {currency}
-            </p>
-          </div>
-        </div>
-
-        <div className="h-fit space-y-3 rounded-lg border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center gap-2">
-            <span className="rounded-md bg-blue-50 p-1.5 text-blue-600">
-              <Globe className="h-4 w-4" />
-            </span>
-            <h2 className="text-sm font-semibold text-slate-900">Domain &amp; Plan Status</h2>
-          </div>
-          <div className="space-y-2 text-xs text-slate-600">
-            <p>
-              Subdomain:{" "}
-              <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px]">
-                {tenant.subdomain || `${tenant.slug}.platform.local`}
-              </code>
-            </p>
-            <p>
-              Custom Domain:{" "}
-              <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px]">
-                {tenant.custom_domain || "Managed via Super Admin (/superadmin)"}
-              </code>
-            </p>
-            <p>
-              SSL Verified:{" "}
-              <strong className="text-slate-900">
-                {tenant.custom_domain_verified ? "Active" : "Pending / Not Configured"}
-              </strong>
-            </p>
-            <p>
-              Plan: <strong className="text-slate-900">{tenant.subscription_plan}</strong> (
-              ${tenant.monthly_fee}/mo)
-            </p>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

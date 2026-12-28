@@ -913,23 +913,6 @@ export function CheckoutClient({
               </button>
             )}
           </div>
-          {promoCodes.some((p) => p.is_active !== false) && !appliedPromoCode && (
-            <div className="flex flex-wrap gap-1.5 text-xs text-slate-500">
-              <span>Available:</span>
-              {promoCodes
-                .filter((p) => p.is_active !== false)
-                .map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setPromoInput(p.code)}
-                    className="rounded-lg border border-[#e6decb] bg-[#faf7f2] px-2 py-0.5 font-mono text-xs font-semibold text-slate-800 hover:bg-[#f0e9da]"
-                  >
-                    {p.code}
-                  </button>
-                ))}
-            </div>
-          )}
           {promoError && <p className="text-xs text-red-600">{promoError}</p>}
           {promoResult.valid && promoResult.promo && (
             <p className="text-xs font-medium text-emerald-700">
