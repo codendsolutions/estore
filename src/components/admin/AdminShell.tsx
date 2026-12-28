@@ -57,7 +57,7 @@ const PERMISSION_ICONS: Record<AdminPermission, typeof LayoutDashboard> = {
 
 const NAV_GROUPS: { title: string; permissions: AdminPermission[] }[] = [
   { title: "", permissions: ["overview", "orders", "refunds"] },
-  { title: "Brand & Growth", permissions: ["products", "testimonials", "rewards", "marketing", "analytics"] },
+  { title: "Brand & Growth", permissions: ["products", "analytics", "testimonials", "rewards", "marketing"] },
   { title: "Supports", permissions: ["contact", "customers"] },
   { title: "Administration", permissions: ["pages", "users", "settings"] },
 ];
@@ -278,11 +278,11 @@ export function AdminShell({
             <img
               src={tenant.logo_url}
               alt={tenant.name}
-              className="mx-auto h-9 w-full max-w-[200px] rounded bg-white/95 object-contain px-2 py-0.5"
+              className="mx-auto h-12 w-full max-w-[205px] rounded-md bg-white/95 object-contain px-2.5 py-1"
             />
           ) : (
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white shadow-xs">
+            <div className="flex min-w-0 items-center gap-2.5 py-1">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white shadow-xs">
                 {tenant.name.slice(0, 2).toUpperCase()}
               </div>
               <div className="min-w-0">
@@ -464,18 +464,7 @@ export function AdminShell({
               <Menu className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="truncate text-sm font-bold text-slate-900">{tenant.name}</h1>
-                <span className="hidden items-center rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 sm:inline-flex">
-                  {tenant.currency || "PKR"}
-                </span>
-                <span className="hidden items-center rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 md:inline-flex">
-                  {activeModule?.label || "Overview"}
-                </span>
-              </div>
-              <p className="hidden truncate text-[11px] text-slate-500 sm:block">
-                {tenant.custom_domain || `/store/${tenant.slug}`} · {tenant.tagline || "Multi-Tenant E-Store"}
-              </p>
+              <h1 className="truncate text-sm font-bold text-slate-900 sm:text-base">{tenant.name}</h1>
             </div>
           </div>
 
@@ -542,7 +531,7 @@ export function AdminShell({
               )}
             </div>
 
-            {/* Top-Right Profile Pill -> Opens DMS Header Profile Popover */}
+            {/* Top-Right Profile Icon -> Opens DMS Header Profile Popover */}
             <div className="relative border-l border-slate-200 pl-2" ref={profileRef}>
               <button
                 type="button"
@@ -550,8 +539,9 @@ export function AdminShell({
                   setAlertsOpen(false);
                   setProfileOpen((prev) => !prev);
                 }}
-                title={profileOpen ? "Close User Profile" : "Open User Profile"}
-                className={`flex cursor-pointer items-center gap-2 rounded-full border p-0.5 pr-2.5 text-left transition-all ${
+                title={profileOpen ? "Close User Profile" : `${profileName || fullName || roleLabel} (${roleLabel})`}
+                aria-label="Open User Profile"
+                className={`flex cursor-pointer items-center justify-center rounded-full border p-0.5 transition-all ${
                   profileOpen
                     ? "border-blue-500 bg-blue-50/70 ring-2 ring-blue-500/20"
                     : "border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50"
@@ -568,12 +558,6 @@ export function AdminShell({
                     {initials}
                   </span>
                 )}
-                <div className="hidden max-w-[130px] sm:block">
-                  <p className="truncate text-xs font-semibold leading-tight text-slate-900">
-                    {profileName || fullName || roleLabel}
-                  </p>
-                  <p className="truncate text-[10px] leading-tight text-slate-500">{roleLabel}</p>
-                </div>
               </button>
 
               {profileOpen && (
@@ -740,40 +724,6 @@ export function AdminShell({
         <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
           {/* Active Module Viewport (matches DMS max-w-[1600px] p-4 sm:p-5) */}
           <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-5">{children}</main>
-
-          {/* Clean Workspace Footer */}
-          <footer className="no-print border-t border-slate-200 bg-white">
-            <div className="mx-auto flex max-w-[1600px] flex-col items-center justify-between gap-2 px-4 py-3 text-[11px] text-slate-500 sm:flex-row sm:px-5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-slate-800">{tenant.name}</span>
-                <span className="text-slate-300">•</span>
-                <span className="font-mono text-[11px] text-slate-500">
-                  {tenant.custom_domain || `/store/${tenant.slug}`}
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                {allowedModules.slice(0, 5).map((mod) => (
-                  <Link
-                    key={mod.href}
-                    href={toAdminHref(mod.href)}
-                    className="font-medium text-slate-600 transition-colors hover:text-blue-600"
-                  >
-                    {mod.label}
-                  </Link>
-                ))}
-                <span className="text-slate-300">|</span>
-                <a
-                  href="https://codendsolutions.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-slate-700 hover:text-blue-600"
-                >
-                  CodEnd Solutions
-                </a>
-              </div>
-            </div>
-          </footer>
         </div>
       </div>
     </div>

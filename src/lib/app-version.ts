@@ -50,6 +50,13 @@ export const MAJOR_RELEASES: MajorReleaseEntry[] = [
     summary:
       "Product auto-slider, Short/Long descriptions + Before & After Effect, dynamic social links & origin caching",
   },
+  {
+    yyMm: "26.12",
+    featureKey: "admin-sidebar-support-profile-and-recycle-bin",
+    date: "2026-12-29",
+    summary:
+      "Reorganized Brand & Growth / Supports sidebar, WhatsApp inquiries reply, header profile photo editor & persistent recycle bin",
+  },
 ];
 
 export function computeMajorVersion(releases: MajorReleaseEntry[] = MAJOR_RELEASES): string {
