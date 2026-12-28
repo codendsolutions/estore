@@ -888,7 +888,7 @@ export function CustomerAccountClient({
   ];
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-5 sm:px-6">
+    <div className="mx-auto w-full max-w-5xl space-y-3.5 px-3 py-4 sm:px-5">
       {loggingOut && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-white/85 backdrop-blur-xs">
           <img
@@ -900,19 +900,7 @@ export function CustomerAccountClient({
           <p className="text-xs text-slate-500">Returning to {tenant.name}</p>
         </div>
       )}
-      {!loggingOut && (trackingLoading || savingProfile || addrSaving || refundSubmitting) && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 pointer-events-none">
-          <img
-            src="/codend-icon.png"
-            alt="Loading"
-            className="h-12 w-12 animate-pulse object-contain drop-shadow-md"
-          />
-          <span className="text-xs font-medium tracking-wide text-slate-700">
-            please wait...
-          </span>
-        </div>
-      )}
-      {/* Compact Welcome Banner with Customer Profile Icon */}
+      {/* Compact Welcome Banner */}
       <div
         className="flex items-center justify-between rounded-2xl border px-5 py-3 text-[#faf7f2] shadow-sm sm:px-6 sm:py-3.5"
         style={{ backgroundColor: primaryColor, borderColor: accentColor }}
@@ -924,23 +912,7 @@ export function CustomerAccountClient({
         </div>
 
         <div className="flex items-center gap-2.5">
-          {/* Customer Bag Icon */}
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label={`Shopping bag with ${cartCount} items`}
-            title="Open Shopping Bag"
-            className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
-          >
-            <ShoppingBag className="h-4 w-4" />
-            {cartCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-bold text-white">
-                {cartCount}
-              </span>
-            )}
-          </button>
-
-          {/* Customer Alert Bell */}
+          {/* Customer Alert Bell (Left) */}
           <div className="relative">
             <button
               type="button"
@@ -995,6 +967,22 @@ export function CustomerAccountClient({
               </>
             )}
           </div>
+
+          {/* Customer Bag / Cart Icon (Right) */}
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label={`Shopping bag with ${cartCount} items`}
+            title="Open Shopping Bag"
+            className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
+          >
+            <ShoppingBag className="h-4 w-4" />
+            {cartCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-bold text-white">
+                {cartCount}
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
@@ -1054,7 +1042,7 @@ export function CustomerAccountClient({
         </div>
       )}
 
-      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[240px_1fr] lg:items-stretch">
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[215px_1fr] lg:items-stretch">
         {/* Customer Portal Left Sidebar (Desktop) */}
         <aside
           className="hidden flex-col justify-between rounded-2xl border bg-white p-4 shadow-xs lg:flex lg:h-[580px]"
@@ -1151,7 +1139,19 @@ export function CustomerAccountClient({
         </aside>
 
         {/* Main Content Panel (Fixed Height & Internal Scroll on Desktop) */}
-        <section className="no-scrollbar flex w-full min-w-0 flex-col lg:h-[580px] lg:overflow-y-auto">
+        <section className="no-scrollbar relative flex w-full min-w-0 flex-col lg:h-[580px] lg:overflow-y-auto">
+          {!loggingOut && (trackingLoading || savingProfile || addrSaving || refundSubmitting) && (
+            <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2.5 rounded-2xl bg-[#faf7f2]/75 backdrop-blur-[1px] pointer-events-none">
+              <img
+                src="/codend-icon.png"
+                alt="Loading"
+                className="h-12 w-12 animate-pulse object-contain drop-shadow-md"
+              />
+              <span className="text-xs font-medium tracking-wide text-slate-700">
+                please wait...
+              </span>
+            </div>
+          )}
           {/* DASHBOARD TAB */}
           {activeTab === "dashboard" && (
             <div className="flex flex-1 flex-col gap-5">
