@@ -84,6 +84,7 @@ export function AdminShell({
   const pathname = usePathname() || "/admin";
   const router = useRouter();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [navLoading, setNavLoading] = useState(false);
@@ -145,6 +146,23 @@ export function AdminShell({
       }
     } catch (_) {}
   }, [profileStorageKey]);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("store_admin_sidebar_collapsed");
+      if (saved === "1") setSidebarCollapsed(true);
+    } catch (_) {}
+  }, []);
+
+  function toggleSidebarCollapsed() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("store_admin_sidebar_collapsed", next ? "1" : "0");
+      } catch (_) {}
+      return next;
+    });
+  }
 
   const displayName = profileName || fullName || email || tenant.name;
   const initials = displayName.slice(0, 2).toUpperCase();
@@ -265,23 +283,49 @@ export function AdminShell({
     },
   ];
 
-  const sidebarContent = (
+  const renderSidebarContent = (isCollapsed: boolean) => (
     <div className="flex h-full flex-col bg-[#0f172a] text-slate-200">
-      {/* DMS-Style Business Logo Header */}
-      <div className="flex items-center justify-between border-b border-slate-800 px-3 py-3.5">
-        <Link
-          href={toAdminHref(allowedModules[0]?.href || "/admin")}
-          onClick={() => setMobileSidebarOpen(false)}
-          className="flex min-w-0 flex-1 items-center justify-center gap-2.5"
+      {/* DMS-Style Business Logo Header (click logo to collapse/expand sidebar) */}
+      <div
+        className={`flex items-center border-b border-slate-800 py-3.5 ${
+          isCollapsed ? "justify-center px-2" : "justify-between px-3"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== "undefined" && window.innerWidth >= 1024) {
+              toggleSidebarCollapsed();
+            } else {
+              setMobileSidebarOpen(false);
+            }
+          }}
+          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          aria-label={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          className={`flex cursor-pointer items-center justify-center rounded-md transition-opacity hover:opacity-90 ${
+            isCollapsed ? "w-10" : "min-w-0 flex-1 gap-2.5"
+          }`}
         >
-          {tenant.logo_url ? (
+          {isCollapsed ? (
+            tenant.logo_url ? (
+              <img
+                src={tenant.logo_url}
+                alt={tenant.name}
+                className="h-10 w-10 rounded-lg bg-white/95 object-contain p-1 shadow-xs"
+              />
+            ) : (
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white shadow-xs">
+                {tenant.name.slice(0, 2).toUpperCase()}
+              </div>
+            )
+          ) : tenant.logo_url ? (
             <img
               src={tenant.logo_url}
               alt={tenant.name}
               className="mx-auto h-12 w-full max-w-[205px] rounded-md bg-white/95 object-contain px-2.5 py-1"
             />
           ) : (
-            <div className="flex min-w-0 items-center gap-2.5 py-1">
+            <div className="flex min-w-0 items-center gap-2.5 py-1 text-left">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white shadow-xs">
                 {tenant.name.slice(0, 2).toUpperCase()}
               </div>
@@ -293,24 +337,28 @@ export function AdminShell({
               </div>
             </div>
           )}
-        </Link>
-
-        <button
-          type="button"
-          onClick={() => setMobileSidebarOpen(false)}
-          aria-label="Close sidebar"
-          className="rounded-md p-1 text-slate-400 hover:text-white lg:hidden"
-        >
-          <X className="h-4 w-4" />
         </button>
+
+        {!isCollapsed && (
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(false)}
+            aria-label="Close sidebar"
+            className="rounded-md p-1 text-slate-400 hover:text-white lg:hidden"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
       {/* Categorized Navigation */}
       <nav
         aria-label="Admin sidebar navigation"
-        className="no-scrollbar flex-1 space-y-4 overflow-y-auto px-2.5 py-3"
+        className={`no-scrollbar flex-1 overflow-y-auto py-3 ${
+          isCollapsed ? "space-y-2.5 px-2" : "space-y-4 px-2.5"
+        }`}
       >
-        {NAV_GROUPS.map((group) => {
+        {NAV_GROUPS.map((group, groupIdx) => {
           const items = allowedModules
             .filter((m) => group.permissions.includes(m.permission))
             .sort(
@@ -320,8 +368,13 @@ export function AdminShell({
             );
           if (items.length === 0) return null;
           return (
-            <div key={group.title || "primary"} className="space-y-0.5">
-              {group.title && (
+            <div
+              key={group.title || "primary"}
+              className={`space-y-0.5 ${
+                isCollapsed && groupIdx > 0 ? "border-t border-slate-800/80 pt-2" : ""
+              }`}
+            >
+              {!isCollapsed && group.title && (
                 <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                   {group.title}
                 </p>
@@ -335,18 +388,21 @@ export function AdminShell({
                     key={item.href}
                     href={href}
                     prefetch={true}
+                    title={isCollapsed ? item.label : undefined}
                     onClick={() => {
                       setMobileSidebarOpen(false);
                       if (!active) setNavLoading(true);
                     }}
-                    className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium transition-colors ${
+                    className={`flex w-full items-center rounded-md text-xs font-medium transition-colors ${
+                      isCollapsed ? "justify-center px-2 py-2.5" : "gap-2.5 px-3 py-2"
+                    } ${
                       active
                         ? "bg-blue-600 text-white shadow-xs"
                         : "text-slate-300 hover:bg-slate-800 hover:text-white"
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{item.label}</span>
+                    {!isCollapsed && <span className="truncate">{item.label}</span>}
                   </Link>
                 );
               })}
@@ -357,70 +413,89 @@ export function AdminShell({
 
       {/* Recycle Bin above CodEnd footer */}
       {hasAdminPermission({ role, permissions: effectivePermissions }, "recycle_bin") && (
-        <div className="border-t border-slate-800 px-3 py-2">
+        <div className={`border-t border-slate-800 py-2 ${isCollapsed ? "px-2" : "px-3"}`}>
           <Link
             href={toAdminHref("/admin/recycle-bin")}
             prefetch={true}
+            title={isCollapsed ? "Recycle Bin" : undefined}
             onClick={() => {
               setMobileSidebarOpen(false);
               if (!isModuleActive("/admin/recycle-bin")) setNavLoading(true);
             }}
-            className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium transition-colors ${
+            className={`flex w-full items-center rounded-md text-xs font-medium transition-colors ${
+              isCollapsed ? "justify-center px-2 py-2.5" : "gap-2.5 px-3 py-2"
+            } ${
               isModuleActive("/admin/recycle-bin")
                 ? "bg-blue-600 text-white shadow-xs"
                 : "text-slate-300 hover:bg-slate-800 hover:text-white"
             }`}
           >
             <Trash2 className="h-4 w-4 shrink-0" />
-            <span className="truncate">Recycle Bin</span>
+            {!isCollapsed && <span className="truncate">Recycle Bin</span>}
           </Link>
         </div>
       )}
 
       {/* DMS-Style Clean Workspace Footer */}
-      <div className="space-y-1.5 border-t border-slate-800 px-3.5 py-2.5 text-[11px] text-slate-400">
-        <div className="flex items-center justify-between gap-2">
-          <a
-            href="https://codendsolutions.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="truncate font-medium text-slate-300 transition-colors hover:text-white"
-          >
-            CodEnd Solutions
-          </a>
+      {isCollapsed ? (
+        <div className="flex flex-col items-center gap-1 border-t border-slate-800 px-1.5 py-2.5 text-[9px] text-slate-400">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
-              lockedMessage
-                ? "border-rose-500/30 bg-rose-500/15 text-rose-300"
-                : "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
-            }`}
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                lockedMessage ? "bg-rose-400" : "bg-emerald-400"
-              }`}
-            />
-            <span>{lockedMessage ? "Locked" : "Store Live"}</span>
-          </span>
-        </div>
-        <div className="flex items-center justify-between border-t border-slate-800 pt-1.5 text-[10px] text-slate-400">
-          <span>Version</span>
+            title={lockedMessage ? "Locked" : "Store Live"}
+            className={`h-2 w-2 rounded-full ${lockedMessage ? "bg-rose-400" : "bg-emerald-400"}`}
+          />
           <span className="font-mono font-medium text-slate-300 tabular-nums">
             {APP_VERSION}
           </span>
         </div>
-      </div>
+      ) : (
+        <div className="space-y-1.5 border-t border-slate-800 px-3.5 py-2.5 text-[11px] text-slate-400">
+          <div className="flex items-center justify-between gap-2">
+            <a
+              href="https://codendsolutions.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="truncate font-medium text-slate-300 transition-colors hover:text-white"
+            >
+              CodEnd Solutions
+            </a>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                lockedMessage
+                  ? "border-rose-500/30 bg-rose-500/15 text-rose-300"
+                  : "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  lockedMessage ? "bg-rose-400" : "bg-emerald-400"
+                }`}
+              />
+              <span>{lockedMessage ? "Locked" : "Store Live"}</span>
+            </span>
+          </div>
+          <div className="flex items-center justify-between border-t border-slate-800 pt-1.5 text-[10px] text-slate-400">
+            <span>Version</span>
+            <span className="font-mono font-medium text-slate-300 tabular-nums">
+              {APP_VERSION}
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 
   return (
     <div className="admin-no-scrollbars flex h-screen w-full overflow-hidden bg-[#f8fafc] text-slate-900">
-      {/* Desktop Fixed Sidebar (w-60 matching DMS) */}
-      <aside className="no-print hidden lg:block lg:h-full lg:w-60 lg:shrink-0">
-        {sidebarContent}
+      {/* Desktop Collapsible Sidebar */}
+      <aside
+        className={`no-print hidden lg:block lg:h-full lg:shrink-0 transition-all duration-200 ${
+          sidebarCollapsed ? "lg:w-16" : "lg:w-60"
+        }`}
+      >
+        {renderSidebarContent(sidebarCollapsed)}
       </aside>
 
-      {/* Mobile Drawer Sidebar */}
+      {/* Mobile & Tablet Drawer Sidebar (always expanded) */}
       {mobileSidebarOpen && (
         <div
           className="no-print fixed inset-0 z-50 flex lg:hidden"
@@ -433,7 +508,7 @@ export function AdminShell({
             onClick={() => setMobileSidebarOpen(false)}
           />
           <aside className="relative z-10 h-full w-64 max-w-[82vw] shadow-xl">
-            {sidebarContent}
+            {renderSidebarContent(false)}
           </aside>
         </div>
       )}
@@ -453,8 +528,8 @@ export function AdminShell({
           </div>
         )}
         {/* DMS Fixed Top Bar (h-14) */}
-        <header className="no-print z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <header className="no-print z-30 flex h-14 shrink-0 items-center justify-between gap-2 sm:gap-3 border-b border-slate-200 bg-white/95 px-3 sm:px-4 backdrop-blur-xs">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
@@ -721,9 +796,9 @@ export function AdminShell({
         )}
 
         {/* Scrollable Feature Viewport Only (all scrollbars hidden) */}
-        <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {/* Active Module Viewport (matches DMS max-w-[1600px] p-4 sm:p-5) */}
-          <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-5">{children}</main>
+        <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+          {/* Active Module Viewport (matches DMS max-w-[1600px] p-3 sm:p-4 lg:p-5) */}
+          <main className="mx-auto w-full max-w-[1600px] flex-1 p-3 sm:p-4 lg:p-5">{children}</main>
         </div>
       </div>
     </div>
