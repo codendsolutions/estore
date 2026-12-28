@@ -56,9 +56,10 @@ const PERMISSION_ICONS: Record<AdminPermission, typeof LayoutDashboard> = {
 };
 
 const NAV_GROUPS: { title: string; permissions: AdminPermission[] }[] = [
-  { title: "Operations", permissions: ["overview", "orders", "refunds", "customers", "products", "contact"] },
-  { title: "Growth & Brand", permissions: ["testimonials", "analytics", "marketing"] },
-  { title: "Administration", permissions: ["pages", "users", "rewards", "settings"] },
+  { title: "", permissions: ["overview", "orders", "refunds"] },
+  { title: "Brand & Growth", permissions: ["products", "testimonials", "analytics", "marketing", "rewards"] },
+  { title: "Support", permissions: ["contact", "customers"] },
+  { title: "Administration", permissions: ["pages", "users", "settings"] },
 ];
 
 export function AdminShell({
@@ -313,10 +314,12 @@ export function AdminShell({
           const items = allowedModules.filter((m) => group.permissions.includes(m.permission));
           if (items.length === 0) return null;
           return (
-            <div key={group.title} className="space-y-0.5">
-              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                {group.title}
-              </p>
+            <div key={group.title || "primary"} className="space-y-0.5">
+              {group.title && (
+                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  {group.title}
+                </p>
+              )}
               {items.map((item) => {
                 const Icon = PERMISSION_ICONS[item.permission];
                 const href = toAdminHref(item.href);
