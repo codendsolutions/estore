@@ -35,15 +35,6 @@ export default async function AdminCustomersPage({
       isCustomDomain={isCustomDomain}
     >
       <div className="space-y-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Customer Signups &amp; Leads
-          </h1>
-          <p className="text-xs text-slate-500">
-            Every customer who signed up directly or registered during checkout appears here for quick WhatsApp, phone, or email contact.
-          </p>
-        </div>
-
         <AdminCustomersClient
           initialData={paginated}
           initialStats={stats}

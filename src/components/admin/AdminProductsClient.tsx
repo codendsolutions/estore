@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   Search,
+  SlidersHorizontal,
   Star,
   Tag,
   Trash2,
@@ -78,6 +79,10 @@ export function AdminProductsClient({
   const [isActive, setIsActive] = useState(true);
   const [isFeatured, setIsFeatured] = useState(false);
 
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+  const searchTimerRef = useRef<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -116,9 +121,22 @@ export function AdminProductsClient({
     router.push(`${pathname}?${params.toString()}`);
   }
 
-  function applyFilters(e: React.FormEvent) {
-    e.preventDefault();
-    navigateFilters(q, status);
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
+        setFilterOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  function handleInstantSearchChange(val: string) {
+    setQ(val);
+    if (searchTimerRef.current) window.clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = window.setTimeout(() => {
+      navigateFilters(val, status);
+    }, 350);
   }
 
   function openCreateModal() {
@@ -368,9 +386,30 @@ export function AdminProductsClient({
     }
   }
 
-  const visibleProducts = lowStockOnly
-    ? products.filter((p) => p.stock <= 10)
-    : products;
+  const availableCategories = useMemo(() => {
+    const set = new Set<string>();
+    products.forEach((p) => {
+      if (p.category) set.add(p.category);
+    });
+    return Array.from(set);
+  }, [products]);
+
+  const activeFilterCount =
+    (status !== "all" ? 1 : 0) + (lowStockOnly ? 1 : 0) + (categoryFilter !== "all" ? 1 : 0);
+
+  const visibleProducts = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return products.filter((p) => {
+      if (lowStockOnly && p.stock > 10) return false;
+      if (categoryFilter !== "all" && (p.category || "") !== categoryFilter) return false;
+      if (!needle) return true;
+      return (
+        p.title.toLowerCase().includes(needle) ||
+        (p.sku || "").toLowerCase().includes(needle) ||
+        (p.category || "").toLowerCase().includes(needle)
+      );
+    });
+  }, [products, lowStockOnly, categoryFilter, q]);
 
   function handleExportCsv() {
     const headers = [
@@ -428,9 +467,17 @@ export function AdminProductsClient({
       )}
 
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        {/* Segmented Status Tabs Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-2.5">
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-100/80 p-1">
+        {/* Title Left + Segmented Status Tabs Right */}
+        <div className="flex flex-col gap-2.5 border-b border-slate-200 bg-slate-50/70 px-3 py-2.5 sm:px-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-2 shrink-0">
+            <h1 className="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+              Products
+            </h1>
+            <span className="text-xs text-slate-500 tabular-nums">
+              ({visibleProducts.length}/{initialData.total})
+            </span>
+          </div>
+          <div className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-100/80 p-1">
             {STATUS_PILLS.map((pill) => {
               const active = status === pill.key;
               return (
@@ -441,7 +488,7 @@ export function AdminProductsClient({
                     setStatus(pill.key);
                     navigateFilters(q, pill.key);
                   }}
-                  className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                  className={`shrink-0 cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
                     active
                       ? "bg-blue-600 text-white shadow-2xs"
                       : "text-slate-600 hover:bg-white/60 hover:text-slate-900"
@@ -454,7 +501,7 @@ export function AdminProductsClient({
             <button
               type="button"
               onClick={() => setLowStockOnly((v) => !v)}
-              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+              className={`shrink-0 cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
                 lowStockOnly
                   ? "bg-amber-500 text-white shadow-2xs"
                   : "text-slate-600 hover:bg-white/60 hover:text-slate-900"
@@ -463,33 +510,92 @@ export function AdminProductsClient({
               Low Stock (&le; 10)
             </button>
           </div>
-          <p className="text-xs text-slate-500 tabular-nums">
-            Showing <strong className="text-slate-900">{visibleProducts.length}</strong> of{" "}
-            <strong className="text-slate-900">{initialData.total}</strong> products
-          </p>
         </div>
 
-        {/* DMS Search + Right Action Buttons */}
-        <div className="flex flex-col gap-2.5 border-b border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <form onSubmit={applyFilters} className="flex flex-1 flex-wrap items-center gap-2">
-            <div className="relative min-w-[220px] flex-1 max-w-md">
+        {/* Instant Auto-Finder Search + Filter Icon + Right Action Buttons */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-white px-3 py-3 sm:px-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="relative min-w-[180px] flex-1 max-w-md">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
               <input
                 type="search"
                 inputMode="search"
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => handleInstantSearchChange(e.target.value)}
                 placeholder="Search title, SKU, or category..."
                 className="h-9 w-full rounded-md border border-slate-200 bg-slate-50/70 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
-            <button
-              type="submit"
-              className="h-9 cursor-pointer rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50"
-            >
-              Search
-            </button>
-          </form>
+
+            <div className="relative" ref={filterRef}>
+              <button
+                type="button"
+                onClick={() => setFilterOpen((prev) => !prev)}
+                title="Filter Products"
+                aria-label="Filter products"
+                className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border transition-colors ${
+                  filterOpen || activeFilterCount > 0
+                    ? "border-blue-500 bg-blue-50 text-blue-700"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                {activeFilterCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[9px] font-bold text-white">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+
+              {filterOpen && (
+                <div className="absolute left-0 z-40 mt-2 w-60 space-y-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl sm:left-auto sm:right-0">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-xs font-bold text-slate-900">Filter Products</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatus("all");
+                        setLowStockOnly(false);
+                        setCategoryFilter("all");
+                        navigateFilters(q, "all");
+                      }}
+                      className="text-[11px] font-medium text-blue-600 hover:underline"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-slate-600">Status</label>
+                    <select
+                      value={status}
+                      onChange={(e) => {
+                        setStatus(e.target.value);
+                        navigateFilters(q, e.target.value);
+                      }}
+                      className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-800 outline-none focus:border-blue-500"
+                    >
+                      {STATUS_PILLS.map((pill) => (
+                        <option key={pill.key} value={pill.key}>{pill.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-slate-600">Category</label>
+                    <select
+                      value={categoryFilter}
+                      onChange={(e) => setCategoryFilter(e.target.value)}
+                      className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-800 outline-none focus:border-blue-500"
+                    >
+                      <option value="all">All Categories</option>
+                      {availableCategories.map((cat) => (
+                        <option key={cat} value={cat}>{cat}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button

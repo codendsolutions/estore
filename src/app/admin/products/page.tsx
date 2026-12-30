@@ -42,13 +42,6 @@ export default async function AdminProductsPage({
       isCustomDomain={isCustomDomain}
     >
       <div className="space-y-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Products Catalog</h1>
-          <p className="text-xs text-slate-500">
-            Server-side paginated inventory isolated by tenant_id ({paginated.total} products).
-          </p>
-        </div>
-
         <AdminProductsClient
           key={`${paginated.page}-${paginated.limit}-${q}-${status}`}
           initialData={paginated}

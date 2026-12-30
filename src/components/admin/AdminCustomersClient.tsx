@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Copy,
@@ -10,11 +10,35 @@ import {
   Phone,
   Search,
   ShoppingBag,
+  SlidersHorizontal,
   UserCheck,
   UserPlus,
 } from "lucide-react";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
 import type { Customer, PaginatedResult } from "@/types/store";
+
+function inferCustomerCountry(c: Customer): string {
+  const anyC = c as Customer & { country?: string };
+  if (anyC.country) return anyC.country;
+  const phone = String(c.phone || "").replace(/\s+/g, "");
+  if (phone.startsWith("+971") || phone.startsWith("971")) return "UAE";
+  if (phone.startsWith("+966") || phone.startsWith("966")) return "Saudi Arabia";
+  if (phone.startsWith("+44") || phone.startsWith("44")) return "United Kingdom";
+  if (phone.startsWith("+1")) return "United States";
+  return "Pakistan";
+}
+
+function inferCustomerState(c: Customer): string {
+  const anyC = c as Customer & { state?: string };
+  if (anyC.state) return anyC.state;
+  const city = String(c.city || "").trim().toLowerCase();
+  if (["lahore", "multan", "faisalabad", "rawalpindi", "gujranwala", "sialkot", "bahawalpur", "sargodha"].some((x) => city.includes(x))) return "Punjab";
+  if (["karachi", "hyderabad", "sukkur"].some((x) => city.includes(x))) return "Sindh";
+  if (city.includes("islamabad")) return "Islamabad";
+  if (["peshawar", "abbottabad", "mardan"].some((x) => city.includes(x))) return "KPK";
+  if (city.includes("quetta")) return "Balochistan";
+  return c.city || "";
+}
 
 function escapeCsv(val: unknown): string {
   const s = String(val ?? "");
@@ -47,6 +71,11 @@ export function AdminCustomersClient({
   const [stats, setStats] = useState(initialStats);
   const [source, setSource] = useState<"all" | "signup" | "checkout">(initialSource);
   const [search, setSearch] = useState(initialSearch);
+  const [countryFilter, setCountryFilter] = useState<string>("all");
+  const [stateFilter, setStateFilter] = useState<string>("all");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+  const searchTimerRef = useRef<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -99,15 +128,61 @@ export function AdminCustomersClient({
     }
   }
 
-  function handleSearchSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    void fetchCustomers({ page: 1, q: search, source });
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
+        setFilterOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  function handleInstantSearchChange(val: string) {
+    setSearch(val);
+    if (searchTimerRef.current) window.clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = window.setTimeout(() => {
+      void fetchCustomers({ page: 1, q: val, source });
+    }, 350);
   }
 
   function handleSourceChange(nextSource: "all" | "signup" | "checkout") {
     setSource(nextSource);
     void fetchCustomers({ page: 1, q: search, source: nextSource });
   }
+
+  const availableCountries = useMemo(() => {
+    const set = new Set<string>(["Pakistan"]);
+    rows.forEach((r) => set.add(inferCustomerCountry(r)));
+    return Array.from(set);
+  }, [rows]);
+
+  const availableStates = useMemo(() => {
+    const set = new Set<string>(["Punjab", "Sindh", "Islamabad", "KPK", "Balochistan"]);
+    rows.forEach((r) => {
+      const s = inferCustomerState(r);
+      if (s) set.add(s);
+    });
+    return Array.from(set);
+  }, [rows]);
+
+  const visibleRows = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (countryFilter !== "all" && inferCustomerCountry(r) !== countryFilter) return false;
+      if (stateFilter !== "all" && inferCustomerState(r) !== stateFilter) return false;
+      if (!needle) return true;
+      return (
+        r.full_name.toLowerCase().includes(needle) ||
+        r.email.toLowerCase().includes(needle) ||
+        (r.phone || "").toLowerCase().includes(needle) ||
+        (r.city || "").toLowerCase().includes(needle)
+      );
+    });
+  }, [rows, search, countryFilter, stateFilter]);
+
+  const activeFilterCount =
+    (source !== "all" ? 1 : 0) + (countryFilter !== "all" ? 1 : 0) + (stateFilter !== "all" ? 1 : 0);
 
   async function copyContact(customer: Customer) {
     const info = [customer.full_name, customer.email, customer.phone].filter(Boolean).join(" | ");
@@ -228,10 +303,13 @@ export function AdminCustomersClient({
         </div>
       </div>
 
-      {/* DMS Table Shell */}
+      {/* DMS Table Shell: Title Left + Tabs Right */}
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-2.5">
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-100/80 p-1">
+        <div className="flex flex-col gap-2.5 border-b border-slate-200 bg-slate-50/70 px-3 py-2.5 sm:px-4 lg:flex-row lg:items-center lg:justify-between">
+          <h1 className="shrink-0 text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+            Trafic
+          </h1>
+          <div className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-100/80 p-1">
             {[
               { id: "all" as const, label: "All", badge: stats.totalCustomers },
               { id: "signup" as const, label: "Just Signed Up", badge: stats.signupOnlyCount },
@@ -243,7 +321,7 @@ export function AdminCustomersClient({
                   key={tab.id}
                   type="button"
                   onClick={() => handleSourceChange(tab.id)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
                     active
                       ? "bg-blue-600 text-white shadow-2xs"
                       : "text-slate-600 hover:bg-white/60 hover:text-slate-900"
@@ -263,31 +341,102 @@ export function AdminCustomersClient({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2.5 border-b border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <form onSubmit={handleSearchSubmit} className="flex flex-1 flex-wrap items-center gap-2">
-            <div className="relative min-w-[220px] flex-1 max-w-md">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-white px-3 py-3 sm:px-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="relative min-w-[180px] flex-1 max-w-md">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
               <input
                 type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => handleInstantSearchChange(e.target.value)}
                 placeholder="Search name, email, phone, city..."
                 className="h-9 w-full rounded-md border border-slate-200 bg-slate-50/70 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="h-9 cursor-pointer rounded-md border border-blue-600 bg-blue-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-blue-700 disabled:opacity-60"
-            >
-              Search
-            </button>
-          </form>
+
+            <div className="relative" ref={filterRef}>
+              <button
+                type="button"
+                onClick={() => setFilterOpen((prev) => !prev)}
+                title="Filter by Status, Country, State"
+                aria-label="Filter trafic"
+                className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border transition-colors ${
+                  filterOpen || activeFilterCount > 0
+                    ? "border-blue-500 bg-blue-50 text-blue-700"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                {activeFilterCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[9px] font-bold text-white">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+
+              {filterOpen && (
+                <div className="absolute left-0 z-40 mt-2 w-64 space-y-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl sm:left-auto sm:right-0">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-xs font-bold text-slate-900">Filter Trafic</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleSourceChange("all");
+                        setCountryFilter("all");
+                        setStateFilter("all");
+                      }}
+                      className="text-[11px] font-medium text-blue-600 hover:underline"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-slate-600">Status</label>
+                    <select
+                      value={source}
+                      onChange={(e) => handleSourceChange(e.target.value as "all" | "signup" | "checkout")}
+                      className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-800 outline-none focus:border-blue-500"
+                    >
+                      <option value="all">All</option>
+                      <option value="signup">Just Signed Up</option>
+                      <option value="checkout">Ordered</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-slate-600">Country</label>
+                    <select
+                      value={countryFilter}
+                      onChange={(e) => setCountryFilter(e.target.value)}
+                      className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-800 outline-none focus:border-blue-500"
+                    >
+                      <option value="all">All Countries</option>
+                      {availableCountries.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-slate-600">State</label>
+                    <select
+                      value={stateFilter}
+                      onChange={(e) => setStateFilter(e.target.value)}
+                      className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-800 outline-none focus:border-blue-500"
+                    >
+                      <option value="all">All States</option>
+                      {availableStates.map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
 
           <button
             type="button"
             onClick={handleExportCsv}
-            disabled={rows.length === 0}
+            disabled={visibleRows.length === 0}
             className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-yellow-400 bg-yellow-400 px-3 text-xs font-semibold text-slate-950 shadow-xs transition-colors hover:bg-yellow-500 disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
@@ -309,14 +458,14 @@ export function AdminCustomersClient({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {rows.length === 0 ? (
+              {visibleRows.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
                     {loading ? "Loading signups..." : "No customer signups found."}
                   </td>
                 </tr>
               ) : (
-                rows.map((c) => {
+                visibleRows.map((c) => {
                   const isOrdered = Number(c.orders_count || 0) > 0;
                   const waHref = buildWhatsAppHref(c);
                   return (
