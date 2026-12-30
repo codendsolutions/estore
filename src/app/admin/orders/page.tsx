@@ -42,13 +42,6 @@ export default async function AdminOrdersPage({
       isCustomDomain={isCustomDomain}
     >
       <div className="space-y-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Orders Management</h1>
-          <p className="text-xs text-slate-500">
-            Server-side paginated orders strictly isolated to {tenant.name}.
-          </p>
-        </div>
-
         <AdminOrdersClient
           key={`${paginated.page}-${paginated.limit}-${q}-${status}`}
           initialData={paginated}
